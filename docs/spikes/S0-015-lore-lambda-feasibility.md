@@ -9,7 +9,7 @@ date: 2026-10-29
 
 # S0-015 Lambda 内のオフライン Lore + S3 の目録(案H)が AWS 上で成立するかの実測
 
-ADR-0004(PR [#188](https://github.com/Takenori-Kusaka/Filetto/pull/188))の案H は「手元の模擬で成立、AWS 上は未検証」でした。本記録は**実際の AWS アカウント(ap-northeast-1)に Lambda と S3 を作って動かした結果**です。ドキュメントの読解で代替した項目はありません。
+ADR-0004(PR [#188](https://github.com/Takenori-Kusaka/Filetto-legacy/pull/188))の案H は「手元の模擬で成立、AWS 上は未検証」でした。本記録は**実際の AWS アカウント(ap-northeast-1)に Lambda と S3 を作って動かした結果**です。ドキュメントの読解で代替した項目はありません。
 
 **本記録は成立の可否と実測値だけを示します。案H を採るかの判断(G-3)は技術判断者が行い、ADR-0004 の「採らなかった理由」の記入も人が行います。**
 
@@ -205,7 +205,7 @@ aws lambda create-function --function-name filetto-lore-feasibility-x86 --packag
 
 ## 関連
 
-- ADR-0004(PR [#188](https://github.com/Takenori-Kusaka/Filetto/pull/188))案H
+- ADR-0004(PR [#188](https://github.com/Takenori-Kusaka/Filetto-legacy/pull/188))案H
 - [S0-005](./S0-005-lore.md)(`loreserver` での重複排除 9.6%、Lambda は「不可」とした当時の判断。本記録はオフライン保管 + コンテナイメージ方式で前提が変わったことを示す)
 - 仕様 [`specs/F-001/spec.md`](../../specs/F-001/spec.md) 前提1・受入基準15〜22
 - 実装 `src/filetto/version/lore_store.py`(Task-8。`handler.py` の `LoreStore` はこれを写したもの)

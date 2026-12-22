@@ -44,9 +44,9 @@
 
 | ID | 内容 | 対処の期限 | 担当 | Issue |
 | --- | --- | --- | --- | --- |
-| D-001 | 基準39 を UX 設計のジャーニーマップ上の操作列で定義し直す | `plan.md` の作成前 | 価値責任者 | [#130](https://github.com/Takenori-Kusaka/Filetto/issues/130) |
-| D-002 | 文言表を、案件全体の用語・文言の単一正本として管理する | `plan.md` の作成前 | 価値責任者 | [#131](https://github.com/Takenori-Kusaka/Filetto/issues/131) |
-| D-003 | 3経路の振り分け基準が G-1 時点で記録されていない | 次の G-1 判定時 | 事業決裁者 | [#132](https://github.com/Takenori-Kusaka/Filetto/issues/132) |
+| D-001 | 基準39 を UX 設計のジャーニーマップ上の操作列で定義し直す | `plan.md` の作成前 | 価値責任者 | [#130](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/130) |
+| D-002 | 文言表を、案件全体の用語・文言の単一正本として管理する | `plan.md` の作成前 | 価値責任者 | [#131](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/131) |
+| D-003 | 3経路の振り分け基準が G-1 時点で記録されていない | 次の G-1 判定時 | 事業決裁者 | [#132](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/132) |
 
 **件数3件 / 期限までに解消0件。** **標準 EV-0030 は「解消率の低いまま件数が積み上がる状態は、置き場を『判定を避ける先』として使っていることを示す」と述べています。** **本日が起点であり、まだ判定できません。**
 
@@ -85,7 +85,7 @@
 | 2 | **D-002 用語の単一正本(ADR)** | **F-003 の `plan.md` の前** | **基準11-2 の実装先が文言表であり、その置き場と形式が決まらないとタスクにできない** |
 | 3 | **F-002 の `plan.md`** | **1・2 と並行** | **D-001・D-002 はいずれも F-003 の基準に由来する。F-002 の計画は両者に依存しない** |
 | 4 | F-003 の `plan.md` | 1・2 の後 | — |
-| 5 | **G-4**([#81](https://github.com/Takenori-Kusaka/Filetto/issues/81)) | 3・4 の後 | **機能単位で判定する。F-002 と F-003 は別の記録** |
+| 5 | **G-4**([#81](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/81)) | 3・4 の後 | **機能単位で判定する。F-002 と F-003 は別の記録** |
 
 **期間・要員・費用は変えません**(6週間 / 1名+AI / 追加支出0円)。**決裁で変えないと決めた事項です。**
 
@@ -105,8 +105,8 @@
 | --- | --- |
 | **SC-M(確約範囲)の増減** | **SG またはエスカレーション(7.6)。価値責任者の単独調整の対象外** |
 | **受入基準の内容** | **G-2。F-003 は 2026-08-14 に再判定を通過済み** |
-| **実装計画のタスク分解** | **G-4。`plan.md` は未作成**([#81](https://github.com/Takenori-Kusaka/Filetto/issues/81)) |
-| **D-003 の中身** | **事業決裁者の判断。次の G-1**([#132](https://github.com/Takenori-Kusaka/Filetto/issues/132)) |
+| **実装計画のタスク分解** | **G-4。`plan.md` は未作成**([#81](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/81)) |
+| **D-003 の中身** | **事業決裁者の判断。次の G-1**([#132](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/132)) |
 | 投資を続けるかどうか | SG-1 |
 
 ---
@@ -117,7 +117,7 @@
 
 | Issue | 対応した PR |
 | --- | --- |
-| [#104](https://github.com/Takenori-Kusaka/Filetto/issues/104) spec-lint が判定者の記述を検査している | [#109](https://github.com/Takenori-Kusaka/Filetto/pull/109) / [#121](https://github.com/Takenori-Kusaka/Filetto/pull/121) |
-| [#112](https://github.com/Takenori-Kusaka/Filetto/issues/112) README がテンプレート由来のまま | [#123](https://github.com/Takenori-Kusaka/Filetto/pull/123) |
-| [#118](https://github.com/Takenori-Kusaka/Filetto/issues/118) マージ済み PR が main へ到達していない | [#125](https://github.com/Takenori-Kusaka/Filetto/pull/125) |
-| [#119](https://github.com/Takenori-Kusaka/Filetto/issues/119) pr-base-check が古い本文を読む | [#120](https://github.com/Takenori-Kusaka/Filetto/pull/120) |
+| [#104](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/104) spec-lint が判定者の記述を検査している | [#109](https://github.com/Takenori-Kusaka/Filetto-legacy/pull/109) / [#121](https://github.com/Takenori-Kusaka/Filetto-legacy/pull/121) |
+| [#112](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/112) README がテンプレート由来のまま | [#123](https://github.com/Takenori-Kusaka/Filetto-legacy/pull/123) |
+| [#118](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/118) マージ済み PR が main へ到達していない | [#125](https://github.com/Takenori-Kusaka/Filetto-legacy/pull/125) |
+| [#119](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/119) pr-base-check が古い本文を読む | [#120](https://github.com/Takenori-Kusaka/Filetto-legacy/pull/120) |

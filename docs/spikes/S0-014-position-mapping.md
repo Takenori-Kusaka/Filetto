@@ -9,7 +9,7 @@ date: 2026-08-14
 
 # S0-014 抽出の工程が原本内の位置を返せるかの実測
 
-Issue [#146](https://github.com/Takenori-Kusaka/Filetto/issues/146) の検証記録です。**5経路すべてを実際に動かしました。ドキュメントの読解で代替した経路はありません。**
+Issue [#146](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/146) の検証記録です。**5経路すべてを実際に動かしました。ドキュメントの読解で代替した経路はありません。**
 
 **F-003 基準35〜39(確かめる箇所への到達)が成立するかは、抽出の工程が原本内の位置を返せるかに依存します。** 本記録はその可否だけを測ります。**受入基準の書き直しは行いません。**
 
@@ -281,7 +281,7 @@ PYTHONUTF8=1 ./s0014/Scripts/python probe_legacy.py <corpus> inashiki-01.xls ina
 
 ## 関連
 
-- [#146](https://github.com/Takenori-Kusaka/Filetto/issues/146) — 本記録の起票元
+- [#146](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/146) — 本記録の起票元
 - `specs/F-003/spec.md` 基準35〜40 / 前提5 — 本記録が前提の可否を測った対象
 - `specs/F-002/spec.md` 基準7・7-2・8・9・10 — 測った5経路の出所
 - [S0-003](./S0-003-parser-and-hybrid.md) — パーサの選定。`.doc` の限界を先に測っている

@@ -208,7 +208,7 @@ scope: SC-P
 | --- | --- | --- | --- | --- |
 | G-2 要件合意 | 日下 | 2026/08/14 | 通過 | [`g2-P-001-2026-08-13-rejudge.md`](../../docs/gates/g2-P-001-2026-08-13-rejudge.md) |
 | **G-2 再判定**(v4.1。基準28〜34) | — | — | **未判定** | [`g2-F-002-2026-08-14-rejudge-2.md`](../../docs/gates/g2-F-002-2026-08-14-rejudge-2.md) |
-| **G-4 機能仕様承認** | — | — | **未判定** | **`plan.md` が未作成。[#81](https://github.com/Takenori-Kusaka/Filetto/issues/81)** |
+| **G-4 機能仕様承認** | — | — | **未判定** | **`plan.md` が未作成。[#81](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/81)** |
 
 | 項目 | 値 |
 | --- | --- |
