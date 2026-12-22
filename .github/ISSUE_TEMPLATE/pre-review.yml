@@ -1,0 +1,80 @@
+name: 意見を集める上程(見本)
+description: 会議体の判定(B-1〜B-4)または工程ゲートの判定に、意見を集める場(見本)
+title: "事前レビュー: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        意見を聞く担当(指名レビュア)の記名の応答を集める場の見本です。この Issue の欄(種別・指名レビュア)は、応答の揃いの検査が読みます。ラベルには頼りません。
+        判定資料(判定基準の充足状況・未解決の論点・高リスク事項・リスク区分の根拠・求める判断)は、起案者が書いて、判定資料の所在の欄に書きます。この Issue を自動で起票したり、期限を知らせたりはしません。
+
+        指名レビュアは、判定の前に、次の雛形でこの Issue にコメントします。1つの論点につき1つのコメントにしてください。
+        ```
+        賛否:
+        理由:
+        代替案または充足条件:
+        ```
+        起案者は、意見へ応答します。応答のコメントには、宣言行 `応答: <意見のコメントの URL>` を1行書きます。
+        AI の担い手のコメントは、意見にも応答にも数えません。
+        標準変更(3.7.4)は事前承認済みの経路のため、この様式の対象外です。
+
+        **機械が確かめる範囲**: 判定の記録を基底ブランチへ入れる PR の検査(pre-review-responded)が、この Issue と記録を結び、賛否の欄が書かれた意見が指名レビュア(R1)と、判定資料の PR の変更ファイルから導いた意見を聞く担当(CODEOWNERS の所有者)の全員にあるかを数えます。導いた担当は検査の出力に出ます。
+        **人が確かめる範囲**: 機械が導かない担当(依存関係・設定の種別・重要な構成要素に触れる変更など)を起案者が判定資料へ書くこと、応答の中身、判定へ進めてよいか(決定者)。
+        この検査は実装の例です。ほかの方法で確かめてもかまいません。
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: 種別
+      options:
+        - B-1
+        - B-2
+        - B-3
+        - B-4
+        - 工程ゲート
+        - 標準変更(対象外)
+    validations:
+      required: true
+
+  - type: input
+    id: gate
+    attributes:
+      label: 工程ゲート
+      description: 種別が工程ゲートのときだけ。G-1〜G-8。工程ゲートは非同期コメント期間のみで、判定当日の手順は起動しません
+      placeholder: G-3
+
+  - type: dropdown
+    id: risk
+    attributes:
+      label: リスク区分
+      description: R1 は指名レビュアの全員の応答が揃うまで判定へ進めません。R2・R3 は、意見を聞く担当を導いた変更について、その担当の応答が揃うまで進めません
+      options:
+        - R1
+        - R2
+        - R3
+    validations:
+      required: true
+
+  - type: input
+    id: author
+    attributes:
+      label: 起案者
+      description: "@login"
+      placeholder: "@alice"
+    validations:
+      required: true
+
+  - type: textarea
+    id: reviewers
+    attributes:
+      label: 指名レビュア
+      description: 意見を求めるレビュアを記名で指名する(@login を空白か改行で区切る)。AI の担い手の名義は数えません。CODEOWNERS から導いた意見を聞く担当が含まれていなければ、起案者が加えるかを決めます
+      placeholder: "@bob @carol"
+    validations:
+      required: true
+
+  - type: input
+    id: material
+    attributes:
+      label: 判定資料の所在
+      description: 判定資料の URL。PR の URL(.../pull/N)か「PR #N」を書くと、検査が変更ファイルから意見を聞く担当を導きます。PR でなければ導かず、担当は起案者が判定資料へ書きます

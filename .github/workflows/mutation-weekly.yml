@@ -1,0 +1,53 @@
+# G-5 の段 mutation(変異試験)の週次の定期実行。標準の要求ではなく、この見本の選択です。標準は R2 の変更に変異試験を求めず、行う場合も合否条件にしません(附属書H H.1)。
+# 要らなければ、このファイルを消してかまいません
+# 「危なさは増えていないか」(見逃しの確かめの結果)に答える測り方の 1 例です。替えてかまいません。値・間隔・警戒の水準(閾値 ci.mutationThreshold・週次の間隔)は各社が決めます。
+#
+# **PR の必須チェックにしません。gate-g5 の集約(needs)にも入れません。** ジョブの名を gate-g5 にしないのは、
+# 名が gate-g5 の check run が別の契機で付くと必須チェックを満たしてしまうためです(scripts/gate/push-trigger.mjs が形を確かめます)。
+# ここで行うのは測定と記録だけです。
+#
+# 週次の型(PIT_IN_MUTATION_MODE=weekly)の段(scripts/gate/mutation-stage.mjs・adapter.mjs):
+#   - 必須の判定をしません。commands.mutation が空なら「何も測っていません」と注意を出して終了コード 0 で終わります(既定のコマンドは空)
+#   - コマンドがあれば走らせ、出力の行(mutation-result: score=… survivors=…)を読みます。スコアが閾値(ci.mutationThreshold)を
+#     下回っても終了コード 0 で、段の出力の1行とジョブの要約(GITHUB_STEP_SUMMARY)へ出します。合否にしません
+#   - コマンドの終了コードが 0 でない・出力の行が壊れているときだけ、ジョブを失敗にします(実行できなかった事実の表示)
+#   - 比較の起点は置きません。測る範囲は、段のコマンドが決めます
+#   - この型は schedule と workflow_dispatch のときだけ有効です。pull_request・push では無視して通常の判定に戻ります
+#
+# 確かめていないこと: 実際の GitHub 上の定期の起動(cron)・手動の起動・週次の実行の所要時間と費用。
+# 定期実行が止まったことを検知する経路はありません。結果を読むのは G-6 の判定者です(manual)。
+
+name: mutation-weekly
+
+on:
+  schedule:
+    - cron: '0 18 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  weekly:
+    name: mutation-weekly
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .github/gate-node-version
+      - id: read
+        run: |
+          v=$(node -e "const c=require('./process.config.json');console.log(c.configured===false?'false':'true')")
+          echo "configured=$v" >> "$GITHUB_OUTPUT"
+          if [ "$v" = "false" ]; then
+            echo "::notice::プロセス構成が未設定です。/process-init を実行するまで週次の変異試験は実施しません"
+          fi
+      - uses: ./.github/actions/setup-stack
+        if: steps.read.outputs.configured == 'true'
+      - name: 変異試験(週次の型)
+        if: steps.read.outputs.configured == 'true'
+        env:
+          PIT_IN_EVENT: ${{ github.event_name }}
+          PIT_IN_MUTATION_MODE: weekly
+        run: node scripts/gate/adapter.mjs run mutation

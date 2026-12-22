@@ -1,0 +1,92 @@
+# ゲートの前提条件を検査する
+#
+# D-0(意思決定・エスカレーション体制図)は規模によらず必須で、
+# 企画承認(G-1)の前提条件です。未承認・期限切れでは審議を開始できません。
+#
+# 週次でも走らせるのは、承認が期限で切れる種類の記録だからです。
+# PR のたびだけの検査では、変更が止まっている期間の失効を見逃します。
+
+name: gate-entry
+
+# PR の契機に paths を置きません。d0-check は safety・regulated のルールセットで必須チェックなので、
+# paths で起動しない PR では「待ち」のまま残ります。対象のファイルに触れたかは、各ジョブの scope のステップで判定します。
+on:
+  pull_request:
+  schedule:
+    - cron: '0 0 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  d0-check:
+    name: d0-check
+    runs-on: ubuntu-latest
+    steps:
+      # 安全重要度の判定の記録の判定者を、記録を入れたコミットの時点の決定者と照らすため、履歴をすべて取得する。
+      # 浅い取得では照らせず、check-d0 が欠落として失敗させる
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      # 検査の道具(scripts/gate/)を動かす Node の版を固定する(.github/gate-node-version)。
+      # 製品の実行環境(アダプタの runtimeVersion)は、後の setup-stack が別に用意する
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .github/gate-node-version
+      # 対象のファイル(D-0・企画書・構成・CLAUDE.md)に触れない PR では、検査を飛ばして成功で終える(待ちを残さない)
+      - id: scope
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          run=true
+          if [ -n "$BASE" ] && ! git diff --name-only "$BASE" HEAD | grep -qxE 'docs/D-0-governance.md|docs/project-brief.md|process.config.json|CLAUDE.md'; then run=false; fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+      - id: check
+        if: steps.scope.outputs.run == 'true'
+        run: node scripts/gate/check-d0.mjs
+
+      # エージェントが起動時に読む文書が構成から乖離していないか
+      - name: check-process-rules
+        if: steps.scope.outputs.run == 'true'
+        run: node scripts/gate/check-process-rules.mjs
+
+      - name: 期限切れを Issue で通知する
+        if: failure() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          existing=$(gh issue list --label d0-review --state open --json number --jq '.[0].number' || true)
+          body="D-0(意思決定・エスカレーション体制図)の検査が失敗しました。承認の記録の所在・見直し期限を確認してください。"
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "$body ($(date -u +%F))"
+          else
+            gh label create d0-review --description "D-0 体制図の見直し" --color FBCA04 || true
+            gh issue create --title "D-0 体制図の見直しが必要です" --label d0-review --body "$body"
+          fi
+
+  g1-check:
+    name: g1-check
+    runs-on: ubuntu-latest
+    steps:
+      # 履歴をすべて取得する
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      # 検査の道具(scripts/gate/)を動かす Node の版を固定する(.github/gate-node-version)。
+      # 製品の実行環境(アダプタの runtimeVersion)は、後の setup-stack が別に用意する
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .github/gate-node-version
+      # 対象のファイル(D-0・企画書・構成・CLAUDE.md)に触れない PR では、検査を飛ばして成功で終える(待ちを残さない)
+      - id: scope
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          run=true
+          if [ -n "$BASE" ] && ! git diff --name-only "$BASE" HEAD | grep -qxE 'docs/D-0-governance.md|docs/project-brief.md|process.config.json|CLAUDE.md'; then run=false; fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+      - id: check
+        if: steps.scope.outputs.run == 'true'
+        run: node scripts/gate/check-g1.mjs

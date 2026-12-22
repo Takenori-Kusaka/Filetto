@@ -1,0 +1,553 @@
+# G-7 出荷判定の証跡を集約し、判定記録と承認レビューの写しを基底ブランチへ運ぶ出荷のブランチを push する(PR は出荷判定者が開く)
+#
+# 出荷判定者に数値の十分性を判定させません。閾値の充足は G-5 が機械で判定済みです。
+# ここで行うのは記録と基準の突合だけです。
+#
+# 未達のゲートがある場合、品質レポートへ必ず記載されます。隠す経路はありません。
+#
+# PR の変更として数えるのは、PR のマージコミットと一致するコミットだけです(件名の番号に依らない)。
+# PR とコミットの関係は、gh(PR の mergeCommit と、コミットに対応づく PR)で取得します。
+# G-7 の基準ごとに、機械が確かめた範囲と、出荷判定者が突合する記録を、品質レポートの冒頭に出します。
+# 委任で先へ進めた変更の、期間ごとの保証の開示は assurance-period ワークフローが出します。
+#
+# 検出能力の測定の記録(保証の開示 項目6)は、導入前の検証の tally がコミットする docs/adoption-trial/seeded-errors.json を
+# 集約が先に読みます(checkout に含まれる。取り込みの手順は要りません)。evidence/seeded-errors.json は .gitignore の下にあり、
+# 別の経路(成果物のダウンロードなど)でこの実行へ置いた場合にだけ読まれます。両方あれば測定時点の新しいほうを採り、出所を出します。
+#
+# 知財潔白性の検査記録(license-scan)は、gate-g5 の ip-clearance ジョブが別の実行で作る成果物です。
+# 出荷の対象のコミットに対する gate-g5 の成功した実行から、gh run download で取り込みます。
+#
+# ---- 段階 2(D5〜D7): 記録用ブランチと出荷の PR ----
+#
+# 判定記録(様式)と承認レビューの写しは、記録用ブランチ `records` にあります(`records/gates/*.md`、`records/reviews/pr-<n>.json`)。
+# 集約(aggregate-evidence.mjs)は、この実行が fetch した `records` ブランチを自分で読みます(scripts/gate/records.mjs)。
+# 基底ブランチへ入れるのは、遅くとも出荷判定(G-7)です。このワークフローが次の形で運びます。
+#
+#   (a) `records` ブランチを fetch し、集約を実行する(CLI の引数は従来どおり --from / --to)
+#   (b) 写し(records/reviews/*.json)を docs/records/reviews/ へ、様式(records/gates/*.md)を docs/gates/ へ複製し、
+#       集約の出力(保証の開示を含む品質レポート)を docs/evidence/<日付>-<範囲>.md へ置いたブランチ ship/<日付> を push し、
+#       出荷判定者が PR を開くための URL(題名と本文を入力済み)を出す(基底ブランチに既にあるファイルは上書きしない。追加だけ)
+#   (c) その PR 上で、同じ集約を再実行し、PR の中の複製が `records` ブランチと一致することを検査する(verify ジョブ)。
+#       JSON は id・commit_id・submitted_at・user.id・body(と pr・merge_commit_sha・head_sha)の一致、md は内容の一致。不一致は失敗
+#
+# 出荷の PR は、開いた人以外の人が承認します(GitHub では PR の作成者は自分の PR を承認できません)。この承認は転記の確認であり、
+# 承認者は verify の結果を確かめます。判定ではありません(標準 第4章「判定記録を基底ブランチへ入れる操作」)。
+# safety・regulated の構成はコード所有者の承認を課すため、docs/gates/ の所有者(既定は出荷判定者の席)以外の人が PR を開きます。
+# 既定ブランチのルールセットは緩めません。bypass actor を足さず、`exempt` を使いません(D7)。
+#
+# **出荷の PR を開くのは出荷判定者(人)です。ワークフローは PR を開きません**。理由は 2 つ(2026-10-24 の通し実行で確定)。
+#   - GitHub の既定の設定では、GITHUB_TOKEN は PR を作れない(「GitHub Actions is not permitted to create or approve pull requests」)。
+#     これを許す設定(Allow GitHub Actions to create and approve pull requests)は、機械の承認を許す設定でもあり、採らない
+#   - GITHUB_TOKEN で開いた PR では、他のワークフロー(gate-g5)も、このワークフローの pull_request のジョブも起動しない
+#     (GitHub の仕様。再帰的な起動を防ぐため)。人が開いた PR では、gate-g5 と verify が自動で起動する
+# 個人のトークン(PAT)で PR を開く形も採りません(人の名義の操作を機械が行う形になるため)。
+# 再検査だけなら workflow_dispatch(入力 verify_pr に PR の番号)でも起動でき、結果は PR のコメントに出します(ステータスチェックには付きません)。
+#
+# 署名を必須にする構成(records-signed.json、または既定ブランチが safety.json / regulated.json)では、ship ブランチのコミットを
+# GraphQL createCommitOnBranch で作ります(GitHub が署名する)。それ以外は git push です。記録用ブランチの署名の要否は record-copy.yml と
+# 同じ判定(構成の回答から導く。scripts/gate/records.mjs --signature-required)。既定ブランチのルールセットが safety・regulated
+# (既定ブランチが署名を課す)の構成でも、出荷のブランチを署名つきで作る(これは既定ブランチの規則の都合で、記録用ブランチの判定ではない)。
+#
+# **このワークフローは、2026-10-23 時点で、実際の GitHub 上で通しで実行して確かめていません**。確かめたのは、構文と、
+# gh を模擬した呼び出しの形までです。初回の出荷では、Actions の実行の記録で、取り込みの行と出荷の PR の差分を確かめてください。
+# 2026-11-15 に足した手順(証跡の一式の写し、前回の証跡の写しからの読み、実行の headSha の照合、verify の一式の検査)も、実機では確かめていません。
+# 手順の本文は、偽の gh で test-ship-evidence-steps.mjs が動かして確かめています(実機の GitHub の挙動は含みません)。
+
+name: ship-evidence
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      from:
+        description: 起点のタグ
+        required: false
+      to:
+        description: 終点のタグ
+        required: false
+      verify_pr:
+        description: 再検査だけを行う出荷の PR の番号(空なら集約して出荷のブランチを push する)
+        required: false
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'docs/records/**'
+      - 'docs/gates/**'
+      - 'docs/evidence/**'
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: read
+  # 集約が `gh pr view --json statusCheckRollup` で gate-g5 の結果を読む(checks: read が無いと PR の記録の取得が失敗し、
+  # 写しで対応づけた PR として本文の欄と G-5 の結果が欠落になる。2026-10-24 の通し実行で観測)。停止の申し立てのラベルの履歴は issues の events
+  checks: read
+  issues: read
+
+env:
+  RECORDS_BRANCH: records
+
+jobs:
+  evidence:
+    name: ship-evidence
+    if: github.event_name != 'pull_request' && (github.event_name != 'workflow_dispatch' || inputs.verify_pr == '')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      # 検査の道具(scripts/gate/)を動かす Node の版を固定する(.github/gate-node-version)。
+      # 製品の実行環境(アダプタの runtimeVersion)は、後の setup-stack が別に用意する
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .github/gate-node-version
+
+      # (a) 記録用ブランチを fetch する。ローカルの参照 refs/heads/records と refs/remotes/origin/records の両方ができる。
+      # 無い場合(初回のマージより前)は続行し、集約が「写しなし」を欠落として出す
+      - name: 記録用ブランチを取り込む
+        run: |
+          if git fetch origin "$RECORDS_BRANCH:$RECORDS_BRANCH" 2>/dev/null; then
+            echo "::notice::記録用ブランチ $RECORDS_BRANCH を取り込みました($(git rev-parse --short "$RECORDS_BRANCH"))"
+          else
+            echo "::warning::記録用ブランチ $RECORDS_BRANCH がありません。写しと様式は無いものとして集約します"
+          fi
+
+      # download-artifact は、この実行の成果物しか取れない(gate-g5 は別のワークフローの実行)。
+      # 出荷の対象のコミット(--to、無ければ checkout したコミット)に対する gate-g5 の成功した実行を探し、
+      # その実行の license-scan を取る。gate-g5 は既定ブランチへの push でも走るため、マージ後のコミットに実行がある。
+      # 既定ブランチへの push の実行は gate-g5-push.yml の実行(gate-g5.yml を呼ぶ。成果物は呼び出し側の実行に付く)なので、
+      # それを先に探し、無ければ gate-g5.yml の実行(手動の起動)を探す
+      # 取得できなければ取り込まない。集約が「知財潔白性の検査記録がありません」を欠落として出す(隠さない)
+      - name: 知財潔白性の検査記録を gate-g5 の実行から取り込む
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TO: ${{ inputs.to }}
+        run: |
+          target=$(git rev-parse "${TO:-HEAD}^{commit}")
+          run=''
+          for wf in gate-g5-push.yml gate-g5.yml; do
+            run=$(gh run list --repo "${{ github.repository }}" --workflow "$wf" --commit "$target" --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+            [ -n "$run" ] && break
+          done
+          # 取り込む実行の headSha が対象のコミットと一致することを確かめる(値の一致)。一致しなければ何も取り込まない
+          run_sha=''
+          if [ -n "$run" ]; then run_sha=$(gh run view "$run" --repo "${{ github.repository }}" --json headSha --jq .headSha 2>/dev/null || true); fi
+          if [ -n "$run" ] && [ "$run_sha" != "$target" ]; then
+            echo "::warning::gate-g5 の実行 $run の headSha(${run_sha:-不明})が対象 $target と一致しません。何も取り込みません"
+          elif [ -n "$run" ]; then
+            # license-scan の取得の成否に依らず、後の取り込みへ進む(失敗を明示して受ける。集約が「知財潔白性の検査記録がありません」を欠落として出す)
+            gh run download "$run" --repo "${{ github.repository }}" --name license-scan --dir evidence \
+              && echo "::notice::gate-g5 の実行 $run から license-scan を取り込みました(対象 $target)" \
+              || echo "::warning::gate-g5 の実行 $run に license-scan がありません"
+            # G-7 基準1 の入力(テストの実行の記録)。取得できなければ、集約が「実行の記録なし」と出す
+            gh run download "$run" --repo "${{ github.repository }}" --name test-results --dir evidence \
+              && echo "::notice::gate-g5 の実行 $run から test-results を取り込みました" \
+              || echo "::warning::gate-g5 の実行 $run に test-results がありません。G-7 基準1 の消化数は数えません"
+            # カバレッジの結果(同じ実行・同じコミット)。取得できなければ、集約が「集計ファイルがありません」と出す(隠さない)。
+            # 依存の差分(dependency-diff)は取り込まない: 成果物を作るジョブが pull_request でだけ動くため、既定ブランチへの push の実行には無い
+            gh run download "$run" --repo "${{ github.repository }}" --name coverage-result --dir evidence \
+              && echo "::notice::gate-g5 の実行 $run から coverage-result を取り込みました" \
+              || echo "::warning::gate-g5 の実行 $run に coverage-result がありません"
+            # 取り込み元(実行の識別と headSha)。証跡の一式の写しの digest の一覧(inputs)に入る
+            mkdir -p evidence
+            printf '{"gateG5Run":"%s","headSha":"%s"}\n' "$run" "$run_sha" > evidence/inputs.json
+          else
+            echo "::warning::$target に対する gate-g5 の成功した実行がありません。知財潔白性の検査記録とテストの実行の記録は取り込みません"
+          fi
+
+      # 保証の開示の項目1・3・6 へ、前回の出荷の値を併記するための入力。
+      # 取得できない場合(初回、成果物の保存期間の経過)は、基底ブランチの写しから読む。写しも読めないときは、見た場所と理由を添えて「前回なし」とする
+      # 成果物の取得の失敗(成果物が無い実行を選んだ・保持の経過など)で手順を終えない(bash -e が既定のため、失敗は if で明示して受ける。
+      # GitHub の文書: shell を指定しない run は Linux で `bash -e {0}`)。取れないときは、基底ブランチの写しを digest の一覧と
+      # 照合して読む(evidence-manifest.mjs previous)。写しも読めないときは、見た場所と読まなかった理由を警告と evidence/previous-source.json
+      # に出し、集約が evidence.json の previousSource と、品質レポート・外へ渡す開示の「前回の証跡: なし」の1行に出す(黙って「前回なし」にしない)
+      - name: 前回の出荷の証跡を取り込む
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prev=$(gh run list --repo "${{ github.repository }}" --workflow ship-evidence --status completed --limit 20 --json databaseId --jq "map(select(.databaseId != ${{ github.run_id }})) | .[0].databaseId // empty" || true)
+          artifact=none
+          if [ -n "$prev" ]; then
+            if gh run download "$prev" --repo "${{ github.repository }}" --name ship-evidence --dir evidence/previous && [ -e evidence/previous/evidence.json ]; then
+              artifact=ok
+            else
+              artifact=failed
+              echo "::warning::前回の実行 $prev の成果物 ship-evidence を取得できません(成果物を持たない実行、または保持の経過)。基底ブランチの写しから読みます"
+            fi
+          fi
+          mkdir -p evidence
+          node scripts/gate/evidence-manifest.mjs previous --root docs/evidence --out evidence/previous --artifact "$artifact" --run "$prev" --source-file evidence/previous-source.json
+
+      # 欠陥注入の標識の走査(標準 第5章 5.6.2 の第3層。IMPL-0047)。集約の前に、演習の有無に依らず毎回無条件に走らせる。
+      # 記録 evidence/seeded-error-scan.json は同じジョブの中で集約へ渡す(evidence/ は .gitignore の下で別のジョブへ届かない)。
+      # 集約(第4層)は、この記録の欠落・residual が 0 でない・範囲の不一致を失敗にする。演習をしない採用者は residual 0 で通る。
+      # 台帳の照合は、採用者が台帳をリポジトリの外で持ち、ここへ `--ledger` で渡す場合だけ(渡さなければ「台帳と照合していない」と記録に出す)。
+      # 走査が拾うのは標識の残存だけ。手で写した変更は対象外で、流出がないことを示さない
+      - name: 標識の残存を走査する
+        env:
+          FROM: ${{ inputs.from }}
+          TO: ${{ inputs.to }}
+        run: |
+          mkdir -p evidence
+          node scripts/gate/seeded-error-scan.mjs ${FROM:+--from "$FROM"} ${TO:+--to "$TO"}
+
+      - name: 証跡を集約する
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          # 例外承認の回収の期限(第7章 7.3)と比べる突合の日は、判定の日(この実行の日。UTC)を明示して渡し、出力に記録する。
+          # 渡さないと範囲の終点のコミットの日になり、候補を切ってから日を置いて判定すると、その間に期限を過ぎた行を見逃す
+          node scripts/gate/aggregate-evidence.mjs --exception-day "$(date -u +%F)" \
+            ${{ inputs.from && format('--from {0}', inputs.from) || '' }} \
+            ${{ inputs.to && format('--to {0}', inputs.to) || '' }}
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: ship-evidence
+          # assurance-disclosure.external.md は、組織の外へ渡す保証の開示。項目6 を値で出さない。
+          # 外へ渡すときは、このファイルをそのまま使う(人が差し替えない)
+          path: |
+            evidence/evidence.json
+            evidence/quality-report.md
+            evidence/assurance-disclosure.external.md
+            evidence/seeded-error-scan.json
+          if-no-files-found: error
+          # 一時置き。保管ではない(IMPL-0243。保管期間の値と充足は採用者が定める)。retention-days は明示しない:
+          # 明示すると、保持を既定(90 日)より長くしているリポジトリで保持が短くなる。成果物の保持はリポジトリの設定に従う。
+          # 証跡の一式は、下の手順で出荷の PR により基底ブランチ(docs/evidence/<日付>-<範囲>/)へ写す
+
+
+      # (b) 出荷のブランチを push し、PR を開く URL を出す。基底ブランチ(既定ブランチ)から ship/<日付> を切り、records の写しと様式を複製し、
+      # 品質レポートと記録用ブランチの先頭を置く。既存のファイルは上書きしない(基底にあるファイルと中身が違えば、集約が基底ブランチの
+      # 複製を正として、記録用ブランチの側を成立した記録の書き換えとして欠落に出す)
+      - name: 出荷のブランチを push し、出荷判定者が PR を開く URL を出す
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BASE: ${{ github.event.repository.default_branch }}
+          FROM: ${{ inputs.from }}
+          TO: ${{ inputs.to }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          # 範囲。タグの push では終点がそのタグ。手動実行では入力(無ければ HEAD)
+          to="${TO:-}"
+          if [ -z "$to" ] && [ "${{ github.ref_type }}" = "tag" ]; then to="${{ github.ref_name }}"; fi
+          from="${FROM:-}"
+          range="${from:-start}..${to:-HEAD}"
+          safe=$(printf '%s' "$range" | tr -c 'A-Za-z0-9._-' '-')
+          day=$(date -u +%Y-%m-%d)
+          branch="ship/$day"
+          if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then branch="ship/$day-$RUN_NUMBER"; fi
+          # 複製の作業は基底ブランチの先頭から行う(タグの checkout のまま docs/ を足さない)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch" "origin/$BASE"
+          added=0; skipped=0
+          copy_new() {
+            if [ -e "$2" ]; then
+              if cmp -s "$1" "$2"; then echo "::notice::$2 は基底ブランチに同じ内容で既にあります"; else echo "::warning::$2 は基底ブランチに別の内容で既にあります。上書きしません(集約の所見の対象)"; fi
+              skipped=$((skipped+1))
+            else
+              # 記録の置き場は、採用者の .gitignore(例: evidence/)に当たっても取り込む(-f)。記録は無視の対象にしない
+              mkdir -p "$(dirname "$2")"; cp "$1" "$2"; git add -f "$2"; added=$((added+1))
+            fi
+          }
+          if git rev-parse --verify --quiet "$RECORDS_BRANCH" >/dev/null; then
+            rm -rf /tmp/records && mkdir -p /tmp/records
+            git archive "$RECORDS_BRANCH" | tar -x -C /tmp/records
+            for f in /tmp/records/records/reviews/*.json; do [ -e "$f" ] || continue; copy_new "$f" "docs/records/reviews/$(basename "$f")"; done
+            for f in /tmp/records/records/gates/*.md; do [ -e "$f" ] || continue; copy_new "$f" "docs/gates/$(basename "$f")"; done
+          else
+            echo "::warning::記録用ブランチが無いため、写しと様式の複製はありません"
+          fi
+          out="docs/evidence/$day-$safe.md"
+          [ -e "$out" ] && out="docs/evidence/$day-$safe-$RUN_NUMBER.md"
+          mkdir -p docs/evidence && cp evidence/quality-report.md "$out" && git add -f "$out"
+          added=$((added+1))
+          # 証跡の一式(evidence.json・外へ渡す開示・取り込んだ入力の JSON)と digest の一覧を docs/evidence/<日付>-<範囲>/ へ写す。
+          # 写しは保管期間の充足を示さない(IMPL-0243)。evidence/previous/ と ship-pr-url.txt は写さない。追加だけ(既にあれば -<RUN_NUMBER>)
+          bundle="docs/evidence/$day-$safe"
+          [ -e "$bundle" ] && bundle="docs/evidence/$day-$safe-$RUN_NUMBER"
+          mkdir -p "$bundle"
+          for f in evidence.json assurance-disclosure.external.md seeded-error-scan.json license-scan.json test-results.json coverage-result.json inputs.json; do
+            if [ -e "evidence/$f" ]; then cp "evidence/$f" "$bundle/$f"; fi
+          done
+          # 一覧の range・target は、置き場の evidence.json(集約の出力)が持つ実際の範囲と終点から取る。読めなければ null(ここで推定しない)
+          node scripts/gate/evidence-manifest.mjs write --dir "$bundle" --run "${{ github.run_id }}"
+          git add -f "$bundle"
+          bundle_files=$(find "$bundle" -type f | wc -l)
+          # 集約が読んだ記録用ブランチの先頭(完全な識別子)を、出荷の証跡として基底ブランチへ残す。次の集約は、これが今の先頭の
+          # 祖先であることを確かめる(置き場の規則を外していた間の履歴の書き換えを検出する)
+          if [ -e evidence/records-head.json ]; then
+            heads="docs/records/heads/$day-$safe.json"
+            [ -e "$heads" ] && heads="docs/records/heads/$day-$safe-$RUN_NUMBER.json"
+            mkdir -p docs/records/heads && cp evidence/records-head.json "$heads" && git add -f "$heads"
+            added=$((added+1))
+          fi
+          echo "::notice::複製 $added 件(上書きしなかったもの $skipped 件)。保証の開示は $out"
+          # 署名の要否(record-copy.yml と同じ判定。構成の回答から導く)。既定ブランチが署名を課す構成(safety / regulated)でも GitHub が署名する経路を使う
+          signed=$(node scripts/gate/records.mjs --signature-required)
+          ruleset=$(jq -r '.ruleset // empty' process.config.json 2>/dev/null || true)
+          if [ "$ruleset" = "safety" ] || [ "$ruleset" = "regulated" ]; then signed=true; fi
+          headline="docs: 出荷の証跡 $range の判定記録・写し・保証の開示を基底ブランチへ入れる"
+          if [ "$signed" = "true" ]; then
+            # GraphQL createCommitOnBranch(GitHub が署名する)。ブランチを createRef で基底の先頭から作り、追加のファイルを 1 コミットで置く
+            owner="${REPO%%/*}"; name="${REPO#*/}"
+            repo_id=$(gh api graphql -f query='query($o:String!,$n:String!){repository(owner:$o,name:$n){id}}' -f o="$owner" -f n="$name" --jq '.data.repository.id')
+            head=$(gh api "repos/$REPO/git/ref/heads/$BASE" --jq '.object.sha')
+            gh api graphql -f query='mutation($r:ID!,$n:String!,$o:GitObjectID!){createRef(input:{repositoryId:$r,name:$n,oid:$o}){ref{name}}}' \
+              -f r="$repo_id" -f n="refs/heads/$branch" -f o="$head" --jq '.data.createRef.ref.name'
+            git diff --cached --name-only --diff-filter=A | while IFS= read -r p; do
+              jq -n --arg path "$p" --arg contents "$(base64 -w0 "$p")" '{path:$path,contents:$contents}'
+            done | jq -s . > /tmp/additions.json
+            jq -n --arg repo "$REPO" --arg branch "$branch" --arg head "$head" --arg headline "$headline" --slurpfile add /tmp/additions.json \
+              '{query:"mutation($input:CreateCommitOnBranchInput!){createCommitOnBranch(input:$input){commit{oid url}}}",
+                variables:{input:{branch:{repositoryNameWithOwner:$repo,branchName:$branch},message:{headline:$headline},expectedHeadOid:$head,fileChanges:{additions:$add[0]}}}}' > /tmp/body.json
+            oid=$(gh api graphql --input /tmp/body.json --jq '.data.createCommitOnBranch.commit.oid')
+            echo "::notice::署名つきのコミット $oid を $branch に作りました(createCommitOnBranch)"
+          else
+            git commit -m "$headline"
+            git push origin "$branch"
+          fi
+          # PR の本文。pr-rules が変更の種類に依らず検査する「リスク区分」の節(R3 を 1 つ)を持つ。製品のコードを含まないため
+          # Spec のトレーラは読まれず、書かない(Spec: setup は基盤の PR の意味で、記録の PR には当たらない)。
+          # 機械の印 <!-- ship-evidence from= to= --> を verify ジョブが読み、同じ範囲で集約を再実行する
+          {
+            printf '## 変更の概要\n\n'
+            printf '出荷の範囲 `%s` の判定記録(様式)と承認レビューの写しを記録用ブランチ `%s` から複製し、保証の開示を置く(ship-evidence の実行 %s が push したブランチ `%s`)。追加だけで、既存のファイルは上書きしていない。\n\n' "$range" "$RECORDS_BRANCH" "${{ github.run_id }}" "$branch"
+            printf -- '- 保証の開示: `%s`\n- 複製 %s 件(上書きしなかったもの %s 件。記録の写しと様式、品質レポート、記録用ブランチの先頭の記録。証跡の一式は含まない)\n' "$out" "$added" "$skipped"
+            printf -- '- 証跡の一式の写し: `%s/`(%s ファイル。digest の一覧 manifest.json は置き場の中の自己整合を示すだけで、ワークフローが出した一式であることは示さない。リポジトリの外へ引き渡すときは、この一覧を照合に使える。写しは保管期間の充足を示さない)\n\n' "$bundle" "$bundle_files"
+            printf '承認するのは、この PR を開いた人以外の人。承認は転記の確認であり判定ではない。承認者は verify の結果(複製が記録用ブランチと一致すること)を確かめる(標準 第4章「判定記録を基底ブランチへ入れる操作」)。この PR を開いた人の操作で gate-g5 と ship-evidence の verify が起動する。\n\n'
+            printf '## 検証方法と結果\n\n- verify ジョブが同じ集約を再実行し、複製が `%s` と一致することを検査する(人は結果を読む)\n\n' "$RECORDS_BRANCH"
+            printf '## AI 関与範囲\n\n- 任意の覚え書きです。標準は AI の名や実行の識別子を求めません。機械はこの欄を読みません(この PR はワークフローの機械の複製です)\n\n'
+            printf '## 作成を指示した者\n\n@%s(ship-evidence を起動した人。機械の複製であり、この PR を開いた人以外の人が転記の確認として承認する)\n\n' "${{ github.actor }}"
+            printf '## リスク区分\n\nR3\n\n'
+            printf '<!-- ship-evidence from=%s to=%s out=%s -->\n' "${from}" "${to}" "$out"
+          } > /tmp/pr-body.md
+          # PR は出荷判定者(人)が開く(冒頭の注記。GITHUB_TOKEN は既定の設定で PR を作れず、作れる設定でも開いた PR は検査を起動しない)。
+          # 題名と本文を入力済みにした比較の URL(quick_pull)を出す。本文は PR の画面で確かめてから作成する
+          title="docs: 出荷の証跡 $range(判定記録・写し・保証の開示)"
+          enc() { jq -rn --arg v "$1" '$v|@uri'; }
+          url="${{ github.server_url }}/$REPO/compare/$BASE...$branch?quick_pull=1&title=$(enc "$title")&body=$(enc "$(cat /tmp/pr-body.md)")"
+          echo "::notice::出荷のブランチ $branch を push しました。出荷判定者が次の URL から PR を開きます(題名と本文は入力済み): $url"
+          {
+            echo "## 出荷の PR を開く(出荷判定者)"
+            echo
+            echo "ワークフローは PR を開きません(GITHUB_TOKEN は既定の設定で PR を作れず、作れる設定でも開いた PR は gate-g5 と verify を起動しないため)。出荷判定者が次の URL から開きます。"
+            echo
+            echo "- ブランチ: \`$branch\` → \`$BASE\`"
+            echo "- URL(題名と本文を入力済み): $url"
+            echo
+            echo "<details><summary>PR の本文(URL に入らない場合はここから写す)</summary>"
+            echo
+            cat /tmp/pr-body.md
+            echo
+            echo "</details>"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "$url" > evidence/ship-pr-url.txt
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ship-pr
+          path: evidence/ship-pr-url.txt
+          if-no-files-found: error
+
+  # (c) 出荷の PR の上で、同じ集約を再実行し、PR の中の複製が records ブランチと一致することを検査する。
+  # スクリプトは基底ブランチのものを実行し、PR の側のコードは実行しない(delegation.yml と同じ)。
+  # pull_request では自動で、workflow_dispatch(verify_pr)では手動で起動し、結果を PR のコメントにも出す
+  verify:
+    name: ship-evidence-verify
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.verify_pr != '')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.pull_request.base.ref || github.event.repository.default_branch }}
+          fetch-depth: 0
+      # 持ち込みの最初の PR では、基底(持ち込みの前の既定ブランチ)に準拠テンプレートの道具が無い。道具を基底から読む設計のため、
+      # この PR は検査できない。Node の版の設定が無いと、次の setup-node が原因を示さずに失敗する。ここで理由を出して失敗にする
+      # (通過にしない。誤った緑を作らない。D-4)。通常の PR では出ない(基底に道具がある)
+      - name: 基底に準拠テンプレートの道具があるか確かめる
+        run: |
+          set -euo pipefail
+          if [ ! -f .github/gate-node-version ]; then
+            echo "::error::基底ブランチに準拠テンプレートの道具(.github/gate-node-version)がありません。持ち込みの最初の PR(テンプレートの道具を基底に持たない PR)は、基底の道具で検査するこの検査の対象にできないため、検査できません。基底に道具がある PR では、この理由は出ません"
+            exit 1
+          fi
+      # 検査の道具(scripts/gate/)を動かす Node の版を固定する(.github/gate-node-version)。
+      # 製品の実行環境(アダプタの runtimeVersion)は、後の setup-stack が別に用意する
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .github/gate-node-version
+
+      - name: 対象の PR を取り込む
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number || inputs.verify_pr }}
+        run: |
+          set -euo pipefail
+          gh pr view "$PR" --repo "$REPO" --json headRefName,headRefOid,baseRefName,body > /tmp/pr.json
+          base=$(jq -r .baseRefName /tmp/pr.json); head_ref=$(jq -r .headRefName /tmp/pr.json)
+          git fetch origin "pull/$PR/head:pr-head" "$base"
+          body=$(jq -r .body /tmp/pr.json)
+          from=$(printf '%s' "$body" | sed -n 's/.*<!-- ship-evidence from=\([^ ]*\) to=.*/\1/p' | head -1)
+          to=$(printf '%s' "$body" | sed -n 's/.*<!-- ship-evidence from=[^ ]* to=\([^ ]*\) .*/\1/p' | head -1)
+          case "$head_ref" in ship/*) ship=true ;; *) ship=false ;; esac
+          { echo "pr=$PR"; echo "base=$base"; echo "head_ref=$head_ref"; echo "ship=$ship"; echo "from=$from"; echo "to=$to"; } >> "$GITHUB_OUTPUT"
+          echo "::notice::PR #$PR($head_ref → $base。出荷の PR: $ship。範囲 ${from:-start}..${to:-HEAD})"
+
+      - name: 記録用ブランチを取り込む
+        run: |
+          if git fetch origin "$RECORDS_BRANCH:$RECORDS_BRANCH" 2>/dev/null; then
+            echo "::notice::記録用ブランチ $RECORDS_BRANCH を取り込みました($(git rev-parse --short "$RECORDS_BRANCH"))"
+          else
+            echo "::warning::記録用ブランチ $RECORDS_BRANCH がありません"
+          fi
+
+      # 集約の再実行に要る成果物(欠落として出させないため)。取れなければ集約が欠落を出す。出荷の PR 以外では省く
+      - name: 知財潔白性の検査記録を gate-g5 の実行から取り込む
+        if: steps.pr.outputs.ship == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TO: ${{ steps.pr.outputs.to }}
+        run: |
+          target=$(git rev-parse "${TO:-HEAD}^{commit}")
+          run=''
+          for wf in gate-g5-push.yml gate-g5.yml; do
+            run=$(gh run list --repo "${{ github.repository }}" --workflow "$wf" --commit "$target" --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+            [ -n "$run" ] && break
+          done
+          run_sha=''
+          if [ -n "$run" ]; then run_sha=$(gh run view "$run" --repo "${{ github.repository }}" --json headSha --jq .headSha 2>/dev/null || true); fi
+          if [ -n "$run" ] && [ "$run_sha" != "$target" ]; then
+            echo "::warning::gate-g5 の実行 $run の headSha(${run_sha:-不明})が対象 $target と一致しません。何も取り込みません"
+          elif [ -n "$run" ]; then
+            gh run download "$run" --repo "${{ github.repository }}" --name license-scan --dir evidence || echo "::warning::gate-g5 の実行 $run に license-scan がありません"
+            gh run download "$run" --repo "${{ github.repository }}" --name test-results --dir evidence || echo "::warning::gate-g5 の実行 $run に test-results がありません"
+            gh run download "$run" --repo "${{ github.repository }}" --name coverage-result --dir evidence || echo "::warning::gate-g5 の実行 $run に coverage-result がありません"
+          else
+            echo "::warning::$target に対する gate-g5 の成功した実行がありません"
+          fi
+
+      # 同じ集約を再実行する。出荷の PR では同じ範囲(本文の印)で実行し、失敗(欠落)はこのジョブの失敗になる
+      # 集約の再実行に要る走査の記録を、同じ範囲で作り直す(evidence/ は別のジョブから届かない)
+      - name: 標識の残存を走査し直す
+        if: steps.pr.outputs.ship == 'true'
+        env:
+          FROM: ${{ steps.pr.outputs.from }}
+          TO: ${{ steps.pr.outputs.to }}
+        run: |
+          mkdir -p evidence
+          node scripts/gate/seeded-error-scan.mjs ${FROM:+--from "$FROM"} ${TO:+--to "$TO"}
+
+      - name: 証跡を集約し直す
+        if: steps.pr.outputs.ship == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          FROM: ${{ steps.pr.outputs.from }}
+          TO: ${{ steps.pr.outputs.to }}
+        run: |
+          # 突合の日は判定の日(この実行の日。UTC)を明示して渡す(上の集約と同じ。第7章 7.3)
+          node scripts/gate/aggregate-evidence.mjs --exception-day "$(date -u +%F)" ${FROM:+--from "$FROM"} ${TO:+--to "$TO"}
+
+      - name: 複製が記録用ブランチと一致することを検査する
+        id: compare
+        env:
+          BASE: ${{ steps.pr.outputs.base }}
+          SHIP: ${{ steps.pr.outputs.ship }}
+        run: |
+          set -uo pipefail
+          fails=0; notes=()
+          fail() { echo "::error::$1"; notes+=("- 失敗: $1"); fails=$((fails+1)); }
+          note() { echo "::notice::$1"; notes+=("- $1"); }
+          git diff --name-status "origin/$BASE" pr-head -- docs/records docs/gates docs/evidence > /tmp/changes.txt || true
+          # 記録の置き場は追記だけ。既存のファイルの変更・削除・改名は、成立済みの記録の書き換えとして失敗
+          while IFS=$'\t' read -r st p rest; do
+            [ -n "$st" ] || continue
+            # docs/evidence/ の下は、追加以外・出荷の PR 以外・一式の欠け・digest の不一致を、下の evidence-manifest.mjs changes がまとめて検査する
+            case "$p" in docs/evidence/*) continue ;; esac
+            [ "$st" = "A" ] || fail "$p: 追加以外の変更($st)。記録の置き場のファイルは書き換えない"
+          done < /tmp/changes.txt
+          have_records=false
+          if git rev-parse --verify --quiet "$RECORDS_BRANCH" >/dev/null; then
+            have_records=true; rm -rf /tmp/records && mkdir -p /tmp/records && git archive "$RECORDS_BRANCH" | tar -x -C /tmp/records
+          fi
+          rm -rf /tmp/pr && mkdir -p /tmp/pr && git archive pr-head docs | tar -x -C /tmp/pr
+          # 写し(JSON): 最小の組(pr・merge_commit_sha・head_sha、reviews[] の id・commit_id・submitted_at・user.id・body)を正規化して比べる
+          shape='{pr, merge_commit_sha, head_sha, reviews: [(.reviews // [])[] | {id, commit_id, submitted_at, user: {id: .user.id}, body}]}'
+          while IFS=$'\t' read -r st p rest; do
+            [ "$st" = "A" ] || continue
+            case "$p" in
+              docs/records/reviews/*.json)
+                [ "$SHIP" = "true" ] || { fail "$p: 写しを運ぶのは出荷の PR(ship/<日付>)だけ"; continue; }
+                src="/tmp/records/records/reviews/$(basename "$p")"
+                if [ "$have_records" != "true" ] || [ ! -e "$src" ]; then fail "$p: 記録用ブランチに同じ名前の写しが無い"; continue; fi
+                if jq -S "$shape" "$src" > /tmp/a.json && jq -S "$shape" "/tmp/pr/$p" > /tmp/b.json && cmp -s /tmp/a.json /tmp/b.json; then
+                  note "$p: 記録用ブランチの写しと一致"
+                else
+                  fail "$p: 記録用ブランチの写しと一致しない(人が書き換えた写しとして欠落に数える)"
+                fi ;;
+              docs/gates/*.md)
+                src="/tmp/records/records/gates/$(basename "$p")"
+                if [ "$have_records" = "true" ] && [ -e "$src" ]; then
+                  if cmp -s "$src" "/tmp/pr/$p"; then note "$p: 記録用ブランチの様式と一致"; else fail "$p: 記録用ブランチの様式と内容が一致しない"; fi
+                elif [ "$SHIP" = "true" ]; then
+                  fail "$p: 記録用ブランチに無い判定記録を出荷の PR で足している"
+                else
+                  note "$p: 記録用ブランチに無い判定記録(停止の解除・例外承認・SG のように基底ブランチへ先に入れる記録。記名者本人の操作で帰属を裏づける)"
+                fi ;;
+              docs/evidence/*/*)
+                # 証跡の一式と digest の一覧。ループの後の evidence-manifest.mjs changes が検査する
+                : ;;
+              docs/evidence/*.md)
+                # 集約の出力は実行の時刻を含むため、内容の一致は検査しない。出荷の PR では上の再実行が通ることを検査している
+                note "$p: 保証の開示(内容の一致は検査しない。再実行の成否で確かめる)" ;;
+              docs/records/heads/*.json)
+                # 記録用ブランチの先頭の記録。記録した先頭が記録用ブランチの履歴にあることを確かめる
+                h=$(jq -r '.head // empty' "/tmp/pr/$p" 2>/dev/null || true)
+                if [ "$SHIP" != "true" ]; then fail "$p: 記録用ブランチの先頭を運ぶのは出荷の PR(ship/<日付>)だけ"
+                elif [ "$have_records" = "true" ] && [ -n "$h" ] && git merge-base --is-ancestor "$h" "$RECORDS_BRANCH" 2>/dev/null; then note "$p: 記録用ブランチの先頭 ${h:0:12} は記録用ブランチの履歴にある"
+                else fail "$p: 記録した先頭(${h:-無い})が記録用ブランチの履歴に無い"; fi ;;
+              *) note "$p: 検査の対象外" ;;
+            esac
+          done < /tmp/changes.txt
+          # 証跡の一式(docs/evidence/)の検査。追加だけ・運ぶのは出荷の PR だけ・出荷の PR には一式がある(evidence.json と manifest.json)・
+          # digest の一覧との一致。スクリプトは基底ブランチのもの。PR の側の置き場(/tmp/pr/...)を渡す。一覧は置き場の自己整合しか示さない
+          ev_out=$(node scripts/gate/evidence-manifest.mjs changes --changes /tmp/changes.txt --pr-root /tmp/pr --ship "$SHIP") && ev_rc=0 || ev_rc=$?
+          # 終了コードが 0 でも 1 でもないとき、または 1 なのに失敗の行が無いとき(例外で落ちた)は、成功にせず失敗にする
+          if [ "$ev_rc" -gt 1 ]; then fail "証跡の一式の検査を実行できません(終了コード $ev_rc)"; fi
+          if [ "$ev_rc" -ne 0 ] && [ -z "$ev_out" ]; then fail "証跡の一式の検査が失敗の理由を出さずに終わりました(終了コード $ev_rc)"; fi
+          while IFS= read -r line; do
+            [ -z "$line" ] || fail "$line"
+          done <<< "$ev_out"
+          printf '%s\n' "${notes[@]:-}" > /tmp/compare.md
+          echo "fails=$fails" >> "$GITHUB_OUTPUT"
+          [ "$fails" -eq 0 ] || { echo "::error::複製の検査に $fails 件の不一致があります"; exit 1; }
+
+      # 手動実行(verify_pr)ではステータスチェックに付かないため、結果を PR のコメントに出す(pull_request でも出す)
+      - name: 結果を PR へ書く
+        if: always() && steps.pr.outputs.pr != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ steps.pr.outputs.pr }}
+          OUTCOME: ${{ steps.compare.outcome }}
+        run: |
+          {
+            echo "### ship-evidence の再検査(実行 ${{ github.run_id }}。結果: ${OUTCOME:-skipped})"
+            echo
+            cat /tmp/compare.md 2>/dev/null || echo "- 検査の記録なし(前の手順で失敗)"
+            echo
+            echo "実行: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          } > /tmp/comment.md
+          gh pr comment "$PR" --repo "$REPO" --body-file /tmp/comment.md || echo "::warning::PR へコメントできませんでした"

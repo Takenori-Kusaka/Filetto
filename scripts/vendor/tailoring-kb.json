@@ -1,0 +1,1904 @@
+{
+  "schemaVersion": 0,
+  "note": "自動生成。正本は process-compass の src/data/。手で編集しない",
+  "source": {
+    "repository": "https://github.com/Takenori-Kusaka/process-compass",
+    "commit": "e42ec297a6fe8f04f661ce17f4fa61eda007ea94",
+    "edition": null,
+    "editionIssuedAt": null,
+    "basedOn": null
+  },
+  "questions": [
+    {
+      "id": "q-team-size",
+      "axis": "A",
+      "text": "開発に関わる人数は?",
+      "help": "見込みでよい。D-0 の名簿で「体制の内」と区分される人の数(AI の担い手・外部の確認者・組織上の任命権者は数えない。受託は発注側と受注側の合計)",
+      "options": [
+        {
+          "id": "size-1-2",
+          "label": "1〜2名"
+        },
+        {
+          "id": "size-3-9",
+          "label": "3〜9名"
+        },
+        {
+          "id": "size-10plus",
+          "label": "10名以上"
+        }
+      ]
+    },
+    {
+      "id": "q-biz-phase",
+      "axis": "B",
+      "text": "プロダクトはいまどの段階?",
+      "options": [
+        {
+          "id": "poc",
+          "label": "検証中(PoC)",
+          "note": "捨てる前提で速く学ぶ段階"
+        },
+        {
+          "id": "mvp",
+          "label": "最初の顧客向け(MVP)"
+        },
+        {
+          "id": "growth",
+          "label": "拡大中(グロース)"
+        },
+        {
+          "id": "stable",
+          "label": "安定運用"
+        }
+      ]
+    },
+    {
+      "id": "q-quality",
+      "axis": "C",
+      "text": "品質への要求は?",
+      "options": [
+        {
+          "id": "quality-standard",
+          "label": "一般的なWebサービス"
+        },
+        {
+          "id": "quality-high",
+          "label": "止まると社会・金銭に影響する",
+          "note": "社会インフラ・決済など"
+        },
+        {
+          "id": "quality-regulated",
+          "label": "規制業(医療・金融等)",
+          "note": "監査・当局対応がある"
+        }
+      ]
+    },
+    {
+      "id": "q-criticality",
+      "axis": "E",
+      "text": "最悪の場合、何が起きる?",
+      "help": "想定できる最悪の故障が起きたときの帰結。品質要求(可用性・監査)とは別に、危害の深刻度で選ぶ",
+      "options": [
+        {
+          "id": "cl0",
+          "label": "経済的な損失や業務の中断にとどまる",
+          "note": "社内ツール、コンテンツ配信、検証中のプロダクトなど"
+        },
+        {
+          "id": "cl1",
+          "label": "個人の権利や利益に実質的な影響が及ぶ",
+          "note": "金銭・信用・機会の喪失。回復は可能"
+        },
+        {
+          "id": "cl2",
+          "label": "規制当局の適合性評価または第三者認証の対象になる",
+          "note": "身体への危害が起こりうるが重篤ではない"
+        },
+        {
+          "id": "cl3",
+          "label": "死亡または重篤な傷害が起こりうる",
+          "note": "車載制御、生命維持に関わる機器など"
+        }
+      ]
+    },
+    {
+      "id": "q-f2-q1",
+      "axis": "E",
+      "text": "人の身体に危害が及びうる制御(機械・装置・車両・医療機器などの制御)を、成果物は持つ?",
+      "help": "附属書F F.2 の Q1 に当たる。実験参加者が触る試作でも、人身への危害が生じうる制御があれば「ある」を選ぶ。初期化の時点の見込みでよい。正本は D-0 の安全重要度の判定の記録に書き、判定者が確かめる。ここでの答えは、最悪の場合の問い(安全重要度)とは別に聞く",
+      "options": [
+        {
+          "id": "f2q1-no",
+          "label": "ない"
+        },
+        {
+          "id": "f2q1-yes",
+          "label": "ある",
+          "note": "成果物を実験参加者へ出す前に、安全適合性の検証記録を判定する席として出荷判定(G-7)を適用する"
+        }
+      ]
+    },
+    {
+      "id": "q-dev-form",
+      "axis": "D",
+      "text": "開発の形態は?",
+      "options": [
+        {
+          "id": "inhouse",
+          "label": "自社開発"
+        },
+        {
+          "id": "outsourcer",
+          "label": "外部へ発注する側"
+        },
+        {
+          "id": "vendor",
+          "label": "発注を受ける側"
+        }
+      ]
+    },
+    {
+      "id": "q-external-reviewer",
+      "axis": "supplement",
+      "text": "作成を指示した本人以外に、確認できる人はいる?",
+      "help": "2名体制の相手、他チーム・別部門・社外コミュニティなど、コードや仕様を見てもらえる相手。AI の確認は数えない。回答は初期化の時点の見込みとして記録する。確認者を置けるかどうかは、人の名簿と席の記入から判定する(第4章 G-6)",
+      "appliesWhen": {
+        "q-team-size": [
+          "size-1-2"
+        ]
+      },
+      "options": [
+        {
+          "id": "reviewer-yes",
+          "label": "いる"
+        },
+        {
+          "id": "reviewer-no",
+          "label": "いない"
+        }
+      ]
+    },
+    {
+      "id": "q-existing-gates",
+      "axis": "supplement",
+      "text": "社内に既存の承認ゲートはある?",
+      "help": "品質管理部門の判定、CTOレビュー、リリース判定会議など",
+      "options": [
+        {
+          "id": "gates-none",
+          "label": "ない"
+        },
+        {
+          "id": "gates-exist",
+          "label": "ある"
+        }
+      ]
+    },
+    {
+      "id": "q-ai-constraint",
+      "axis": "supplement",
+      "text": "AI利用の制約は?",
+      "options": [
+        {
+          "id": "ai-free",
+          "label": "制約なし"
+        },
+        {
+          "id": "ai-approved-only",
+          "label": "認可済みツールのみ"
+        },
+        {
+          "id": "ai-unavailable",
+          "label": "利用不可"
+        }
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "id": "r-b-poc",
+      "when": {
+        "q-biz-phase": [
+          "poc"
+        ]
+      },
+      "adjustments": [
+        {
+          "target": {
+            "type": "gate",
+            "id": "g-plan-approval"
+          },
+          "action": "simplify",
+          "note": "企画承認は1枚企画書に簡略化する"
+        },
+        {
+          "target": {
+            "type": "gate",
+            "id": "g-req-agree"
+          },
+          "action": "merge-into",
+          "value": "g-spec-cycle",
+          "note": "要件合意は省略せず、仕様承認に統合する(G-2 の確認の結果を G-4 の判定記録に残す。第8章 軸B)"
+        },
+        {
+          "target": {
+            "type": "gate",
+            "id": "g-indep-review"
+          },
+          "action": "omit",
+          "note": "独立レビューは省略する(捨てる前提のコードに人的レビューを投じない)。省略は、コア機能の指定が無いこと、露出する利用者が社内と実験参加者に限られること、S1 へ移ると適用に戻ることを前提に成立する(第8章 軸B)。確認者を置けない体制は、省略ではなく未達として表示する。安全重要度 CL1 以上では省略しない"
+        },
+        {
+          "target": {
+            "type": "gate",
+            "id": "g-ship"
+          },
+          "action": "omit",
+          "note": "出荷判定は省略する。安全重要度 CL1 以上、または附属書F F.2 の Q1 が「はい」の案件では省略しない"
+        },
+        {
+          "target": {
+            "type": "practice",
+            "id": "core-designation"
+          },
+          "action": "set",
+          "param": "scope",
+          "value": "none",
+          "note": "コア指定はしない(全部使い捨て前提)"
+        },
+        {
+          "target": {
+            "type": "practice",
+            "id": "debt-management"
+          },
+          "action": "set",
+          "param": "mode",
+          "value": "record-only",
+          "note": "負債は記録のみ行い、返却しない"
+        },
+        {
+          "target": {
+            "type": "process"
+          },
+          "action": "note",
+          "note": "PoC→MVP の切り替え時に「省略したゲートの復活とコア指定のやり直し」を企画承認の条件に含める"
+        }
+      ],
+      "reason": "PoCの本質は捨てる前提で速く学ぶこと。ただし「PoCがそのまま本番化する事故」が最頻の失敗パターンのため、復活の条件をあらかじめ決めておく",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/tailoring-guide/",
+      "priority": 10,
+      "sourceFile": "rules-business-phase.yaml"
+    },
+    {
+      "id": "r-b-mvp",
+      "when": {
+        "q-biz-phase": [
+          "mvp"
+        ]
+      },
+      "adjustments": [
+        {
+          "target": {
+            "type": "gate",
+            "id": "g-indep-review"
+          },
+          "action": "set",
+          "param": "scope",
+          "value": "core-only",
+          "note": "独立レビューはコア機能のみ実施する。安全重要度 CL1 以上では全変更に適用する"
+        },
+        {
+          "target": {
+            "type": "practice",
+            "id": "core-designation"
+          },
+          "action": "set",
+          "param": "scope",
+          "value": "minimal",
+          "note": "コア指定は最小限から始める"
+        },
+        {
+          "target": {
+            "type": "practice",
+            "id": "debt-management"
+          },
+          "action": "set",
+          "param": "mode",
+          "value": "record-and-target",
+          "note": "負債は記録し、返却の目安を持つ"
+        }
+      ],
+      "reason": "最初の顧客がつく段階から、守るべき範囲(コア)を最小限で定義し始める",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/tailoring-guide/",
+      "priority": 10,
+      "sourceFile": "rules-business-phase.yaml"
+    },
+    {
+      "id": "r-b-growth",
+      "when": {
+        "q-biz-phase": [
+          "growth"
+        ]
+      },
+      "adjustments": [
+        {
+          "target": {
+            "type": "practice",
+            "id": "core-designation"
+          },
+          "action": "note",
+          "note": "コア指定の範囲を事業の拡大に合わせて広げていく"
+        },
+        {
+          "target": {
+            "type": "practice",
+            "id": "debt-management"
+          },
+          "action": "set",
+          "param": "mode",
+          "value": "planned-payback",
+          "note": "負債の計画返却を開始する(返却枠の例は完了させる作業単位の個数の20%)"
+        }
+      ],
+      "reason": "グロース期は参照モデルをほぼそのまま適用する段階。負債を返し始めないと拡大速度が落ちる",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/tailoring-guide/",
+      "priority": 10,
+      "sourceFile": "rules-business-phase.yaml"
+    },
+    {
+      "id": "r-b-stable",
+      "when": {
+        "q-biz-phase": [
+          "stable"
+        ]
+      },
+      "adjustments": [
+        {
+          "target": {
+            "type": "gate",
+            "id": "g-ship"
+          },
+          "action": "strengthen",
+          "note": "出荷判定を厳格化する(既存機能への変更影響の確認を強化)"
+        },
+        {
+          "target": {
+            "type": "practice",
+            "id": "core-designation"
+          },
+          "action": "note",
+          "note": "確定済みのコア指定を維持し、四半期で見直す"
+        },
+        {
+          "target": {
+            "type": "practice",
+            "id": "debt-management"
+          },
+          "action": "set",
+          "param": "mode",
+          "value": "steady-cycle",
+          "note": "負債返却を定常サイクルとして運用する"
+        }
+      ],
+      "reason": "安定運用期は新規開発より変更影響の統制が重要になる",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/tailoring-guide/",
+      "priority": 10,
+      "sourceFile": "rules-business-phase.yaml"
+    },
+    {
+      "id": "r-e-cl1",
+      "when": {
+        "q-criticality": [
+          "cl1",
+          "cl2",
+          "cl3"
+        ]
+      },
+      "adjustments": [
+        {
+          "target": {
+            "type": "practice",
+            "id": "traceability"
+          },
+          "action": "set",
+          "param": "required",
+          "value": true,
+          "note": "AI生成箇所の追跡(どこを生成し誰が承認したか)を必須にする"
+        },
+        {
+          "target": {
+            "type": "practice",
+            "id": "ai-usage"
+          },
+          "action": "note",
+          "note": "個人の権利・利益に影響する判定の設計は、AI単独で確定しない"
+        },
+        {
+          "target": {
+            "type": "gate",
+            "id": "g-indep-review"
+          },
+          "action": "set",
+          "param": "appliesInAllStages",
+          "value": true,
+          "note": "独立レビューは、事業ステージによる省略の対象にしない(S0 でも適用する)。危害の深刻度は、ステージの都合で下がらない"
+        },
+        {
+          "target": {
+            "type": "gate",
+            "id": "g-indep-review"
+          },
+          "action": "set",
+          "param": "scope",
+          "value": "all",
+          "note": "独立レビューを、コア機能に限らず全変更に適用する(事業ステージ S1 のコア機能への限定を適用しない)"
+        },
+        {
+          "target": {
+            "type": "gate",
+            "id": "g-ship"
+          },
+          "action": "restore",
+          "note": "出荷判定は、事業ステージによる省略(S0)の対象にしない。G-6 の記録の欠落を読んで差し戻す席を残す"
+        }
+      ],
+      "reason": "回復可能であっても個人の権利に影響が及ぶ場合、判断の経路を後から再構成できる必要がある。独立した人の確認と、その欠落を差し戻す出荷判定を、事業ステージを理由に外さない。危害の深刻度は、体制の都合でも事業ステージの都合でも下がらない",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/tailoring-guide/",
+      "priority": 50,
+      "sourceFile": "rules-criticality.yaml"
+    },
+    {
+      "id": "r-e-f2q1-yes",
+      "when": {
+        "q-f2-q1": [
+          "f2q1-yes"
+        ]
+      },
+      "adjustments": [
+        {
+          "target": {
+            "type": "gate",
+            "id": "g-ship"
+          },
+          "action": "restore",
+          "note": "附属書F F.2 の Q1 が「はい」の案件は、事業ステージによる出荷判定の省略(S0)の対象にしない。安全適合性の検証記録(F.7)を判定する席を残す。G-6 は省略のまま"
+        }
+      ],
+      "reason": "人身への危害を受けうる実験参加者を、F.7 の記録を判定する席の無いまま出荷先に置かないため。安全重要度(CL)の区分は変えない",
+      "source": "https://takenori-kusaka.github.io/process-compass/adr/0171-s0-omission-premise-f2-q1-restores-g7/",
+      "priority": 50,
+      "sourceFile": "rules-criticality.yaml"
+    },
+    {
+      "id": "r-e-sra-conditions",
+      "when": {
+        "q-criticality": [
+          "cl0",
+          "cl1",
+          "cl2",
+          "cl3"
+        ]
+      },
+      "adjustments": [
+        {
+          "target": {
+            "type": "gate",
+            "id": "g-plan-approval"
+          },
+          "action": "set",
+          "param": "safetyRiskAssessment",
+          "value": "conditional",
+          "note": "安全リスクアセスメント(第6章 テンプレ9)は、第6章の適用条件(物理的な危険源・R1 の変更種別・本番到達・AI自律レベル L2 以上)のいずれかに当たれば、企画承認の前提条件にする。該当の有無は人が判定する"
+        }
+      ],
+      "reason": "テンプレ9 は開発に使う AI エージェントの危害の評価であり、危害の大きさはエージェントの到達範囲で決まる。製品の安全重要度が低くても、本番へ到達する L2 のエージェントは本番の資源を壊しうる",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/deliverable-templates/",
+      "priority": 50,
+      "sourceFile": "rules-criticality.yaml"
+    },
+    {
+      "id": "r-e-cl2",
+      "when": {
+        "q-criticality": [
+          "cl2",
+          "cl3"
+        ]
+      },
+      "adjustments": [
+        {
+          "target": {
+            "type": "gate",
+            "id": "g-ship"
+          },
+          "action": "set",
+          "param": "safetyVerificationRecord",
+          "value": "required",
+          "note": "安全適合性の検証記録(附属書F F.7)を出荷判定の判定基準に加える"
+        },
+        {
+          "target": {
+            "type": "gate",
+            "id": "g-indep-review"
+          },
+          "action": "set",
+          "param": "independentSafetyAssessment",
+          "value": true,
+          "note": "独立レビューとは別に、独立した安全性の評価を重ねる。評価者は、実装の責任者・作成を指示した者・当該の判定者から組織上の距離の段2 以上(CL3 は段3 以上)の者とする(第1章 1.4)。届かない段は未達であり、AI の確認はどの段にも数えない"
+        },
+        {
+          "target": {
+            "type": "process"
+          },
+          "action": "set",
+          "param": "maxAutonomyLevel",
+          "value": "L2",
+          "note": "案件のAI自律レベルの上限はL2とする。安全関連部は附属書F F.3によりL1固定"
+        },
+        {
+          "target": {
+            "type": "practice",
+            "id": "ai-usage"
+          },
+          "action": "note",
+          "note": "安全関連ソフトウェアのテスト生成の分離の段階は最強を適用する。検証の担当者は、実装の責任者から組織上の距離の段2 以上(CL3 は段3 以上)の者とする(第5章 5.8.4)"
+        }
+      ],
+      "reason": "適合性評価または第三者認証の対象になる場合、危険源の同定から検証記録までの追跡が要求される",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/safety-verification/",
+      "priority": 50,
+      "sourceFile": "rules-criticality.yaml"
+    },
+    {
+      "id": "r-e-cl3",
+      "when": {
+        "q-criticality": [
+          "cl3"
+        ]
+      },
+      "adjustments": [
+        {
+          "target": {
+            "type": "process"
+          },
+          "action": "set",
+          "param": "maxAutonomyLevel",
+          "value": "L1",
+          "note": "安全関連部のAI自律レベルはL1に固定する。実績による引き上げの対象にしない"
+        },
+        {
+          "target": {
+            "type": "gate",
+            "id": "g-indep-review"
+          },
+          "action": "set",
+          "param": "reviewerCount",
+          "value": 2,
+          "note": "独立レビューは2名で実施する"
+        },
+        {
+          "target": {
+            "type": "gate",
+            "id": "g-ci"
+          },
+          "action": "strengthen",
+          "note": "ミューテーション試験(実行前の故障挿入を含む)をCIの必須チェックに加える(附属書F F.4)"
+        },
+        {
+          "target": {
+            "type": "gate",
+            "id": "g-ship"
+          },
+          "action": "strengthen",
+          "note": "出荷判定に、適用しなかった強く推奨される手法の理由の記載を求める"
+        },
+        {
+          "target": {
+            "type": "practice",
+            "id": "ai-usage"
+          },
+          "action": "note",
+          "note": "実装とテストを同一のAIに同一の文脈で書かせない。テスト生成の分離の段階は最強を適用し、検証の担当者と独立した安全性の評価者は、組織上の距離の段3 以上の者とする(第1章 1.4)"
+        }
+      ],
+      "reason": "死亡または重篤な傷害が起こりうる場合、自律レベルを固定し、機械の検証と出荷判定の記録を厚くする。独立レビューを2名とするのは、1名の承認者の確認だけでは変更を取り込めない状態を作り、その記録を残すためである(第4章 G-6)。機能安全の規格が確認者の人数を求めるという主張ではない",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/safety-verification/",
+      "priority": 50,
+      "sourceFile": "rules-criticality.yaml"
+    },
+    {
+      "id": "r-e-small-team-not-allowed",
+      "when": {
+        "q-team-size": [
+          "size-1-2"
+        ],
+        "q-criticality": [
+          "cl1",
+          "cl2",
+          "cl3"
+        ]
+      },
+      "adjustments": [
+        {
+          "target": {
+            "type": "process"
+          },
+          "action": "note",
+          "note": "安全重要度 CL1 以上を 1〜2名の体制で扱う構成は認めない。危害の深刻度は体制の都合で下がらない。外部の評価者を含めて3名以上の体制を確保するか、設計を変えて危害の帰結を下げるか、当該の機能を実施しない(第8章 軸E)"
+        }
+      ],
+      "reason": "安全重要度 CL1 以上では、独立した人の確認と、その欠落を差し戻す出荷判定を外せない。1〜2名の体制では席を分けられず、未達の表示と代償措置で運用できるのは CL0 だけである(ADR-0028)",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/tailoring-guide/",
+      "priority": 50,
+      "sourceFile": "rules-criticality.yaml"
+    },
+    {
+      "id": "r-d-outsourcer",
+      "when": {
+        "q-dev-form": [
+          "outsourcer"
+        ]
+      },
+      "adjustments": [
+        {
+          "target": {
+            "type": "role",
+            "id": "value-owner"
+          },
+          "action": "set",
+          "param": "location",
+          "value": "client-side",
+          "note": "価値責任者は発注側に置く(必須。提案書の最大の交渉点)"
+        },
+        {
+          "target": {
+            "type": "role",
+            "id": "value-owner"
+          },
+          "action": "note",
+          "note": "契約で固定した範囲(受入基準の識別子)を締結時に記録し、それに触れる調整は層によらず契約変更の起点として B-2 へ送る(標準 第8章 軸D、ADR-0100)"
+        },
+        {
+          "target": {
+            "type": "gate",
+            "id": "g-req-agree"
+          },
+          "action": "set",
+          "param": "contractual",
+          "value": true,
+          "note": "要件合意(G-2)を契約上の確認行為に対応づけるかどうかと、対応づける先を、締結時に決めて記録する(テンプレ8 第9項)"
+        },
+        {
+          "target": {
+            "type": "gate",
+            "id": "g-release"
+          },
+          "action": "set",
+          "param": "contractual",
+          "value": true,
+          "note": "リリース決裁(G-8)を契約上の確認行為に対応づけるかどうかと、対応づける先を、締結時に決めて記録する(テンプレ8 第9項)"
+        },
+        {
+          "target": {
+            "type": "practice",
+            "id": "acceptance"
+          },
+          "action": "note",
+          "note": "契約が成果物の適否を確認する行為を定める場合、確認の基準を受入基準への適合に限定し、生成手段(人・AIの別)を問わないと契約に明記する"
+        },
+        {
+          "target": {
+            "type": "practice",
+            "id": "core-understanding"
+          },
+          "action": "note",
+          "note": "発注側にも理解保持者を置く(丸投げにしない)"
+        }
+      ],
+      "reason": "発注側が価値の責任を持たない外注は、AI時代には「誰も中身を理解していないシステム」を最速で生む",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/tailoring-guide/",
+      "priority": 20,
+      "sourceFile": "rules-dev-form.yaml"
+    },
+    {
+      "id": "r-d-vendor",
+      "when": {
+        "q-dev-form": [
+          "vendor"
+        ]
+      },
+      "adjustments": [
+        {
+          "target": {
+            "type": "role",
+            "id": "value-owner"
+          },
+          "action": "note",
+          "note": "受注側は価値責任者になれない(担えるのは機能責任者まで)。価値責任者を発注側に置くことを契約時に合意する"
+        },
+        {
+          "target": {
+            "type": "role",
+            "id": "value-owner"
+          },
+          "action": "note",
+          "note": "顧客へ示した見積りを版ごとに残し書き換えない。変更の見積りは示した版との差として示す。契約で固定した範囲に触れる調整は契約変更の起点(標準 第8章 軸D、ADR-0100)"
+        },
+        {
+          "target": {
+            "type": "gate",
+            "id": "g-req-agree"
+          },
+          "action": "set",
+          "param": "contractual",
+          "value": true,
+          "note": "要件合意(G-2)を契約上の確認行為に対応づけるかどうかと、対応づける先を、締結時に決めて記録する(テンプレ8 第9項)"
+        },
+        {
+          "target": {
+            "type": "gate",
+            "id": "g-release"
+          },
+          "action": "set",
+          "param": "contractual",
+          "value": true,
+          "note": "リリース決裁(G-8)を契約上の確認行為に対応づけるかどうかと、対応づける先を、締結時に決めて記録する(テンプレ8 第9項)"
+        },
+        {
+          "target": {
+            "type": "practice",
+            "id": "acceptance"
+          },
+          "action": "note",
+          "note": "契約が成果物の適否を確認する行為を定める場合、確認の基準を受入基準への適合に限定する構成を発注側へ提案する(生成手段を問わない)"
+        },
+        {
+          "target": {
+            "type": "practice",
+            "id": "handover"
+          },
+          "action": "note",
+          "note": "引き継ぎ文書の粒度を契約で規定する(委託解消時の理解の空白を防ぐ)"
+        }
+      ],
+      "reason": "AI生成コードの契約不適合責任は未整備の論点。成果物の適否の確認の基準を受入基準への適合に限定すれば、既存の確認の実務に載せられる",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/tailoring-guide/",
+      "priority": 20,
+      "sourceFile": "rules-dev-form.yaml"
+    },
+    {
+      "id": "r-c-high",
+      "when": {
+        "q-quality": [
+          "quality-high"
+        ]
+      },
+      "adjustments": [
+        {
+          "target": {
+            "type": "gate",
+            "id": "g-ci"
+          },
+          "action": "strengthen",
+          "note": "CI基準を引き上げる(カバレッジ基準の強化)"
+        },
+        {
+          "target": {
+            "type": "gate",
+            "id": "g-indep-review"
+          },
+          "action": "set",
+          "param": "coreReviewerCount",
+          "value": 2,
+          "note": "コア機能の独立レビューは2名で実施する(コア機能は保護するパス・コア指定のパスと区分の下限の規則のパス。G-5 と出荷の証跡の集約が承認者の数を数える。パスが未宣言なら「確かめられない」と出る)"
+        },
+        {
+          "target": {
+            "type": "gate",
+            "id": "g-ship"
+          },
+          "action": "restore",
+          "note": "出荷判定は、事業ステージによる省略(S0)の対象にしない(軸C の強化が軸B の緩和に優先する)"
+        },
+        {
+          "target": {
+            "type": "gate",
+            "id": "g-ship"
+          },
+          "action": "strengthen",
+          "note": "出荷判定に限定的な抜き取り確認を追加する"
+        },
+        {
+          "target": {
+            "type": "practice",
+            "id": "ai-usage"
+          },
+          "action": "note",
+          "note": "コア機能の設計判断はAI単独で行わない(人の判断を必須にする)"
+        }
+      ],
+      "reason": "停止・誤動作が社会・金銭に影響する場合、検証の網を参照モデルより厚くする",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/tailoring-guide/",
+      "priority": 30,
+      "sourceFile": "rules-quality.yaml"
+    },
+    {
+      "id": "r-c-regulated",
+      "when": {
+        "q-quality": [
+          "quality-regulated"
+        ]
+      },
+      "adjustments": [
+        {
+          "target": {
+            "type": "gate",
+            "id": "g-ci"
+          },
+          "action": "strengthen",
+          "note": "CI基準を引き上げ、規制要件の自動チェックを追加する"
+        },
+        {
+          "target": {
+            "type": "gate",
+            "id": "g-indep-review"
+          },
+          "action": "set",
+          "param": "reviewerCount",
+          "value": 2,
+          "note": "独立レビューは2名で実施する"
+        },
+        {
+          "target": {
+            "type": "gate",
+            "id": "g-indep-review"
+          },
+          "action": "set",
+          "param": "recordFormat",
+          "value": "audit",
+          "note": "レビュー記録は監査対応書式で残す"
+        },
+        {
+          "target": {
+            "type": "gate",
+            "id": "g-ship"
+          },
+          "action": "restore",
+          "note": "出荷判定は、事業ステージによる省略(S0)の対象にしない(軸C の強化が軸B の緩和に優先する)"
+        },
+        {
+          "target": {
+            "type": "gate",
+            "id": "g-ship"
+          },
+          "action": "strengthen",
+          "note": "出荷判定に規制当局向けエビデンスとAI関与範囲の明記を追加する"
+        },
+        {
+          "target": {
+            "type": "practice",
+            "id": "traceability"
+          },
+          "action": "set",
+          "param": "required",
+          "value": true,
+          "note": "AI生成箇所のトレーサビリティ(どこを生成し誰が承認したか)を必須にする"
+        }
+      ],
+      "reason": "規制業では「AIがどこを生成し、誰が承認したか」の追跡が監査要件になる。最初から監査書式で運用しないと後から再構成できない",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/tailoring-guide/",
+      "priority": 30,
+      "sourceFile": "rules-quality.yaml"
+    },
+    {
+      "id": "r-c-regulated-small-team-not-allowed",
+      "when": {
+        "q-team-size": [
+          "size-1-2"
+        ],
+        "q-quality": [
+          "quality-regulated"
+        ]
+      },
+      "adjustments": [
+        {
+          "target": {
+            "type": "process"
+          },
+          "action": "note",
+          "note": "規制業を 1〜2名の体制で扱う構成は認めない。判定の時点そのものが監査要件になるため、3名以上の体制を確保する(第8章 軸A)"
+        }
+      ],
+      "reason": "規制業では判定の時点そのものが監査要件になり、1〜2名の体制では席を分けられない(ADR-0028)",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/tailoring-guide/",
+      "priority": 30,
+      "sourceFile": "rules-quality.yaml"
+    },
+    {
+      "id": "r-s-no-external-reviewer",
+      "when": {
+        "q-team-size": [
+          "size-1-2"
+        ],
+        "q-external-reviewer": [
+          "reviewer-no"
+        ]
+      },
+      "adjustments": [
+        {
+          "target": {
+            "type": "gate",
+            "id": "g-indep-review"
+          },
+          "action": "omit",
+          "note": "作成を指示した本人以外の確認者を置けない。省略ではなく未達として表示する(ADR-0028)"
+        },
+        {
+          "target": {
+            "type": "gate",
+            "id": "g-ci"
+          },
+          "action": "strengthen",
+          "compensation": true,
+          "note": "代償措置としてCI基準を厳格化する(カバレッジ+静的解析の基準を引き上げ)。未達の解消にも、独立レビューの代替にも数えない"
+        },
+        {
+          "target": {
+            "type": "process"
+          },
+          "action": "note",
+          "note": "この構成は参照モデルの成立条件(独立した検証)を満たしていない。独立レビューは未達のまま表示し、作成を指示した本人以外の確認者の確保を継続課題として提案書に記載する"
+        }
+      ],
+      "reason": "独立レビューの担い手が誰もいない場合、機械検証の強化は代償措置であり、独立した人の確認の代わりにならない。前提が満たせないことを隠さず、未達として表示し続ける",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/tailoring-guide/",
+      "priority": 40,
+      "sourceFile": "rules-supplementary.yaml"
+    },
+    {
+      "id": "r-s-existing-gates",
+      "when": {
+        "q-existing-gates": [
+          "gates-exist"
+        ]
+      },
+      "adjustments": [
+        {
+          "target": {
+            "type": "practice",
+            "id": "outer-gates"
+          },
+          "action": "note",
+          "note": "既存の決裁ゲート(品質部門の判定・CTOレビュー等)に、参照モデルの企画承認(G-1)・出荷判定(G-7)を対応づける。新設や二重化はしない"
+        }
+      ],
+      "reason": "ピットイン方式のマクロライフサイクルは既存制度を置き換えるものではなく、対応づけて再利用する設計。既存制度への変更は、技術判断の分離・単独判定・出荷判定者の署名の意味・品質保証の方針と受容の基準の記名の4点である(附属書A A.5)",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/integrated-process/",
+      "priority": 10,
+      "sourceFile": "rules-supplementary.yaml"
+    },
+    {
+      "id": "r-s-no-existing-gates",
+      "when": {
+        "q-existing-gates": [
+          "gates-none"
+        ]
+      },
+      "adjustments": [
+        {
+          "target": {
+            "type": "practice",
+            "id": "outer-gates"
+          },
+          "action": "note",
+          "note": "企画承認と出荷判定のゲートを軽量に新設する。判定記録を残すことから始める"
+        }
+      ],
+      "reason": "ゲートがない組織では、重い会議体でなく「記録の残る判定」として最小構成で導入する",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/gate-criteria/",
+      "priority": 10,
+      "sourceFile": "rules-supplementary.yaml"
+    },
+    {
+      "id": "r-s-ai-approved-only",
+      "when": {
+        "q-ai-constraint": [
+          "ai-approved-only"
+        ]
+      },
+      "adjustments": [
+        {
+          "target": {
+            "type": "practice",
+            "id": "ai-usage"
+          },
+          "action": "note",
+          "note": "認可済みツールの範囲でAI協調ループを構成する。自律度はL1(人が全承認)から開始し、第5章 5.4.5 の判定を経て引き上げる"
+        }
+      ],
+      "reason": "ツール制約がある組織では、解禁条件つきの段階的な自律度引き上げが現実的",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase5-implementation/ai-environment/",
+      "priority": 10,
+      "sourceFile": "rules-supplementary.yaml"
+    },
+    {
+      "id": "r-s-ai-unavailable",
+      "when": {
+        "q-ai-constraint": [
+          "ai-unavailable"
+        ]
+      },
+      "adjustments": [
+        {
+          "target": {
+            "type": "process"
+          },
+          "action": "set",
+          "param": "aiLoop",
+          "value": "disabled",
+          "note": "AI協調ループを無効化する。ゲート・責任の分離・記録の原則は従来型開発でもそのまま機能する"
+        },
+        {
+          "target": {
+            "type": "role",
+            "id": "ai-agent"
+          },
+          "action": "omit",
+          "note": "AI実行ロールを除外する(実装・検証はすべて人が担う)"
+        }
+      ],
+      "reason": "ピットイン方式のゲート・責任の分離・記録の原則はAIの有無に依存しない設計。AI解禁時にループを足すだけで移行できる",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/integrated-process/",
+      "priority": 40,
+      "sourceFile": "rules-supplementary.yaml"
+    },
+    {
+      "id": "r-a-solo",
+      "when": {
+        "q-team-size": [
+          "size-1-2"
+        ]
+      },
+      "adjustments": [
+        {
+          "target": {
+            "type": "role",
+            "id": "value-owner"
+          },
+          "action": "set",
+          "param": "canMergeWith",
+          "value": "tech-lead",
+          "note": "価値責任者と技術判断者の兼務を許容する(1人が両方を担う)"
+        },
+        {
+          "target": {
+            "type": "gate",
+            "id": "g-indep-review"
+          },
+          "action": "set",
+          "param": "reviewMode",
+          "value": "external",
+          "note": "独立レビューは、作成を指示した本人以外の確認者に置く。2名体制では作成を指示していない側が確認する(相互の確認で成立)。1名体制と、相手も作成の指示に関与した変更は、外部(他チーム・別部門・社外コミュニティ)へ依頼する。外部の確認者はR1の変更へ集中させてよい。R2の変更は確認者を置けなければ未達とし、リリースごとの件数で表示する"
+        },
+        {
+          "target": {
+            "type": "gate",
+            "id": "g-ship"
+          },
+          "action": "set",
+          "param": "approverMode",
+          "value": "value-owner-merged",
+          "note": "出荷判定は価値責任者が兼ねる。ただし判定記録は必ず残す"
+        },
+        {
+          "target": {
+            "type": "practice",
+            "id": "role-delegation"
+          },
+          "action": "set",
+          "param": "enabled",
+          "value": false,
+          "note": "仕様承認の委譲は不要(全部自分で判定する)"
+        }
+      ],
+      "reason": "3名未満では「作成指示者・レビュア・判定者の分離」が成立しない。独立は人の単位で定義するため、独立レビューは作成を指示した本人以外の人に求める(2名体制は相手、1名体制は外部)。出荷判定者の兼務は逸脱のまま表示する。AIの確認は独立した人の確認に数えない",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/tailoring-guide/",
+      "priority": 10,
+      "sourceFile": "rules-team-size.yaml"
+    },
+    {
+      "id": "r-a-small",
+      "when": {
+        "q-team-size": [
+          "size-3-9"
+        ]
+      },
+      "adjustments": [
+        {
+          "target": {
+            "type": "role",
+            "id": "value-owner"
+          },
+          "action": "note",
+          "note": "価値責任者と技術判断者の兼務は非推奨(拒否しない)。兼務する場合は、兼務の事実と理由を D-0 体制図へ記録する(第3章 3.5)。代替の統制は課さない"
+        },
+        {
+          "target": {
+            "type": "role",
+            "id": "biz-approver"
+          },
+          "action": "note",
+          "note": "事業決裁者と価値責任者の兼務は非推奨(拒否しない)。兼務する場合は、兼務の事実と理由を D-0 体制図へ記録する(第3章 3.5)"
+        },
+        {
+          "target": {
+            "type": "gate",
+            "id": "g-indep-review"
+          },
+          "action": "set",
+          "param": "reviewMode",
+          "value": "internal-separated",
+          "note": "独立レビューはチーム内で作成者と分離して実施する"
+        },
+        {
+          "target": {
+            "type": "gate",
+            "id": "g-ship"
+          },
+          "action": "set",
+          "param": "approverMode",
+          "value": "named-concurrent",
+          "note": "出荷判定の兼務者を指名する(誰が判定するかを曖昧にしない)"
+        },
+        {
+          "target": {
+            "type": "practice",
+            "id": "role-delegation"
+          },
+          "action": "note",
+          "note": "仕様承認を機能責任者へ委譲してよい(許容。第3章 3.6。委譲は担当表に記録する)"
+        }
+      ],
+      "reason": "分離の最低条件は満たせる規模。責任の所在を名前で明示することが形骸化の予防になる",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/tailoring-guide/",
+      "priority": 10,
+      "sourceFile": "rules-team-size.yaml"
+    },
+    {
+      "id": "r-a-large",
+      "when": {
+        "q-team-size": [
+          "size-10plus"
+        ]
+      },
+      "adjustments": [
+        {
+          "target": {
+            "type": "role",
+            "id": "value-owner"
+          },
+          "action": "set",
+          "param": "mustSplitFrom",
+          "value": "tech-lead",
+          "note": "価値責任者と技術判断者の兼務は禁止(根拠の水準は第3章 3.5 の EV-0156。E0)"
+        },
+        {
+          "target": {
+            "type": "role",
+            "id": "biz-approver"
+          },
+          "action": "note",
+          "note": "事業決裁者と価値責任者の兼務は非推奨(10名以上でも禁止しない。第3章 3.5)。兼務する場合は、兼務の事実と理由を D-0 体制図へ記録する"
+        },
+        {
+          "target": {
+            "type": "gate",
+            "id": "g-indep-review"
+          },
+          "action": "set",
+          "param": "reviewMode",
+          "value": "internal-plus-core-external",
+          "note": "独立レビューはチーム内で実施し、コア機能は別チームがレビューする"
+        },
+        {
+          "target": {
+            "type": "gate",
+            "id": "g-ship"
+          },
+          "action": "set",
+          "param": "approverMode",
+          "value": "dedicated-qa",
+          "note": "出荷判定はQA部門・専任者が行う"
+        },
+        {
+          "target": {
+            "type": "practice",
+            "id": "role-delegation"
+          },
+          "action": "set",
+          "param": "enabled",
+          "value": true,
+          "note": "機能責任者へ仕様承認を委譲することを推奨する(推奨。価値責任者の帯域を守る)"
+        }
+      ],
+      "reason": "規模が大きいほど判定者の帯域がボトルネックになる。分離と委譲で承認の滞留を防ぐ",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/tailoring-guide/",
+      "priority": 10,
+      "sourceFile": "rules-team-size.yaml"
+    }
+  ],
+  "constraints": [
+    {
+      "id": "c-single-accountable",
+      "name": "結果責任は1人",
+      "description": "A(結果責任)を2人以上に割り当てない",
+      "rationale": "責任の分散は「全員の責任=誰の責任でもない」状態を生み、承認の滞留と形骸化の温床になる(フェーズ1の日本ガバナンス分析)",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/tailoring-guide/"
+    },
+    {
+      "id": "c-ai-not-accountable",
+      "name": "AIは責任者になれない",
+      "description": "AIをA(結果責任)に割り当てない。AIはどこまでもR(実行)",
+      "rationale": "AIは結果への説明責任を負えない。人が承認し責任を持つ構造がピットイン方式の成立条件",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/roles-responsibilities/"
+    },
+    {
+      "id": "c-gate-needs-criteria",
+      "name": "ゲートには差し戻し基準",
+      "description": "差し戻し基準(チェックリスト)のないゲートを作らない",
+      "rationale": "基準のないゲートは判定者の属人判断になり、滞留と素通し(rubber stamp)の両方を招く",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/gate-criteria/"
+    },
+    {
+      "id": "c-safety-autonomy-cap",
+      "name": "安全関連部の自律度はL1",
+      "description": "安全重要度CL3の安全関連部で、AI自律レベルをL1より上げない",
+      "rationale": "生成物を未検証の入力として扱い、決定論的な後段検証で捕捉しきる構成が、機能安全の枠組みで成立する唯一の経路",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/safety-verification/"
+    },
+    {
+      "id": "c-safety-assessment-not-omittable",
+      "name": "安全リスクアセスメントは省略しない",
+      "description": "第6章の適用条件に当たる案件で安全リスクアセスメント(テンプレ9)を省略しない。安全重要度CL2以上で安全適合性の検証記録を省略しない",
+      "rationale": "人員・期日の制約は、危害の深刻度を下げない。テンプレ9 の要否は第6章の4条件で決まり、安全重要度に依らない(ADR-0113 決定3)",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/deliverable-templates/"
+    },
+    {
+      "id": "c-tailoring-must-be-declared",
+      "name": "調整は宣言する",
+      "description": "標準から外した項目を、理由と承認者とともに提案書へ記載せずに運用しない",
+      "rationale": "規格の世界でも、テーラリングは適合の放棄ではなく「差分の宣言」を条件に認められる。宣言のない省略は追跡できない",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/tailoring-guide/"
+    },
+    {
+      "id": "c-risk-class-not-waived-per-project",
+      "name": "リスク区分依存の条項は案件単位で外さない",
+      "description": "リスク区分に依存する条項を、案件単位で適用外にしない",
+      "rationale": "リスク区分は変更ごとに判定する。案件の安全重要度から、変更ごとの判定の適用外は導けない(ADR-0039)",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/tailoring-guide/"
+    },
+    {
+      "id": "c-mode-cap-not-raised",
+      "name": "運用形態の上限は引き上げない",
+      "description": "担い手の運用形態(人確定・協働・委任)の上限を、案件単位で引き上げない",
+      "rationale": "上限は変更ごとのリスク区分で決まる。席ごとの宣言は上限であり、R1を協働や委任へ、R2を委任へ引き上げる経路はない(ADR-0054)",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/human-ai-boundary/"
+    },
+    {
+      "id": "c-expired-performer-not-counted",
+      "name": "失効した担い手を検出の層に数えない",
+      "description": "適合性確認が失効した担い手の確認を、検出の層に数えない",
+      "rationale": "担い手の識別(モデルの版・指示資産の版・権限の組)が変わった時点で確認は失効する。確かめ直すまで、その担い手の確認を検出能力の根拠にできない(ADR-0056)",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/assurance-case/"
+    }
+  ],
+  "practices": [
+    {
+      "id": "core-designation",
+      "name": "コア機能の指定",
+      "description": "人が深い理解を維持する対象(コア)と使い捨てを許容する対象(非コア)の区分",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase3-gap-analysis/insourcing-bcp/"
+    },
+    {
+      "id": "debt-management",
+      "name": "負債台帳の運用",
+      "description": "技術負債の記録・トリアージ・返却サイクル",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase6-operation/debt-payback/"
+    },
+    {
+      "id": "ai-usage",
+      "name": "AIの利用範囲",
+      "description": "AIに委譲する範囲と自律度(L1〜L3)、人が判断を保持する箇所",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase5-implementation/ai-environment/"
+    },
+    {
+      "id": "traceability",
+      "name": "AI生成箇所の追跡",
+      "description": "どこをAIが生成し誰が承認したかの記録(監査対応)",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase5-implementation/git-strategy/"
+    },
+    {
+      "id": "acceptance",
+      "name": "成果物の適否の確認の基準",
+      "description": "受託開発で、契約が成果物の適否を確認する行為を定める場合の確認の基準(受入基準への適合に限定し生成手段を問わない)",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/tailoring-guide/"
+    },
+    {
+      "id": "outer-gates",
+      "name": "既存の決裁ゲートとの対応づけ",
+      "description": "組織の既存の決裁ゲートと、参照モデルの企画承認(G-1)・出荷判定(G-7)の接続方法",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/integrated-process/"
+    },
+    {
+      "id": "core-understanding",
+      "name": "コア理解の維持",
+      "description": "コア機能の理解保持者の確保と理解共有の作業化",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase3-gap-analysis/insourcing-bcp/"
+    },
+    {
+      "id": "handover",
+      "name": "引き継ぎ文書",
+      "description": "運用引き継ぎ・委託解消時の引き継ぎに使う文書の粒度",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/deliverable-templates/"
+    },
+    {
+      "id": "role-delegation",
+      "name": "承認の委譲",
+      "description": "価値責任者から機能責任者への仕様承認の委譲",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/roles-responsibilities/"
+    }
+  ],
+  "gates": [
+    {
+      "id": "g-plan-approval",
+      "label": "G-1",
+      "name": "企画承認",
+      "approver": "事業決裁者(決裁権限規程どおりの職位)",
+      "approverRole": "biz-approver",
+      "criteria": [
+        "投資が、組織の定めた投資の基準を満たす",
+        "リスクと受容方針が明示されている",
+        "コンテキスト基盤の初期整備コストが予算に含まれる",
+        "指標の閾値と停止条件が合意され記録されている"
+      ],
+      "criteriaComplete": false,
+      "criteriaNote": "この一覧は標準 第4章の判定基準表のみである。表の外にある規範(手続・禁止・注記)は含まない。source を参照すること",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/gate-criteria/#g-1-企画承認事業決裁者既存規程または-d-0-の記名による"
+    },
+    {
+      "id": "g-req-agree",
+      "label": "G-2",
+      "name": "要件合意",
+      "approver": "価値責任者(単独。目安48時間以内に判定)",
+      "approverRole": "value-owner",
+      "criteria": [
+        "受入基準が検証可能な形式で書かれている",
+        "曖昧語が残っていない",
+        "暗黙の前提が案件層コンテキストに登録済み",
+        "スコープ外事項が明記されている",
+        "合意した範囲がスコープ3層へ割り当てられている"
+      ],
+      "criteriaComplete": false,
+      "criteriaNote": "この一覧は標準 第4章の判定基準表のみである。表の外にある規範(手続・禁止・注記)は含まない。source を参照すること",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/gate-criteria/#g-2-要件合意価値責任者48時間"
+    },
+    {
+      "id": "g-tech-design",
+      "label": "G-3",
+      "name": "技術設計判断",
+      "approver": "技術判断者(単独。目安48時間以内に判定)",
+      "approverRole": "tech-lead",
+      "criteria": [
+        "非機能要件の充足見込みが示されている",
+        "既存資産・コンテキスト基盤と整合している",
+        "選択の可逆性が評価されている",
+        "代替案が最低1つ比較されている",
+        "事業影響が観測可能な事象で記述されている"
+      ],
+      "criteriaComplete": false,
+      "criteriaNote": "この一覧は標準 第4章の判定基準表のみである。表の外にある規範(手続・禁止・注記)は含まない。source を参照すること",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/gate-criteria/#g-3-技術設計判断技術判断者48時間"
+    },
+    {
+      "id": "g-spec-cycle",
+      "label": "G-4",
+      "name": "機能仕様承認(反復内)",
+      "approver": "価値責任者(または明示的に委譲された機能責任者。委譲しても結果責任は価値責任者に残る)",
+      "approverRole": "value-owner",
+      "criteria": [
+        "機能仕様に検証可能な受入基準が含まれる",
+        "タスク分解の粒度が1タスク=1レビュー単位",
+        "対象機能のコア/非コア指定が明示されている",
+        "各タスクが、1つの関心事で、確認する人が読み切れる大きさである",
+        "合意した範囲の内か外かの判定が記入されている",
+        "各受入基準が、実装計画のいずれかのタスクの「対応する受入基準」に現れる"
+      ],
+      "criteriaComplete": false,
+      "criteriaNote": "この一覧は標準 第4章の判定基準表のみである。表の外にある規範(手続・禁止・注記)は含まない。source を参照すること",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/gate-criteria/#g-4-機能仕様承認価値責任者または委譲先24時間"
+    },
+    {
+      "id": "g-ci",
+      "label": "G-5",
+      "name": "自動検証(CI)",
+      "approver": "CI(機械判定)",
+      "approverRole": null,
+      "criteria": [
+        "全テストが GREEN",
+        "静的解析・脆弱性スキャンの重大指摘",
+        "テストカバレッジ",
+        "曖昧語チェック(仕様変更を含むPRの場合)",
+        "依存関係のライセンス検査",
+        "文脈ファイルの形式検査",
+        "秘匿情報の混入検査",
+        "依存関係の追加・更新の識別"
+      ],
+      "criteriaComplete": false,
+      "criteriaNote": "この一覧は標準 第4章の判定基準表のみである。表の外にある規範(手続・禁止・注記)は含まない。source を参照すること",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/gate-criteria/#g-5-自動検証-ci機械判定即時"
+    },
+    {
+      "id": "g-indep-review",
+      "label": "G-6",
+      "name": "独立レビュー",
+      "approver": "独立レビュア(作成指示者本人の承認は数えない。ブランチ保護と出荷の証跡の集約の2つの層で止める)",
+      "approverRole": "independent-reviewer",
+      "criteria": [
+        "仕様(受入基準)と実装が一致している",
+        "レビュアが挙動を自分の言葉で説明できる",
+        "(コア機能、または判断記録の要否の規則に当たる変更。後者は事業ステージ S1 以降)設計意図の記録が完備",
+        "レビュアが作成の指示者本人でない",
+        "(依存の追加・更新を含む場合)追加の必要性と、追加・更新した依存が意図した部品であることを確認した。G-5 基準8の一覧で印の付いた行(直接の依存は全件、推移的な依存は印の付いた行だけ。照会せず・対象外・表示の省略の行を含む)を読んだ。この確認は、依存に悪意あるコードが無いことを確かめるものではない",
+        "変更の検証の方法と結果が記録されている"
+      ],
+      "criteriaComplete": false,
+      "criteriaNote": "この一覧は標準 第4章の判定基準表のみである。表の外にある規範(手続・禁止・注記)は含まない。source を参照すること",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/gate-criteria/#g-6-独立レビュー独立レビュア応答1営業日--判定2営業日"
+    },
+    {
+      "id": "g-ship",
+      "label": "G-7",
+      "name": "出荷判定",
+      "approver": "品質保証(開発ラインの外の人。署名する)",
+      "approverRole": "qa-gatekeeper",
+      "criteria": [
+        "計画したテストの消化率",
+        "未解決の欠陥",
+        "受容した負債の台帳記録(理解の空白の棚卸しの記録は区切りに当たる出荷で含む。挙げた行ごとの影響と判断は、区切りに当たらない出荷を含む毎回の出荷で含む。[第3章 3.4.3](/process-compass/phase4-process-design/roles-responsibilities/) 要求事項10)",
+        "運用引き継ぎ文書",
+        "全ゲートの通過記録",
+        "AI 品質指標の確認",
+        "(安全関連ソフトウェアのみ)安全適合性の検証記録",
+        "知財潔白性の検査記録",
+        "保証の開示の完備"
+      ],
+      "criteriaComplete": false,
+      "criteriaNote": "この一覧は標準 第4章の判定基準表のみである。表の外にある規範(手続・禁止・注記)は含まない。source を参照すること",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/gate-criteria/#g-7-出荷判定qa3営業日"
+    },
+    {
+      "id": "g-release",
+      "label": "G-8",
+      "name": "リリース決裁",
+      "approver": "事業決裁者",
+      "approverRole": "biz-approver",
+      "criteria": [
+        "出荷判定(G-7)を通過している",
+        "事業リスクの受容判断"
+      ],
+      "criteriaComplete": false,
+      "criteriaNote": "この一覧は標準 第4章の判定基準表のみである。表の外にある規範(手続・禁止・注記)は含まない。source を参照すること",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/gate-criteria/#g-8-リリース決裁事業決裁者48時間"
+    }
+  ],
+  "roles": [
+    {
+      "id": "value-owner",
+      "name": "価値責任者(Value Owner)",
+      "responsibility": "What/Why の決定と価値の説明責任を単独で持つ。要件合意・仕様承認の判定者。委譲しても結果責任は残る",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/roles-responsibilities/"
+    },
+    {
+      "id": "tech-lead",
+      "name": "技術判断者(Tech Lead)",
+      "responsibility": "アーキテクチャ・技術選定・技術的トレードオフの判定を単独で持つ。技術設計ゲートの判定者",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/roles-responsibilities/"
+    },
+    {
+      "id": "dev-verifier",
+      "name": "開発者(検証者)",
+      "responsibility": "AI生成物の検証、挙動の理解、実装の細部判断。コア機能では設計レベルまで読み解き判断記録を残す",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/roles-responsibilities/"
+    },
+    {
+      "id": "ai-agent",
+      "name": "AIエージェント",
+      "responsibility": "仕様の起案支援、実装、テスト生成、ドキュメント生成、負債候補の検出。席の担い手として実行(R)を担う。提案はするが、判定と承認はしない",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/human-ai-boundary/"
+    },
+    {
+      "id": "independent-reviewer",
+      "name": "独立レビュア",
+      "responsibility": "作成を指示した本人とは別の人間として PR をレビューし、仕様との一致と理解可能性を確認する",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/roles-responsibilities/"
+    },
+    {
+      "id": "qa-gatekeeper",
+      "name": "品質保証(出荷判定者)",
+      "responsibility": "開発ラインの外の人として出荷判定を行い署名する。プロセス実行記録と品質エビデンスの確認が任務(再テストではない)",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/roles-responsibilities/"
+    },
+    {
+      "id": "biz-approver",
+      "name": "事業決裁者",
+      "responsibility": "予算・スコープ・リリース可否という事業判断のみを行う。技術判断には関与しない",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/roles-responsibilities/"
+    },
+    {
+      "id": "context-owner",
+      "name": "コンテキストオーナー",
+      "responsibility": "恒久層コンテキスト(規約・用語・判断基準・判断記録)の保守と正しさに責任を持つ",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/roles-responsibilities/"
+    },
+    {
+      "id": "ai-maintainer",
+      "name": "AI維持管理者(AI Maintainer)",
+      "responsibility": "エージェント指示資産の一貫性と鮮度に責任を持つ。矛盾の除去・統合・削除の権限を単独で持ち、エージェントが用いる外部ツールの採用可否を承認する",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/roles-responsibilities/"
+    },
+    {
+      "id": "ai-ops",
+      "name": "AI運用担当者(AIOps)",
+      "responsibility": "全社のAI実行基盤(モデル接続・実行予算・セキュリティ統制)の可用性と適合性に責任を持つ。開発組織へは規程ではなく実行環境として統制を届ける",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/roles-responsibilities/"
+    }
+  ],
+  "separations": [
+    {
+      "id": "sep-self-approval",
+      "roles": null,
+      "unit": "context",
+      "scope": "same-work-product",
+      "reason": "成果物を起案した実行主体の文脈が判定の草案を作れば、判定の案は作成側の主張になる。体制の人数によらない。人の単位では課さない",
+      "exception": "none",
+      "gate": null,
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/roles-responsibilities/"
+    },
+    {
+      "id": "sep-author-reviewer",
+      "roles": [
+        "dev-verifier",
+        "independent-reviewer"
+      ],
+      "unit": null,
+      "scope": "same-work-product",
+      "reason": "作成を指示した本人が見ても、作成時の思い込みは検出できない",
+      "exception": "none",
+      "gate": "g-indep-review",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/roles-responsibilities/"
+    },
+    {
+      "id": "sep-dev-shipping",
+      "roles": [
+        "dev-verifier",
+        "qa-gatekeeper"
+      ],
+      "unit": null,
+      "scope": "same-project",
+      "reason": "開発ラインの外の人による判定が成立しなくなる",
+      "exception": "3名未満に限り、代償措置つきで兼務を認める(第3章 3.5.2 / ADR-0029)",
+      "gate": "g-ship",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/roles-responsibilities/"
+    },
+    {
+      "id": "sep-reviewer-shipping",
+      "roles": [
+        "independent-reviewer",
+        "qa-gatekeeper"
+      ],
+      "unit": null,
+      "scope": "same-project",
+      "reason": "出荷判定(G-7)は独立レビュー(G-6)の通過記録と独立の成立状況を突合する。同じ人が兼ねると、自分の記録を自分で突合することになる",
+      "exception": "3名未満に限り、代償措置つきで兼務を認める(第3章 3.5.2 / ADR-0029)",
+      "gate": "g-ship",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/roles-responsibilities/"
+    },
+    {
+      "id": "sep-shipping-business",
+      "roles": [
+        "qa-gatekeeper",
+        "biz-approver"
+      ],
+      "unit": null,
+      "scope": "same-project",
+      "reason": "出荷判定者が書く異議を、事業決裁者が読んで残存リスクを受容する。同じ人が兼ねると、受容が自己完結する(ADR-0056 決定5)",
+      "exception": "3名未満に限り、逸脱として D-0 体制図へ記録し、保証の開示の項目1 へ「異議を書く者と、残存リスクを受容する者が同一である」と表示する。3.5.2 の例外(代償措置つきの許容)は適用しない(第3章 3.5)",
+      "gate": "g-release",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/roles-responsibilities/"
+    },
+    {
+      "id": "sep-maintainer-ops",
+      "roles": [
+        "ai-maintainer",
+        "ai-ops"
+      ],
+      "unit": null,
+      "scope": "always",
+      "reason": "案件の都合で全社の統制を緩める経路が生じる",
+      "exception": "1〜2名体制で兼務禁止が成立しない場合に限り、逸脱として D-0 体制図へ記録し、表示し続ける。兼務を認める例外ではなく、3.5.2 の例外(代償措置つきの許容)は適用しない(第3章 3.5)",
+      "gate": null,
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/roles-responsibilities/"
+    }
+  ],
+  "ambiguousTerms": [
+    {
+      "term": "可能な限り",
+      "kind": "逃げ道になる句"
+    },
+    {
+      "term": "必要に応じて",
+      "kind": "逃げ道になる句"
+    },
+    {
+      "term": "なるべく",
+      "kind": "逃げ道になる句"
+    },
+    {
+      "term": "基本的に",
+      "kind": "逃げ道になる句"
+    },
+    {
+      "term": "原則として",
+      "kind": "逃げ道になる句"
+    },
+    {
+      "term": "適切に",
+      "kind": "程度を定めない副詞・形容詞"
+    },
+    {
+      "term": "柔軟に",
+      "kind": "程度を定めない副詞・形容詞"
+    },
+    {
+      "term": "十分に",
+      "kind": "程度を定めない副詞・形容詞"
+    },
+    {
+      "term": "速やかに",
+      "kind": "程度を定めない副詞・形容詞"
+    },
+    {
+      "term": "高速に",
+      "kind": "程度を定めない副詞・形容詞"
+    },
+    {
+      "term": "など",
+      "kind": "末尾を開いた列挙"
+    }
+  ],
+  "ambiguousTermsSource": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/gate-criteria/",
+  "clauseScopes": [
+    {
+      "title": "AI を用いない実施の記録を書く",
+      "range": "L2 以上を適用する範囲がある場合",
+      "unit": "other",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/deliverable-templates/#ai-を用いない実施の記録を書く適用-l2-以上を適用する範囲がある場合"
+    },
+    {
+      "title": "置く場合の規定",
+      "range": "プロダクトの原則を置いた場合",
+      "unit": "other",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/deliverable-templates/#置く場合の規定適用-プロダクトの原則を置いた場合"
+    },
+    {
+      "title": "AIエージェント安全リスクアセスメント",
+      "range": "物理的な危険源・R1 の変更種別・本番到達・AI自律レベル L2 以上のいずれか",
+      "unit": "per-change",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/deliverable-templates/#aiエージェント安全リスクアセスメント適用-物理的な危険源r1-の変更種別本番到達ai自律レベル-l2-以上のいずれか"
+    },
+    {
+      "title": "統制の設定の変更の承認",
+      "range": "統制の設定を変える変更",
+      "unit": "other",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/gate-criteria/#統制の設定の変更の承認適用-統制の設定を変える変更"
+    },
+    {
+      "title": "確認の範囲と深さ",
+      "range": "G-6 の承認",
+      "unit": "other",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/gate-criteria/#確認の範囲と深さ適用-g-6-の承認"
+    },
+    {
+      "title": "承認レビューを判定記録とする条件",
+      "range": "G-6。規制業の監査対応書式を除く",
+      "unit": "other",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/gate-criteria/#承認レビューを判定記録とする条件適用-g-6規制業の監査対応書式を除く"
+    },
+    {
+      "title": "委任の変更は判定の時点を事後へ移す",
+      "range": "CL0・R3 の変更",
+      "unit": "per-change",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/gate-criteria/#委任の変更は判定の時点を事後へ移す適用-cl0r3-の変更"
+    },
+    {
+      "title": "出荷の前の確認",
+      "range": "事業ステージ S2・安全重要度 CL0・品質が標準で「高」と規制業を除く・承認者 1 名",
+      "unit": "per-project",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/gate-criteria/#出荷の前の確認適用-事業ステージ-s2安全重要度-cl0品質が標準で高と規制業を除く承認者-1-名"
+    },
+    {
+      "title": "未達のまま出荷する場合の例外承認",
+      "range": "R1 の変更",
+      "unit": "per-change",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/gate-criteria/#未達のまま出荷する場合の例外承認適用-r1-の変更"
+    },
+    {
+      "title": "変更の要求を経ないコミット",
+      "range": "PR を経ずに既定ブランチへ入れるコミット",
+      "unit": "other",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/gate-criteria/#変更の要求を経ないコミット適用-pr-を経ずに既定ブランチへ入れるコミット"
+    },
+    {
+      "title": "基準値を超えた変更の扱い",
+      "range": "規模の基準値を超えた PR",
+      "unit": "other",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/gate-criteria/#基準値を超えた変更の扱い適用-規模の基準値を超えた-pr"
+    },
+    {
+      "title": "AI 品質指標の扱い",
+      "range": "AI が関与した成果物の品質を比率で扱う場合",
+      "unit": "other",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/gate-criteria/#ai-品質指標の扱い適用-ai-が関与した成果物の品質を比率で扱う場合"
+    },
+    {
+      "title": "新規に変更した範囲へ限定する",
+      "range": "G-5 基準3 以外の定量条件",
+      "unit": "other",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/gate-criteria/#新規に変更した範囲へ限定する適用-g-5-基準3-以外の定量条件"
+    },
+    {
+      "title": "登録した変更種別での停止",
+      "range": "5.5.4 で登録した変更種別",
+      "unit": "other",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/human-ai-boundary/#登録した変更種別での停止適用-554-で登録した変更種別"
+    },
+    {
+      "title": "決め事を先に人へ上げる範囲",
+      "range": "安全重要度 CL1 以上の案件と規制業に該当する案件の変更、および R1 の変更",
+      "unit": "per-change",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/human-ai-boundary/#決め事を先に人へ上げる範囲適用-安全重要度-cl1-以上の案件と規制業に該当する案件の変更および-r1-の変更"
+    },
+    {
+      "title": "5.5.4 委任の条件",
+      "range": "CL0・R3 の変更",
+      "unit": "per-change",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/human-ai-boundary/#554-委任の条件適用-cl0r3-の変更"
+    },
+    {
+      "title": "5.7.3 選択肢の比較",
+      "range": "R1 の決定・例外承認",
+      "unit": "per-change",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/human-ai-boundary/#573-選択肢の比較適用-r1-の決定例外承認"
+    },
+    {
+      "title": "5.8.7 推定による注意の喚起",
+      "range": "推定による注意の喚起を置く案件",
+      "unit": "other",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/human-ai-boundary/#587-推定による注意の喚起適用-推定による注意の喚起を置く案件"
+    },
+    {
+      "title": "2.9 担当の交代",
+      "range": "結果責任者・文脈オーナーの交代、理解保持者が1名以下になる交代",
+      "unit": "other",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/lifecycle/#29-担当の交代適用-結果責任者文脈オーナーの交代理解保持者が1名以下になる交代"
+    },
+    {
+      "title": "既存のリポジトリで適用を始める場合",
+      "range": "既存のコードと履歴を持つリポジトリで適用を始める案件",
+      "unit": "other",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/overview/#既存のリポジトリで適用を始める場合適用-既存のコードと履歴を持つリポジトリで適用を始める案件"
+    },
+    {
+      "title": "委任を適用した変更",
+      "range": "CL0・R3 の変更",
+      "unit": "per-change",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/review-guide/#委任を適用した変更適用-cl0r3-の変更"
+    },
+    {
+      "title": "席の責任者でない確認者の力量",
+      "range": "承認を独立した人の確認に数える人",
+      "unit": "other",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/roles-responsibilities/#席の責任者でない確認者の力量適用-承認を独立した人の確認に数える人"
+    },
+    {
+      "title": "入力の分離",
+      "range": "確認側の担い手に AI を置く場合",
+      "unit": "other",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/roles-responsibilities/#入力の分離適用-確認側の担い手に-ai-を置く場合"
+    },
+    {
+      "title": "人と AI の担い手の名義",
+      "range": "AI の担い手がホスティングを操作する構成",
+      "unit": "other",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/roles-responsibilities/#人と-ai-の担い手の名義適用-ai-の担い手がホスティングを操作する構成"
+    },
+    {
+      "title": "B-3 設計審査会",
+      "range": "S2 スケール、または安全・法規制の対象となる機能",
+      "unit": "other",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/roles-responsibilities/#b-3-設計審査会適用-s2-スケールまたは安全法規制の対象となる機能"
+    },
+    {
+      "title": "3.15 顧客に決めてもらうとき",
+      "range": "顧客が決める事項",
+      "unit": "other",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/roles-responsibilities/#315-顧客に決めてもらうとき適用-顧客が決める事項"
+    },
+    {
+      "title": "外部の確認者を高リスクの変更へ集中させる",
+      "range": "チーム規模 1〜2名",
+      "unit": "other",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/tailoring-guide/#外部の確認者を高リスクの変更へ集中させる適用-チーム規模-12名"
+    },
+    {
+      "title": "事後監査の手続",
+      "range": "委任を適用した R3 の変更と、AI のレビューで取り込む行の変更。体制の規模によらない",
+      "unit": "per-change",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/tailoring-guide/#事後監査の手続適用-委任を適用した-r3-の変更とai-のレビューで取り込む行の変更体制の規模によらない"
+    },
+    {
+      "title": "人が触る場所",
+      "range": "安全重要度 CL0・標準品質以上・確認者を置ける体制。規制業を除く",
+      "unit": "per-project",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/tailoring-guide/#人が触る場所適用-安全重要度-cl0標準品質以上確認者を置ける体制規制業を除く"
+    },
+    {
+      "title": "AI のレビューで取り込む範囲を決める",
+      "range": "準備物に書いた行だけ。安全重要度 CL0・規制業でない案件",
+      "unit": "per-project",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/tailoring-guide/#ai-のレビューで取り込む範囲を決める適用-準備物に書いた行だけ安全重要度-cl0規制業でない案件"
+    },
+    {
+      "title": "人の読みを置き換える行の前提",
+      "range": "今「前」「出荷前」が掛かる行で、人が必ず決める範囲の外",
+      "unit": "other",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/tailoring-guide/#人の読みを置き換える行の前提適用-今前出荷前が掛かる行で人が必ず決める範囲の外"
+    },
+    {
+      "title": "取り込みの行の開示",
+      "range": "AI のレビューで取り込む行を書いたチーム",
+      "unit": "other",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/tailoring-guide/#取り込みの行の開示適用-ai-のレビューで取り込む行を書いたチーム"
+    },
+    {
+      "title": "S0 の省略が成立する前提",
+      "range": "事業ステージ S0 で、標準品質かつ CL0 の構成",
+      "unit": "per-project",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/tailoring-guide/#s0-の省略が成立する前提適用-事業ステージ-s0-で標準品質かつ-cl0-の構成"
+    },
+    {
+      "title": "委託の体制の人数と、軸A との組み合わせ",
+      "range": "開発形態が受託",
+      "unit": "other",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/tailoring-guide/#委託の体制の人数と軸a-との組み合わせ適用-開発形態が受託"
+    },
+    {
+      "title": "判定の結果を受け取る者を決める",
+      "range": "判定を置いた組織と、判定の対象を作成した組織が異なる場合",
+      "unit": "other",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/tailoring-guide/#判定の結果を受け取る者を決める適用-判定を置いた組織と判定の対象を作成した組織が異なる場合"
+    },
+    {
+      "title": "既存規程との併存(移行期の措置)",
+      "range": "既存の規程を持つ組織",
+      "unit": "other",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase5-implementation/enablement/#既存規程との併存移行期の措置適用-既存の規程を持つ組織"
+    },
+    {
+      "title": "規模の基準値",
+      "range": "規模の基準値を超えた PR",
+      "unit": "other",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase5-implementation/pr-workflow/#規模の基準値適用-規模の基準値を超えた-pr"
+    }
+  ]
+}

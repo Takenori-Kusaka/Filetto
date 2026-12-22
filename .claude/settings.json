@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "env": {
+    "DO_NOT_TRACK": "1"
+  },
+  "enableAllProjectMcpServers": false,
+  "permissions": {
+    "allow": [
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git switch:*)",
+      "Bash(git branch:*)",
+      "Bash(gh issue list:*)",
+      "Bash(gh issue view:*)",
+      "Bash(gh pr view:*)",
+      "Bash(gh pr diff:*)",
+      "Bash(node scripts/gate/:*)",
+      "Bash(node scripts/init/:*)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./**/*.pem)",
+      "Read(./**/*.key)",
+      "Read(./**/id_rsa*)",
+      "Read(./**/.aws/**)",
+      "Read(./**/.ssh/**)",
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
+      "Read(~/.azure/**)",
+      "Read(~/.config/gcloud/**)",
+      "Read(~/AppData/Roaming/gcloud/**)",
+      "Read(~/.gnupg/**)",
+      "Read(./context/_archive/**)",
+      "Bash(gh pr review:*)",
+      "Bash(gh pr merge:*)",
+      "Bash(gh auth token:*)",
+      "Bash(gh api -X POST:*)",
+      "Bash(gh api --method POST:*)",
+      "Bash(gh api -X PUT:*)",
+      "Bash(gh api --method PUT:*)",
+      "Bash(gh api -X PATCH:*)",
+      "Bash(gh api --method PATCH:*)",
+      "Bash(gh api -X DELETE:*)",
+      "Bash(gh api --method DELETE:*)",
+      "Bash(npm publish:*)",
+      "PowerShell(npm publish:*)",
+      "PowerShell(gh pr review:*)",
+      "PowerShell(gh pr merge:*)",
+      "PowerShell(gh auth token:*)",
+      "PowerShell(gh api -X POST:*)",
+      "PowerShell(gh api --method POST:*)",
+      "PowerShell(gh api -X PUT:*)",
+      "PowerShell(gh api --method PUT:*)",
+      "PowerShell(gh api -X PATCH:*)",
+      "PowerShell(gh api --method PATCH:*)",
+      "PowerShell(gh api -X DELETE:*)",
+      "PowerShell(gh api --method DELETE:*)"
+    ],
+    "ask": [
+      "Bash(wget:*)",
+      "Edit(./.claude/settings.json)",
+      "Edit(./.claude/guard.json)",
+      "Edit(./.claude/hooks/**)",
+      "Edit(./.github/rulesets/**)",
+      "Edit(./.github/workflows/**)",
+      "Edit(./.githooks/**)",
+      "Edit(./process.config.json)",
+      "Edit(./adapters/**)",
+      "Edit(./scripts/gate/**)",
+      "Edit(./scripts/vendor/**)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(gh api graphql:*)"
+    ],
+    "disableBypassPermissionsMode": "disable"
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node scripts/gate/next.mjs --brief",
+            "timeout": 15
+          },
+          {
+            "type": "command",
+            "command": "node scripts/gate/isolation-notice.mjs",
+            "timeout": 15
+          },
+          {
+            "type": "command",
+            "command": "node scripts/gate/agent-run-record.mjs record",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Read",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node scripts/gate/agent-run-record.mjs read",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .claude/hooks/guard-write.mjs",
+            "timeout": 15
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .claude/hooks/guard-bash.mjs",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "allowUnsandboxedCommands": false,
+    "network": {
+      "allowedDomains": ["registry.npmjs.org", "github.com", "api.github.com"]
+    }
+  }
+}

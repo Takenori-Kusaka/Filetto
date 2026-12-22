@@ -1,0 +1,63 @@
+# 滞留期間の観測と通知(テンプレート独自の任意の道具。標準の定めではない)
+# 「どこで待ちが生じているか」に答える測り方の 1 例です。替えてかまいません。値・間隔・警戒の水準は各社が決めます。
+# Issue へのコメントの知らせは、運用の例です(知らせる相手・回数・間隔は各社が決めます)。
+#
+# 開いた作業単位(Issue)の着手からの経過が、直近に完了した作業単位の実測サイクルタイムの85パーセンタイルを超えたら、
+# 作業単位の Issue へ担当者と価値責任者を記名したコメントを1回だけ出します。ただし、企画書(docs/project-brief.md)の欄「滞留と判定する経過時間」に
+# G-1 で合意した値(N日・N週間・N週)があれば、85パーセンタイルより先にその値を使い、標本の数に依らず通知します(標本が 0 件でも通知します)。
+# 合意した値が無く、標本が足りないときは「算定できない」として通知しません。
+# ラベルは遷移させません。**必須チェックにしません**。ジョブに gate-g5 の名を付けてはなりません。
+#
+# 検査のコードと構成は、既定ブランチから読みます。契機は schedule と workflow_dispatch だけです(PR の事象で動かしません)。
+#
+# 2026-11-18 時点で、このワークフローは実際の GitHub 上で実行して確かめていません。
+# 有効化の前に、試験用のリポジトリで `workflow_dispatch` を dry-run(下の入力)で流して確かめてください。
+#
+# 既定では無効です(定期の起動を置いていません。手動の起動だけ)。選んで入れるときは、下の `on:` へ次の 2 行を足します。
+# 定期の起動(schedule)では dry-run の入力が空なので、書き込む側で走ります。dry-run が効くのは手動の起動だけです。
+#   schedule:
+#     - cron: '43 0 * * *'
+
+name: flow-observation
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: 書き込まずに、通知する内容だけを出す
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flow-observation
+  cancel-in-progress: false
+
+jobs:
+  observe:
+    name: flow-observation
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .github/gate-node-version
+      - name: 滞留を観測して通知する
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          DRY_RUN: ${{ inputs.dry-run }}
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then
+            node scripts/gate/flow-observation.mjs --dry-run
+          else
+            node scripts/gate/flow-observation.mjs
+          fi
