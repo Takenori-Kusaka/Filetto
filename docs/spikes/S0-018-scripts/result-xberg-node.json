@@ -1,0 +1,110 @@
+[
+ {
+  "doc": "fig-digital-01.png",
+  "ocr": true,
+  "chars": 1180,
+  "pyChars": 1180,
+  "same": true,
+  "sec": 3.509,
+  "err": null
+ },
+ {
+  "doc": "fig-digital-02.png",
+  "ocr": true,
+  "chars": 1193,
+  "pyChars": 1193,
+  "same": true,
+  "sec": 2.537,
+  "err": null
+ },
+ {
+  "doc": "fig-kakei-01.png",
+  "ocr": true,
+  "chars": 653,
+  "pyChars": 653,
+  "same": true,
+  "sec": 1.397,
+  "err": null
+ },
+ {
+  "doc": "fig-kakei-02.png",
+  "ocr": true,
+  "chars": 540,
+  "pyChars": 540,
+  "same": true,
+  "sec": 1.02,
+  "err": null
+ },
+ {
+  "doc": "inashiki-06.docx",
+  "ocr": false,
+  "chars": 1202,
+  "pyChars": 1202,
+  "same": true,
+  "sec": 0.004,
+  "err": null
+ },
+ {
+  "doc": "kakei-06.xlsx",
+  "ocr": false,
+  "chars": 19879,
+  "pyChars": 19879,
+  "same": true,
+  "sec": 0.028,
+  "err": null
+ },
+ {
+  "doc": "kaminokawa-05.pdf",
+  "ocr": false,
+  "chars": 6666,
+  "pyChars": 6666,
+  "same": true,
+  "sec": 0.048,
+  "err": null
+ },
+ {
+  "doc": "kaminokawa-06.pdf",
+  "ocr": false,
+  "chars": 2905,
+  "pyChars": 2905,
+  "same": true,
+  "sec": 0.01,
+  "err": null
+ },
+ {
+  "doc": "kochi-01.docx",
+  "ocr": false,
+  "chars": 416,
+  "pyChars": 416,
+  "same": true,
+  "sec": 0.002,
+  "err": null
+ },
+ {
+  "doc": "kochi-14.xlsx",
+  "ocr": false,
+  "chars": 53822,
+  "pyChars": 53822,
+  "same": true,
+  "sec": 0.094,
+  "err": null
+ },
+ {
+  "doc": "scan-kaminokawa-03.pdf",
+  "ocr": true,
+  "chars": 1926,
+  "pyChars": 1926,
+  "same": true,
+  "sec": 3.94,
+  "err": null
+ },
+ {
+  "doc": "scan-kochi-04.pdf",
+  "ocr": true,
+  "chars": 3547,
+  "pyChars": 3547,
+  "same": true,
+  "sec": 7.441,
+  "err": null
+ }
+]
