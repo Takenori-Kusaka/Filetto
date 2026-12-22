@@ -1,0 +1,100 @@
+{
+ "fig-digital-01.png.txt": {
+  "ocr": true,
+  "cjk": 518,
+  "not_cp932": 1,
+  "not_eucjp": 1,
+  "chars": {
+   "笺": 1
+  }
+ },
+ "fig-digital-02.png.txt": {
+  "ocr": true,
+  "cjk": 280,
+  "not_cp932": 0,
+  "not_eucjp": 0,
+  "chars": {}
+ },
+ "fig-kakei-01.png.txt": {
+  "ocr": true,
+  "cjk": 239,
+  "not_cp932": 3,
+  "not_eucjp": 3,
+  "chars": {
+   "带": 3
+  }
+ },
+ "fig-kakei-02.png.txt": {
+  "ocr": true,
+  "cjk": 111,
+  "not_cp932": 1,
+  "not_eucjp": 0,
+  "chars": {
+   "减": 1
+  }
+ },
+ "inashiki-06.docx.txt": {
+  "ocr": false,
+  "cjk": 458,
+  "not_cp932": 0,
+  "not_eucjp": 0,
+  "chars": {}
+ },
+ "kakei-06.xlsx.txt": {
+  "ocr": false,
+  "cjk": 1296,
+  "not_cp932": 0,
+  "not_eucjp": 0,
+  "chars": {}
+ },
+ "kaminokawa-05.pdf.txt": {
+  "ocr": false,
+  "cjk": 2386,
+  "not_cp932": 0,
+  "not_eucjp": 0,
+  "chars": {}
+ },
+ "kaminokawa-06.pdf.txt": {
+  "ocr": false,
+  "cjk": 1468,
+  "not_cp932": 0,
+  "not_eucjp": 0,
+  "chars": {}
+ },
+ "kochi-01.docx.txt": {
+  "ocr": false,
+  "cjk": 177,
+  "not_cp932": 0,
+  "not_eucjp": 0,
+  "chars": {}
+ },
+ "kochi-14.xlsx.txt": {
+  "ocr": false,
+  "cjk": 1359,
+  "not_cp932": 0,
+  "not_eucjp": 0,
+  "chars": {}
+ },
+ "scan-kaminokawa-03.pdf.txt": {
+  "ocr": true,
+  "cjk": 955,
+  "not_cp932": 3,
+  "not_eucjp": 3,
+  "chars": {
+   "项": 1,
+   "简": 2
+  }
+ },
+ "scan-kochi-04.pdf.txt": {
+  "ocr": true,
+  "cjk": 1757,
+  "not_cp932": 8,
+  "not_eucjp": 8,
+  "chars": {
+   "查": 5,
+   "项": 1,
+   "资": 1,
+   "閱": 1
+  }
+ }
+}
