@@ -340,7 +340,7 @@ F-003 基準19〜21(HTTP と stdio の両方で同一のツール定義を提供
 
 - [P-001](../../context/projects/P-001.md) 未決の論点1・2・3・6
 - [S0-003](./S0-003-parser-and-hybrid.md) / [S0-004](./S0-004-rag-fitness.md) / [S0-005](./S0-005-lore.md) / [S0-006](./S0-006-ocr-glyph.md) / [S0-014](./S0-014-position-mapping.md) / [S0-015](./S0-015-lore-lambda-feasibility.md)
-- 判断記録 [0002](../../context/decisions/0002-rest-api-framework-fastapi.md) / [0003](../../context/decisions/0003-webui-sveltekit-static.md) / [0004](../../context/decisions/0004-lore-connection-per-deployment.md)
+- 判断記録 [0002](../../context/decisions/0002-rest-api-framework-fastapi.md) / [0003](../../context/decisions/0003-webui-sveltekit-static.md) / [0004](../drafts/adr-0004-lore-connection-per-deployment.md)
 - 設計標準 [extensibility](../../context/standards/extensibility.md)
 - 仕様 [`specs/F-001/spec.md`](../../specs/F-001/spec.md) / [`specs/F-002/spec.md`](../../specs/F-002/spec.md) / [`specs/F-003/spec.md`](../../specs/F-003/spec.md)
 - 出典(本文に個別の URL を記載): [MCP の SDK 一覧](https://modelcontextprotocol.io/docs/sdk) / [SDK Tiers](https://modelcontextprotocol.io/community/sdk-tiers) / [EpicGames/lore](https://github.com/EpicGames/lore) / [docling-serve](https://github.com/docling-project/docling-serve) / [Xberg](https://github.com/xberg-io/xberg) / [ONNX Runtime の導入ページ](https://onnxruntime.ai/docs/get-started/) / [SQLite FTS5](https://www.sqlite.org/fts5.html) / [Docker Desktop の WSL の best practices](https://docs.docker.com/desktop/features/wsl/best-practices/)
