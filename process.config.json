@@ -4,7 +4,7 @@
   "configured": true,
   "profileName": null,
   "projectId": "P-001",
-  "generatedAt": "2026-12-22T22:50:22+09:00",
+  "generatedAt": "2026-12-22T22:50:44+09:00",
   "answers": {
     "q-team-size": "size-1-2",
     "q-biz-phase": "poc",
@@ -700,7 +700,7 @@
     "structureDecider": "biz-approver",
     "catalogRegistrar": "biz-approver"
   },
-  "d0Version": "1.0",
+  "d0Version": "1.1",
   "unmet": [
     {
       "gate": "g6",
@@ -724,14 +724,53 @@
       "coverageFloor": 90
     }
   ],
-  "deviations": [],
+  "deviations": [
+    {
+      "gate": null,
+      "separationId": "sep-shipping-business",
+      "category": "unlisted",
+      "label": "品質保証(出荷判定者) × 事業決裁者 の兼務",
+      "rule": "品質保証(出荷判定者) × 事業決裁者 の兼務の禁止(第3章 3.5)",
+      "reason": "1〜2名の体制で、同じ人(Takenori Kusaka)が両方の席の責任者になっている。異議を書く者と、残存リスクを受容する者が同一である。出荷判定者が書く異議を、事業決裁者が読んで残存リスクを受容する。同じ人が兼ねると、受容が自己完結する(ADR-0056 決定5)",
+      "compensation": [],
+      "record": "兼務の事実を D-0 体制図(節2)へ記録し、表示し続ける。出荷判定者の兼務の例外(第3章 3.5.2)を、この組へ広げない",
+      "resolveWhen": "2つの席の責任者を別の人にできた時点。3名以上の体制では、この兼務を拒否する",
+      "source": "第3章 3.5",
+      "sourceUrl": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/roles-responsibilities/"
+    },
+    {
+      "gate": null,
+      "separationId": "sep-maintainer-ops",
+      "category": "unlisted",
+      "label": "AI維持管理者(AI Maintainer) × AI運用担当者(AIOps) の兼務",
+      "rule": "AI維持管理者(AI Maintainer) × AI運用担当者(AIOps) の兼務の禁止(第3章 3.5)",
+      "reason": "1〜2名の体制で、同じ人(Takenori Kusaka)が両方の席の責任者になっている。案件の都合で全社の統制を緩める経路が生じる",
+      "compensation": [],
+      "record": "兼務の事実を D-0 体制図(節2)へ記録し、表示し続ける。出荷判定者の兼務の例外(第3章 3.5.2)を、この組へ広げない",
+      "resolveWhen": "2つの席の責任者を別の人にできた時点。3名以上の体制では、この兼務を拒否する",
+      "source": "第3章 3.5",
+      "sourceUrl": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/roles-responsibilities/"
+    }
+  ],
   "shipBlocked": null,
-  "people": [],
+  "people": [
+    {
+      "id": "p1",
+      "name": "Takenori Kusaka",
+      "external": false,
+      "accounts": [
+        {
+          "login": "Takenori-Kusaka",
+          "id": 22556919
+        }
+      ]
+    }
+  ],
   "seats": [
     {
       "role": "value-owner",
       "name": "価値責任者(Value Owner)",
-      "accountable": null,
+      "accountable": "Takenori Kusaka",
       "mode": "collab",
       "modeCeiling": "delegated",
       "delegable": true,
@@ -745,7 +784,7 @@
     {
       "role": "tech-lead",
       "name": "技術判断者(Tech Lead)",
-      "accountable": null,
+      "accountable": "Takenori Kusaka",
       "mode": "collab",
       "modeCeiling": "delegated",
       "delegable": true,
@@ -759,7 +798,7 @@
     {
       "role": "dev-verifier",
       "name": "開発者(検証者)",
-      "accountable": null,
+      "accountable": "Takenori Kusaka",
       "mode": "collab",
       "modeCeiling": "delegated",
       "delegable": true,
@@ -773,7 +812,7 @@
     {
       "role": "independent-reviewer",
       "name": "独立レビュア",
-      "accountable": null,
+      "accountable": "Takenori Kusaka",
       "mode": "collab",
       "modeCeiling": "delegated",
       "delegable": true,
@@ -787,7 +826,7 @@
     {
       "role": "qa-gatekeeper",
       "name": "品質保証(出荷判定者)",
-      "accountable": null,
+      "accountable": "Takenori Kusaka",
       "mode": "collab",
       "modeCeiling": "collab",
       "delegable": false,
@@ -801,7 +840,7 @@
     {
       "role": "biz-approver",
       "name": "事業決裁者",
-      "accountable": null,
+      "accountable": "Takenori Kusaka",
       "mode": "human",
       "modeCeiling": "human",
       "delegable": false,
@@ -812,7 +851,7 @@
     {
       "role": "context-owner",
       "name": "コンテキストオーナー",
-      "accountable": null,
+      "accountable": "Takenori Kusaka",
       "mode": "collab",
       "modeCeiling": "delegated",
       "delegable": true,
@@ -826,7 +865,7 @@
     {
       "role": "ai-maintainer",
       "name": "AI維持管理者(AI Maintainer)",
-      "accountable": null,
+      "accountable": "Takenori Kusaka",
       "mode": "collab",
       "modeCeiling": "collab",
       "delegable": false,
@@ -840,7 +879,7 @@
     {
       "role": "ai-ops",
       "name": "AI運用担当者(AIOps)",
-      "accountable": null,
+      "accountable": "Takenori Kusaka",
       "mode": "human",
       "modeCeiling": "human",
       "delegable": false,
@@ -980,6 +1019,63 @@
       "notice": null,
       "prevHash": "539556d02af9b84d423c990f031404905eaeb77d30b5f98b7c63660d14216f17",
       "stateHash": "cf81c6182c5a4d93141721776f04da452e9fdc4ab352a1f0e02f2fe08d05d64e"
+    },
+    {
+      "date": "2026-12-22",
+      "at": "2026-12-22T22:50:44+09:00",
+      "kind": "accountable",
+      "changePoint": 1,
+      "summary": "名簿と席の責任者を記入する(初回の記入)",
+      "result": "changed",
+      "direction": "appoint",
+      "d0Before": "1.0",
+      "d0After": "1.1",
+      "diff": [
+        "品質保証(出荷判定者) × 事業決裁者 の兼務(当事者の id p1。Takenori Kusaka): 列挙に無い離脱が生じる",
+        "AI維持管理者(AI Maintainer) × AI運用担当者(AIOps) の兼務(当事者の id p1。Takenori Kusaka): 列挙に無い離脱が生じる",
+        "人の名簿: 追加 Takenori Kusaka",
+        "価値責任者(Value Owner): 責任者 未記入 → Takenori Kusaka",
+        "技術判断者(Tech Lead): 責任者 未記入 → Takenori Kusaka",
+        "開発者(検証者): 責任者 未記入 → Takenori Kusaka",
+        "独立レビュア: 責任者 未記入 → Takenori Kusaka",
+        "品質保証(出荷判定者): 責任者 未記入 → Takenori Kusaka",
+        "事業決裁者: 責任者 未記入 → Takenori Kusaka",
+        "コンテキストオーナー: 責任者 未記入 → Takenori Kusaka",
+        "AI維持管理者(AI Maintainer): 責任者 未記入 → Takenori Kusaka",
+        "AI運用担当者(AIOps): 責任者 未記入 → Takenori Kusaka"
+      ],
+      "rowKinds": [
+        "arising",
+        "arising",
+        "none",
+        "appoint",
+        "appoint",
+        "appoint",
+        "appoint",
+        "appoint",
+        "appoint",
+        "appoint",
+        "appoint",
+        "appoint"
+      ],
+      "arising": [
+        "列挙に無い離脱の発生: 品質保証(出荷判定者) × 事業決裁者 の兼務 — 品質保証(出荷判定者) × 事業決裁者 の兼務の禁止(第3章 3.5)",
+        "列挙に無い離脱の発生: AI維持管理者(AI Maintainer) × AI運用担当者(AIOps) の兼務 — AI維持管理者(AI Maintainer) × AI運用担当者(AIOps) の兼務の禁止(第3章 3.5)"
+      ],
+      "separationRecheck": "兼務禁止への抵触 0 件 / 代償措置つきの例外 0 件 / 記録した成立しない兼務禁止(逸脱の閉じた列挙に無い) 2 件 / 同一人物のため独立が成立しない組 1 件 / 責任者が未記入の席 0 席",
+      "invalidatedChecks": [],
+      "expired": [],
+      "recheckDue": null,
+      "decidedBy": "Takenori Kusaka",
+      "reason": "1名の体制のため、全席を Takenori Kusaka が担う(2026-12-22 に本人が決定)",
+      "ruleApprovedBy": null,
+      "ruleApproval": null,
+      "nameOverrides": [],
+      "sgRecord": null,
+      "outage": null,
+      "notice": null,
+      "prevHash": "f06adcfe4067a7548b38a0e388dceb99b155517e43387700e1a35ff4df426437",
+      "stateHash": "5264229408c5c56bf3e35fdb1d42bf00f7d80c5e6032bf1329256c0895ceab9a"
     }
   ]
 }
