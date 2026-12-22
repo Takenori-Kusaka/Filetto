@@ -1,0 +1,268 @@
+{
+ "image": {
+  "tag": "ubuntu:24.04 + nodejs 22 + @lore-vcs/sdk 0.16.0 + @xberg-io/xberg 1.5.5",
+  "dockerImagesSize": "844MB",
+  "inspectSizeBytes": 212669483,
+  "buildSeconds": 80.5
+ },
+ "lore": {
+  "steps": [
+   {
+    "name": "repositoryCreate",
+    "ok": true,
+    "ms": 44
+   },
+   {
+    "name": "save v1",
+    "ok": true,
+    "ms": 115
+   },
+   {
+    "name": "save v2",
+    "ok": true,
+    "ms": 79
+   },
+   {
+    "name": "fileHistory",
+    "ok": true,
+    "ms": 24
+   },
+   {
+    "name": "fileWrite(最初の版)",
+    "ok": true,
+    "ms": 14
+   }
+  ],
+  "totalMs": 277,
+  "loretemp": 0,
+  "containerReal": "0m1.847s"
+ },
+ "xberg": {
+  "network": {
+   "rows": [
+    {
+     "round": 1,
+     "doc": "kochi-01.docx",
+     "chars": 416,
+     "ms": 12,
+     "err": null
+    },
+    {
+     "round": 1,
+     "doc": "kaminokawa-06.pdf",
+     "chars": 2905,
+     "ms": 14,
+     "err": null
+    },
+    {
+     "round": 1,
+     "doc": "kochi-14.xlsx",
+     "chars": 53822,
+     "ms": 148,
+     "err": null
+    },
+    {
+     "round": 1,
+     "doc": "scan-kaminokawa-03.pdf",
+     "chars": 1926,
+     "ms": 10185,
+     "err": null
+    },
+    {
+     "round": 1,
+     "doc": "fig-kakei-02.png",
+     "chars": 540,
+     "ms": 998,
+     "err": null
+    },
+    {
+     "round": 2,
+     "doc": "kochi-01.docx",
+     "chars": 416,
+     "ms": 11,
+     "err": null
+    },
+    {
+     "round": 2,
+     "doc": "kaminokawa-06.pdf",
+     "chars": 2905,
+     "ms": 13,
+     "err": null
+    },
+    {
+     "round": 2,
+     "doc": "kochi-14.xlsx",
+     "chars": 53822,
+     "ms": 128,
+     "err": null
+    },
+    {
+     "round": 2,
+     "doc": "scan-kaminokawa-03.pdf",
+     "chars": 1926,
+     "ms": 3695,
+     "err": null
+    },
+    {
+     "round": 2,
+     "doc": "fig-kakei-02.png",
+     "chars": 540,
+     "ms": 895,
+     "err": null
+    }
+   ],
+   "real": "0m17.770s"
+  },
+  "offlineWithCache": {
+   "rows": [
+    {
+     "round": 1,
+     "doc": "kochi-01.docx",
+     "chars": 416,
+     "ms": 13,
+     "err": null
+    },
+    {
+     "round": 1,
+     "doc": "kaminokawa-06.pdf",
+     "chars": 2905,
+     "ms": 12,
+     "err": null
+    },
+    {
+     "round": 1,
+     "doc": "kochi-14.xlsx",
+     "chars": 53822,
+     "ms": 136,
+     "err": null
+    },
+    {
+     "round": 1,
+     "doc": "scan-kaminokawa-03.pdf",
+     "chars": 1926,
+     "ms": 4217,
+     "err": null
+    },
+    {
+     "round": 1,
+     "doc": "fig-kakei-02.png",
+     "chars": 540,
+     "ms": 1000,
+     "err": null
+    },
+    {
+     "round": 2,
+     "doc": "kochi-01.docx",
+     "chars": 416,
+     "ms": 6,
+     "err": null
+    },
+    {
+     "round": 2,
+     "doc": "kaminokawa-06.pdf",
+     "chars": 2905,
+     "ms": 11,
+     "err": null
+    },
+    {
+     "round": 2,
+     "doc": "kochi-14.xlsx",
+     "chars": 53822,
+     "ms": 126,
+     "err": null
+    },
+    {
+     "round": 2,
+     "doc": "scan-kaminokawa-03.pdf",
+     "chars": 1926,
+     "ms": 4574,
+     "err": null
+    },
+    {
+     "round": 2,
+     "doc": "fig-kakei-02.png",
+     "chars": 540,
+     "ms": 963,
+     "err": null
+    }
+   ],
+   "real": "0m11.261s"
+  },
+  "offlineNoCache": {
+   "rows": [
+    {
+     "round": 1,
+     "doc": "kochi-01.docx",
+     "chars": 416,
+     "ms": 13,
+     "err": null
+    },
+    {
+     "round": 1,
+     "doc": "kaminokawa-06.pdf",
+     "chars": 2905,
+     "ms": 14,
+     "err": null
+    },
+    {
+     "round": 1,
+     "doc": "kochi-14.xlsx",
+     "chars": 53822,
+     "ms": 135,
+     "err": null
+    },
+    {
+     "round": 1,
+     "doc": "scan-kaminokawa-03.pdf",
+     "chars": 0,
+     "ms": 2638,
+     "err": "OCR error: OCR failed on all 3 page(s); first failure: Plugin error in 'paddle-ocr': Failed to download 'v6/rec/small/model.onnx' from xberg-io/paddleocr-onnx-models: HTTP request error: error sending"
+    },
+    {
+     "round": 1,
+     "doc": "fig-kakei-02.png",
+     "chars": 0,
+     "ms": 517,
+     "err": "Plugin error in 'paddle-ocr': Failed to download 'v6/rec/small/model.onnx' from xberg-io/paddleocr-onnx-models: HTTP request error: error sending request for url (https://huggingface.co/xberg-io/paddl"
+    },
+    {
+     "round": 2,
+     "doc": "kochi-01.docx",
+     "chars": 416,
+     "ms": 5,
+     "err": null
+    },
+    {
+     "round": 2,
+     "doc": "kaminokawa-06.pdf",
+     "chars": 2905,
+     "ms": 12,
+     "err": null
+    },
+    {
+     "round": 2,
+     "doc": "kochi-14.xlsx",
+     "chars": 53822,
+     "ms": 135,
+     "err": null
+    },
+    {
+     "round": 2,
+     "doc": "scan-kaminokawa-03.pdf",
+     "chars": 0,
+     "ms": 2409,
+     "err": "OCR error: OCR failed on all 3 page(s); first failure: Plugin error in 'paddle-ocr': Failed to download 'v6/rec/small/model.onnx' from xberg-io/paddleocr-onnx-models: HTTP request error: error sending"
+    },
+    {
+     "round": 2,
+     "doc": "fig-kakei-02.png",
+     "chars": 0,
+     "ms": 310,
+     "err": "Plugin error in 'paddle-ocr': Failed to download 'v6/rec/small/model.onnx' from xberg-io/paddleocr-onnx-models: HTTP request error: error sending request for url (https://huggingface.co/xberg-io/paddl"
+    }
+   ],
+   "real": "0m6.966s"
+  },
+  "modelCache": "30M"
+ }
+}
