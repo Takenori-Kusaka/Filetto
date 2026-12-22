@@ -10,7 +10,7 @@ author: 価値責任者(PO)
 
 # F-003 確かめる箇所への到達 — 操作列の定義
 
-**技術負債台帳 D-001 の対処です**([#130](https://github.com/Takenori-Kusaka/Filetto/issues/130))。
+**技術負債台帳 D-001 の対処です**([#130](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/130))。
 
 **2026-08-14 の G-2 再判定で、判定者が条件を付けました。**
 
@@ -18,7 +18,7 @@ author: 価値責任者(PO)
 
 ## 本書の範囲
 
-**目的は1つです。** **[#137](https://github.com/Takenori-Kusaka/Filetto/issues/137)(F-003 の `plan.md`)で、基準35〜40 をタスクへ分解できる状態にすること。**
+**目的は1つです。** **[#137](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/137)(F-003 の `plan.md`)で、基準35〜40 をタスクへ分解できる状態にすること。**
 
 | 決めること | 決めないこと |
 | --- | --- |
@@ -120,7 +120,7 @@ author: 価値責任者(PO)
 
 **理由**: **押して何も起きないことは、押して誤った箇所へ行くことと同じ害を持ちます。** **どちらも「確かめた」という感覚だけを与えます。** **Ding et al. は、引用がランダムでも信頼が上がることを示しています。** **確かめられない状態を、確かめられるように見せません。**
 
-**特定できない旨の文言は、基準11 の付記文言表([D-002](https://github.com/Takenori-Kusaka/Filetto/issues/131))と同じ正本から取ります。** **一人称・具体的な表現を用います。**
+**特定できない旨の文言は、基準11 の付記文言表([D-002](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/131))と同じ正本から取ります。** **一人称・具体的な表現を用います。**
 
 ---
 
@@ -190,7 +190,7 @@ author: 価値責任者(PO)
 
 ## `plan.md` へ渡す確定事項
 
-**[#137](https://github.com/Takenori-Kusaka/Filetto/issues/137) は、次を前提としてタスクへ分解できます。**
+**[#137](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/137) は、次を前提としてタスクへ分解できます。**
 
 | # | 確定事項 |
 | --- | --- |
@@ -209,9 +209,9 @@ author: 価値責任者(PO)
 | --- | --- |
 | **並置パネルの幅・配色・余白** | 実装工程 |
 | **狭い画面での落とし方**(並置が成立しない幅) | 実装工程。**操作列は変わらない** |
-| **付記の文言そのもの** | **[D-002](https://github.com/Takenori-Kusaka/Filetto/issues/131) の用語・文言の単一正本** |
+| **付記の文言そのもの** | **[D-002](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/131) の用語・文言の単一正本** |
 | **位置の内部表現**(ページ番号か文字数か、どちらを主とするか) | **`plan.md`。基準37 は両方を許している** |
-| **F-002 が位置の対応を保持できるか** | **[#136](https://github.com/Takenori-Kusaka/Filetto/issues/136)。F-003 前提5。取れない場合、基準35〜39 は実装できない** |
+| **F-002 が位置の対応を保持できるか** | **[#136](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/136)。F-003 前提5。取れない場合、基準35〜39 は実装できない** |
 
 ---
 
