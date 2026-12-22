@@ -79,8 +79,8 @@ scope: SC-P
 
 2026-12-22 に最新の様式(`templates/01-feature-spec.md`)へ移したときに、起案したセッションが見つけた点です。**1件でも残っていると、G-2・G-4 の判定を始めません**。閉じたら消します。
 
-- [NEEDS CLARIFICATION] 基準17〜22 と前提1 は、Lore・`loreserver`・`.~loretemp` を名指ししている。実装の言語とフレームワークの判断(調査記録 S0-016(PR #3 で起案中)が材料)と、Lore へのつなぎ方の判断記録(`context/decisions/0004-lore-connection-per-deployment.md`。起案中)の採否で、文言が変わりうる。前提1(`loreserver` が同一の `docker compose` 内で常駐する)は、判断記録 0004 の案によっては成り立たない
-- [NEEDS CLARIFICATION] 背景と前提4 が引く「ADR-0003」「ADR-0004」は、旧リポジトリより前の番号づけの判断記録を指す。新しいリポジトリの `context/decisions/` の 0003(WebUI)・0004(Lore へのつなぎ方)とは別のもの。指す先を確かめて書き直す
+- [NEEDS CLARIFICATION] 基準17〜22 と前提1 は、Lore・`loreserver`・`.~loretemp` を名指ししている。実装の言語とフレームワークの判断(調査記録 S0-016(PR #3 で起案中)が材料)と、Lore へのつなぎ方の判断記録(`docs/drafts/adr-0004-lore-connection-per-deployment.md`。未採否の起案)の採否で、文言が変わりうる。前提1(`loreserver` が同一の `docker compose` 内で常駐する)は、起案 0004 の案によっては成り立たない
+- [NEEDS CLARIFICATION] 背景と前提4 が引く「ADR-0003」「ADR-0004」は、旧リポジトリより前の番号づけの判断記録を指す。新しいリポジトリの `context/decisions/` の 0003(WebUI)と、未採否の起案 0004(Lore へのつなぎ方。`docs/drafts/`)とは別のもの。指す先を確かめて書き直す
 - [NEEDS CLARIFICATION] 前提の表の各行を案件層のコンテキスト(`context/projects/P-001.md`)へ登録し、「案件層の ID」の列へ ID を書く。いまは全行が「未登録」
 - [NEEDS CLARIFICATION] 壊してはならない品質条件の識別子(QC-NN。企画書 v5.0 の起案に 4 件)を、対応する受入基準の行へ書く。企画書の確定の後に行う
 - [NEEDS CLARIFICATION] 正常の基準ごとに異常のときの基準があるかを、最新の様式の定め(標準 第4章 G-2)に照らして確かめていない。置けない基準は、その事実と理由をこの仕様に書く

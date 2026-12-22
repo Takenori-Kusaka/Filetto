@@ -228,7 +228,7 @@ scope: SC-P
 2026-12-22 に最新の様式(`templates/01-feature-spec.md`)へ移したときに、起案したセッションが見つけた点です。**1件でも残っていると、G-2・G-4 の判定を始めません**。閉じたら消します。
 
 - [NEEDS CLARIFICATION] 前提1「ADR-0002 が承認されている」の ADR-0002 は、対外インターフェース契約(REST / MCP)の判断記録を指す。新しいリポジトリの `context/decisions/0002` は REST API の枠組み(FastAPI)の判断記録で、対外インターフェース契約の判断記録は置かれていない。基準1〜21 の契約の根拠の所在を確かめる
-- [NEEDS CLARIFICATION] 前提2・4 と基準24〜34 が引く「ADR-0004」は JWT クレームの契約を指す。新しいリポジトリの `context/decisions/0004` は Lore へのつなぎ方(起案中)で、別のもの。JWT クレームの契約の判断記録の所在を確かめる
+- [NEEDS CLARIFICATION] 前提2・4 と基準24〜34 が引く「ADR-0004」は JWT クレームの契約を指す。新しいリポジトリには 0004 の判断記録が無く、同じ番号の未採否の起案(`docs/drafts/adr-0004-lore-connection-per-deployment.md`)は Lore へのつなぎ方(起案中)で、別のもの。JWT クレームの契約の判断記録の所在を確かめる
 - [NEEDS CLARIFICATION] MCP の提供の形(HTTP と stdio)と REST の実装は、実装の言語とフレームワークの判断(調査記録 S0-016(PR #3 で起案中)が材料)に依る。受入基準の文言が特定の実装を名指ししていないかを確かめる
 - [NEEDS CLARIFICATION] 前提の表の各行を案件層のコンテキスト(`context/projects/P-001.md`)へ登録し、「案件層の ID」の列へ ID を書く。いまは全行が「未登録」
 - [NEEDS CLARIFICATION] 壊してはならない品質条件の識別子(QC-NN。企画書 v5.0 の起案に 4 件)を、対応する受入基準の行へ書く。企画書の確定の後に行う
