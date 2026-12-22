@@ -99,7 +99,7 @@ Issue [#114](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/114) を�
 | **S0-017** | [S0-017-xberg-extraction.md](./S0-017-xberg-extraction.md) | **Xberg 1.5.5 の抽出テキストで、S0-004 の 15 問のうち正答 14・誤答 0・回答不能 1(神エクセルの項番と項目名の対応)。** OCR 6 件は 19.8 秒。CP932 に無い漢字は 3,860 字中 16 字。採点の方法は S0-004 と異なる。位置の取得と外部通信の有無は確かめていない |
 | **S0-018** | [S0-018-lore-js-xberg-node.md](./S0-018-lore-js-xberg-node.md) | **Lore 0.16.0 を JavaScript の SDK からオフラインで呼び、作成・保存・履歴・過去の版の取り出しが成功。Xberg を Node.js から呼んだ抽出結果は、Python から呼んだ結果と 12 / 12 で一致。** Go・Rust と Linux のコンテナでは測っていない |
 | **S0-019** | [S0-019-container.md](./S0-019-container.md) | **Ubuntu 24.04 + Node.js のコンテナで、Lore(オフライン)と Xberg が動いた。OCR のモデル(30 MB)を取得した後は、通信を切っても OCR を含む抽出が成功する。** モデルが無い状態で通信を切ると、OCR を要するファイルだけが失敗する。イメージは 844 MB |
-| **S0-020** | [S0-020-glyph.md](./S0-020-glyph.md) | **Xberg の OCR のモデルの版と大きさを 5 通りに変えても、CP932 に無い漢字の混入は 0 にならない(12〜34 字)。** S0-006 の対応表を当てると 16 字が 4 字に減るが、表に無い字種が残る |
+| **S0-020** | [S0-020-glyph.md](./S0-020-glyph.md) | **Xberg の OCR のモデルの版と大きさを 5 通りに変えても、CP932 に無い漢字の混入は 0 にならない(12〜34 字)。** S0-006 の対応表を当てると 16 字が 4 字に減るが、表に無い字種が残る。一般の変換表(OpenCC)を CP932 に無い漢字だけに当てると、5 通りとも 0 字になる |
 
 **S0-014 は S1 の途中で生じた技術検証です。** 標準は技術検証を S0 探索ステージに置いており、**S1 で生じた検証の置き場を定義していません**([process-compass#250](https://github.com/Takenori-Kusaka/process-compass/issues/250))。**標準の改訂を待たず、S0 の記録形式を踏襲しています**([#146](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/146) の指示)。
 
