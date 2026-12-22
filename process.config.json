@@ -4,7 +4,7 @@
   "configured": true,
   "profileName": null,
   "projectId": "P-001",
-  "generatedAt": "2026-12-22T22:50:44+09:00",
+  "generatedAt": "2026-12-22T23:57:54+09:00",
   "answers": {
     "q-team-size": "size-1-2",
     "q-biz-phase": "poc",
@@ -1076,6 +1076,42 @@
       "notice": null,
       "prevHash": "f06adcfe4067a7548b38a0e388dceb99b155517e43387700e1a35ff4df426437",
       "stateHash": "5264229408c5c56bf3e35fdb1d42bf00f7d80c5e6032bf1329256c0895ceab9a"
+    },
+    {
+      "date": "2026-12-22",
+      "at": "2026-12-22T23:57:54+09:00",
+      "kind": "settings",
+      "changePoint": null,
+      "summary": "AI の担い手のマージを許す",
+      "result": "changed",
+      "direction": "loosen",
+      "d0Before": "1.1",
+      "d0After": "1.1",
+      "diff": [
+        "強制層の緩和設定(guard): なし → {\"enabled\":true,\"performerMerge\":true}"
+      ],
+      "rowKinds": [
+        "loosen"
+      ],
+      "arising": [],
+      "separationRecheck": "兼務禁止への抵触 0 件 / 代償措置つきの例外 0 件 / 記録した成立しない兼務禁止(逸脱の閉じた列挙に無い) 2 件 / 同一人物のため独立が成立しない組 1 件 / 責任者が未記入の席 0 席",
+      "invalidatedChecks": [],
+      "expired": [],
+      "recheckDue": null,
+      "decidedBy": "Takenori Kusaka",
+      "reason": "1名の体制で人が受け持つのは最上位の責任だけとし、判断を要しない変更の取り込みを人へ回さないため(2026-12-22 の Takenori Kusaka の指示。process-compass #495)",
+      "ruleApprovedBy": null,
+      "ruleApproval": null,
+      "nameOverrides": [],
+      "sgRecord": null,
+      "outage": null,
+      "notice": null,
+      "prevHash": "ad5b607f7cedf5bc3a2dab02c3d803b778cc7eb5443ddb2f5d316c8e5dfd43b8",
+      "stateHash": "d88242e1ede3de7bcd79d92c99d123156ae401299d9ad235c8354b61623e772a"
     }
-  ]
+  ],
+  "guard": {
+    "enabled": true,
+    "performerMerge": true
+  }
 }
