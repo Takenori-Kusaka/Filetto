@@ -1,31 +1,985 @@
 {
-  "schemaVersion": 0,
-  "configured": false,
-  "note": "未設定です。Claude Code で /process-init を実行すると、このファイルと PROCESS-PROFILE.md が生成されます。",
-  "projectId": "P-000",
-  "adapters": { "stack": "none" },
+  "schemaVersion": 1,
+  "formatVersion": 1,
+  "configured": true,
+  "profileName": null,
+  "projectId": "P-001",
+  "generatedAt": "2026-12-22T22:50:22+09:00",
+  "answers": {
+    "q-team-size": "size-1-2",
+    "q-biz-phase": "poc",
+    "q-quality": "quality-standard",
+    "q-criticality": "cl0",
+    "q-dev-form": "inhouse",
+    "q-external-reviewer": "reviewer-no",
+    "q-existing-gates": "gates-none",
+    "q-ai-constraint": "ai-free",
+    "q-f2-q1": "f2q1-no"
+  },
+  "answerLabels": {
+    "q-team-size": "1〜2名",
+    "q-biz-phase": "検証中(PoC)",
+    "q-quality": "一般的なWebサービス",
+    "q-criticality": "経済的な損失や業務の中断にとどまる",
+    "q-dev-form": "自社開発",
+    "q-external-reviewer": "いない",
+    "q-existing-gates": "ない",
+    "q-ai-constraint": "制約なし",
+    "q-f2-q1": "ない"
+  },
+  "adapters": {
+    "stack": "undetermined"
+  },
   "platform": {
     "host": "local-markdown",
     "hostUrl": null
   },
+  "standard": {
+    "edition": null
+  },
+  "template": {
+    "commit": "8804cec",
+    "recordedAt": "2026-12-22",
+    "kbCommit": "e42ec297a6fe8f04f661ce17f4fa61eda007ea94",
+    "digests": {
+      ".claude/guard.json": "33672877f971bcadcf20202fadda08dbb9321b777eddc2a3ef250cf6caf5dd6e",
+      ".claude/hooks/guard-bash.mjs": "cac6ea99bbfecad242a6b46ebe2e48a0126b6e29729196f770eb76dac572214d",
+      ".claude/hooks/guard-write.mjs": "4f60ae08a99f3fe5559437a519dee976ec90b6d1978c8b97dea23bb352692f9a",
+      ".claude/settings.json": "1da0000fd45c31873b947bebde36628c51d547f28bf69fb3f0e156ab5ec59011",
+      ".claude/skills/adr-write/SKILL.md": "7dd3ef479e9e3e663409453567aee1323737dce7ec189f1f4dc2e2e2e6050ded",
+      ".claude/skills/artifact/artifacts/00-d0-governance.md": "790db1a2fe9a69929cc41acb1d6068ef925adad3f74d5dfd04b355868792300c",
+      ".claude/skills/artifact/artifacts/01-feature-spec.md": "23c8c8d494b1c55ff06336cb854ac2f0927f8661363ccb8ba705189015e977ec",
+      ".claude/skills/artifact/artifacts/02-adr.md": "812726311c95aa7c5745a1ce371a69ffc1ef842dd3798c768ac45b13a088325d",
+      ".claude/skills/artifact/artifacts/03-debt-ledger.md": "b092b6627b0eb84b652dac6c4605ba3a83fa5d824e7ef17ac692d69b817ab59e",
+      ".claude/skills/artifact/artifacts/04-gate-record.md": "478d7733f8c3000e6ff1f78e3f3b5bfc159df7c6311ab7f7755740c9441d8c8e",
+      ".claude/skills/artifact/artifacts/05-handover.md": "1b311b5f49854c2b3906153ab375e2aca5db6de3ed0ec6072ed2756052b1c3db",
+      ".claude/skills/artifact/artifacts/06-project-brief.md": "0ff89686ce071f9b3bf5bb1e8bcd23bd2af2c27c3e4af7d1817b36a293c56869",
+      ".claude/skills/artifact/artifacts/07-implementation-plan.md": "a54ffc2bf11205a2aa7fe8f8ff130a82f3449f92faa9dd7bbb957e8466894a03",
+      ".claude/skills/artifact/artifacts/08-ai-sla.md": "2f5030a88d6b2aa07dd54d453b85db6cb44e69440dc957a118f6d0659e1d5ad0",
+      ".claude/skills/artifact/artifacts/09-safety-risk-assessment.md": "dc7a3cca9225b5979aa8adab2c1aadd03f404d64663710d6d7726d1f8d379f2c",
+      ".claude/skills/artifact/artifacts/10-assumption-ledger.md": "7635337ac72676af7678bd36ba0cf919f6540dca2fddea46da8c574985adcfdf",
+      ".claude/skills/artifact/artifacts/11-quality-assurance-policy.md": "444be5209937338b6b200299ce8ebd593b640e7e66f0a1f240eb9a5e52dde53e",
+      ".claude/skills/artifact/artifacts/12-product-principles.md": "35c6670f9006a4726dc830f984cb35b69deef330fadace3a806bd8cc53791d43",
+      ".claude/skills/artifact/artifacts/adoption-trial.md": "5803bd1b36cadb72f458540f17ac3dadbf50de261e33154a49bdae800ea060d7",
+      ".claude/skills/artifact/artifacts/defect-ledger.md": "bfd31dc12ed4bb5ec1330759c32714d76a1dcbf48962bbde6396e30f8fa4ce86",
+      ".claude/skills/artifact/artifacts/incident.md": "395daae53a9d38203441a3aaf9fc751656da9ffe3a68617977197735688a6e20",
+      ".claude/skills/artifact/artifacts/trial-checklist.md": "45b659e2eb2c674e0d17aede08c99d31db2cc640998445b74fe00d874b27c9d0",
+      ".claude/skills/artifact/SKILL.md": "f294642d790ae7101a47eb16b8008716938985f86738207e086873edabb42796",
+      ".claude/skills/customer-question/SKILL.md": "b75e03bf8b693955968376cd066867e26d74042d2e77213fb7da29b53f4bca13",
+      ".claude/skills/gate-record/SKILL.md": "f1844bec984d1451ab4eeff13e76fdc080111f627c3187a5b0717a081cd3ff81",
+      ".claude/skills/gate/gates/G-1.md": "67269da4beb2f85e0c31439a9d467017a801bf57266a9c77afe58381f13686d5",
+      ".claude/skills/gate/gates/G-2.md": "ee6a18ff53e4c4e9899fe8c0ec337320d4c823e1a1704fcef53cc376275fc510",
+      ".claude/skills/gate/gates/G-3.md": "68703bb865e865292cd16341bc4145d4f40650e9dffedadef6ba8ac2aeebf38d",
+      ".claude/skills/gate/gates/G-4.md": "5a6e85f6c8c46266d682f044798523b2a62df85b26c89835b9d0f9f111819438",
+      ".claude/skills/gate/gates/G-5.md": "7723708de61c52b565181204d3ad7d99527687eb1412946d68cd29cbcbc67d8c",
+      ".claude/skills/gate/gates/G-6.md": "0038f13940ed0c10185470365fa040d5922b00dc5410e0b7e2f40f2e13cdad27",
+      ".claude/skills/gate/gates/G-7.md": "7f931acc68b0a59fcf633547edd102838fe8533a36306d211a2a1c73b3dec88e",
+      ".claude/skills/gate/gates/G-8.md": "a7f27dfadd37c6fe95500cd5f431f2b06e82790cea93c0b86c14fb179a8873bf",
+      ".claude/skills/gate/gates/SG.md": "9ab9e5112d6f54eee8d22584b0a80ee9db1bc50d08805c2a96c2b144c007a2b3",
+      ".claude/skills/gate/reference/exception-paths.md": "9c25babc4762bef7b5bfab698724c84f65bf8a53642fd8834b3200ae9ed3ac48",
+      ".claude/skills/gate/reference/recording.md": "e59b031f2ed896e78547d98400231559197ed991dfd53b73862c0184e0d1c476",
+      ".claude/skills/gate/reference/required-responders.md": "1d06b19ffc0f617dad207ad5830a73ce60422b9e9993fed786da94471145e049",
+      ".claude/skills/gate/SKILL.md": "a865410bd9837ec275175931a124971f421dd63b42f87ef29874119772a7d47c",
+      ".claude/skills/human-verify/SKILL.md": "53d0567c46dae7f9f7c10b7dee1eaf4c319618b6f72fe0e48f79ce97684188e2",
+      ".claude/skills/implement/reference/commit.md": "2c8f7531f6f90b8d2182ff92e6ef3e550ad465e4aa39c493dbc24c0e99208eef",
+      ".claude/skills/implement/reference/task-size.md": "c0d8ad164a200c25ffdc0167fd1c6fbeed80bc9b751eddba02ad73971025440b",
+      ".claude/skills/implement/SKILL.md": "7c17e7dc97ec3536b645065a5fdf3495d40c020ce4568353af52c655be50f3ad",
+      ".claude/skills/pit/reference/boundaries.md": "9c6417a5d7438acdfd24646ec5a5e9897959e14022dcfa64b35b38cc048f0b25",
+      ".claude/skills/pit/reference/handoff.md": "5f4cf8a1a715a73a59625612d081f3152d827df2bbbd65535400bda065755a76",
+      ".claude/skills/pit/SKILL.md": "c4b04106e192d8d3c70a6a6c17d6646f26904b25c6c41f03291887566ebe7107",
+      ".claude/skills/process-change/kinds/accountable.md": "6e144b164eb6e77272c6faf734bdf214151bc7101f0a5e12f0fece886c681eb9",
+      ".claude/skills/process-change/kinds/axis.md": "85d10740f963b246621418d1abb9d348b07ec5683ccc1212e06ea1ad89e0cf00",
+      ".claude/skills/process-change/kinds/edition.md": "5b551ab066733967b1042bb2827d1d9affb9694974ed568d15c0dc09dafd3d0a",
+      ".claude/skills/process-change/kinds/end.md": "f141e129423c90feaf617f0348965e1775d6bceefb1a9a8b03c007129618d0fd",
+      ".claude/skills/process-change/kinds/headcount.md": "40f039cd30746c23336aeb2790f8dc81de97a80a3b8ed6e8f4dfae6e0e1be4cc",
+      ".claude/skills/process-change/kinds/intake.md": "058925592149035fd198fa2e9c08b195b907ad8217e2113b9d53b045babf8598",
+      ".claude/skills/process-change/kinds/migrate.md": "ff285edbe4fba7f58f7013701b0f92b0870a3b0b8a22b016c75dd6fd5347afff",
+      ".claude/skills/process-change/kinds/mode.md": "771f26fa9d718e24acd9888f4d7e6c95057c5476470984ad690e1961f41f245b",
+      ".claude/skills/process-change/kinds/notice.md": "cf267d7e2e0b1d210b2ec97411d3c796edc917a59e9cc6c92d56734c5a5c95ab",
+      ".claude/skills/process-change/kinds/outage.md": "b9cf76e19084b22c6834299ddb487b34d38c65d5402391a6db31d178c3e446ba",
+      ".claude/skills/process-change/kinds/performer.md": "8448bdc01ae433755dd3cc6df5a3c06bb5a9f500e28155ef57da77d41fee6835",
+      ".claude/skills/process-change/kinds/schedule-only.md": "75dff88b7102b384238209e15a35227a65b6de3d42e52ff5da3b11d09296312d",
+      ".claude/skills/process-change/kinds/settings.md": "0fef00c6f28cceb60ff257ba2d02ec37f7b5d62ed25fd51e4b70e149f1803b63",
+      ".claude/skills/process-change/reference/apply.md": "3e2201bfd39faa5c4e2e90f99f4a844bebccabdd2ad4781917ead71076e7e0ad",
+      ".claude/skills/process-change/reference/direction.md": "3dfb94e185fa270f26a403774aabc605e15c6f7200527d43145a915f124dd08c",
+      ".claude/skills/process-change/reference/dry-run.md": "cb1cee60ce0530e76c9b4c512e274bfab1d5d3cca99789150da522e22b6a5c7b",
+      ".claude/skills/process-change/reference/input.md": "bc78bd58c656450b3e9a12b1667fe1745c460fa34615e907d11bcf07a69ad57f",
+      ".claude/skills/process-change/reference/integrity.md": "14ba19f3886e60c1ee4706740879670d9c91cb68a0b5cfe8ea01c79a7d364513",
+      ".claude/skills/process-change/SKILL.md": "ad06690952c142d25c7f96cdb6109bf400b2f6dd30549d166ebb67ab12e09ccd",
+      ".claude/skills/process-init/SKILL.md": "a40653fff3337b5aa445a72de6c56ed302ab301c626c33fdb04ae7402d940e4f",
+      ".claude/skills/spec-write/SKILL.md": "fc4d0abba5edd33f62412bde5fff1d640d4ad7d25171f6b9841bda831ae9a235",
+      ".claude/skills/task-breakdown/SKILL.md": "0cf15d0748752307dfa29bb7f383ad1d83cc8a5f31c7400d4b0d1c7817aa8638",
+      ".githooks/commit-msg": "e7463853e10e22727ae816817e78b01c263f5e250a49d3961113898343e7a345",
+      ".github/rulesets/checks-only-pr.json": "e2b72c4aed18cc1771f25da8f1639fc18d12f6aac1ab77b8057b035f01eba409",
+      ".github/rulesets/checks-only.json": "1149a8b8c27b24287049691df3445627465c4c3846f6dec08338000814f21884",
+      ".github/rulesets/README.md": "5dc216791e276e213c077029b8ca57fa22e085e82e7d0434f7dfbec9a1c5675b",
+      ".github/rulesets/records-signed.json": "e64946dee855d2e77a158a4f03b70ef88925b526b494f4461a49558cc8798726",
+      ".github/rulesets/records.json": "01ce6db26aa204c59286b4084d9120f1413567b53743a99d2786c82f4152ff28",
+      ".github/rulesets/regulated.json": "2d0787769ecfa4f2c1925c674f11c9fa5f45c8be8ecf052a40e09085fb43fae1",
+      ".github/rulesets/safety.json": "a07fad85d6256e5a0694c9a3145eef8c751ce649617615d11bae36a9d2670a53",
+      ".github/rulesets/team-core.json": "18ffde5ed63670050ea881c10d2f2e323656c635d12b2cd13672576842c2152f",
+      ".github/rulesets/team.json": "180a86cc203bd383d233a876c1ef6abde4541462bd432160a16db42408f00d1f",
+      ".github/workflows/ai-review.yml": "47df9e1cece5cd527781cc016cbae1ac6e65ed1b7fee29fedfa37adda2929291",
+      ".github/workflows/assurance-period.yml": "094ed09017d4247575a3445fbf4dabfb48542363c79c2109a3367356558ed9d1",
+      ".github/workflows/context-drift.yml": "b063f5d6be8ed97ea09b6465e38ab22e44c4abec2639e45909bc31bb6b8f1f02",
+      ".github/workflows/delegation.yml": "18b4bde4365293af88e6d90a3ba31a2abf3b75a31dccd31eba2cdbf8a297f7ba",
+      ".github/workflows/flow-observation.yml": "8a5a1a6ae4f660787367616397cce780d2e8f03c2f9213856293e3222e633398",
+      ".github/workflows/gate-entry.yml": "336faef4286619ab92202767b4c4915196ab40ab5f56068f4c5cca8ba6092e59",
+      ".github/workflows/gate-g5-base.yml": "9c32405efc2c35f142cdc651b002071a728a4023f3381305b49f0ef532354ffc",
+      ".github/workflows/gate-g5-push.yml": "fa10155113ee3b25fe4fa9775c85d7fc4b849fdf7290aff79ede46ca9f70d560",
+      ".github/workflows/gate-g5.yml": "125581a8f57c84fb12cb1a2f0bcb79b22a2e613bea66b783fff4c28ea5847b82",
+      ".github/workflows/mutation-weekly.yml": "9d44042291920b06cf08113194354d472be68f1bbf654df8467c3a70c00b7015",
+      ".github/workflows/pre-review-responded.yml": "48c509e8749e26db1ff342e5151ef0140079d5c06ea1c98368b64cb8a9550c32",
+      ".github/workflows/record-copy.yml": "0e9f802edb8806d48db10444d1843086dfa33ce3df849c7c227765b126c9665d",
+      ".github/workflows/review-queue-control.yml": "02c105c89f5bb45483881389808bc0539e6a089fc157fe19c3afd455588ffbdf",
+      ".github/workflows/ship-evidence.yml": "c9eac2555d3c0b78a95d53b7f0b21ddc298dffc3c266d1eae907d4c1bb9ecf3e",
+      "adapters/go.json": "58bb41e7c5434beb039ad11c0513dd4ed0e6591acff22ea65db56be3b9e10d56",
+      "adapters/node.json": "ae73ae6be94705d40e785333cce129a09cd41c5296fe5d8e4cb08af48746f2e9",
+      "adapters/none.json": "c404ca4ff30507e52c90b78fcab54bbdba3896ccf4cfa7e1a0b04c0ff9fd67b0",
+      "adapters/python-poetry.json": "3d1cc1c6f82af3067ac1e978d24b50405ba057defe8a676153aa016b7f7714f6",
+      "adapters/python-uv.json": "c31e2f1275164d2ef4ecd5827716baae0ca70a88ff81cd09b81d26fcf045f83c",
+      "adapters/python.json": "ac171ad6e6e831cd8ea9651ef1bfdef329c86584b004c0173d4ca4f4c7a76d69",
+      "adapters/undetermined.json": "3e3b1fceac7eaff6fda7249ce54cd11a48cac98911ae3b4a299f7c0d0bf1a260",
+      "scripts/gate/_go-stmt-lines/main.go": "97d1547d2891193416e1fd3e71a91772d8349a8f0f749fea0ee180f6aeb00eca",
+      "scripts/gate/adapter.mjs": "09e29692026ed768270cad2fe5f0a5ec0273c9882610eee8d699659ccb66c03d",
+      "scripts/gate/adoption-trial.mjs": "8cfdc30715f46e69a12224b534f9e585fcd57c9dbb0a0e1bb9876bda4c1d81b2",
+      "scripts/gate/agent-run-record.mjs": "c146dc058148e17ca41adc4772aef7e86b84d13229580c456b61379e64b358a1",
+      "scripts/gate/aggregate-evidence.mjs": "3272cfb85fd60fa2d026bc79fd7a1554b384ae5fed37e0abf1112f7bc444dde1",
+      "scripts/gate/ai-review-record.mjs": "7f02e080f95e5ad4fee0f2c828e96ec9d7f67eda8313324df2f6720e488b1fa9",
+      "scripts/gate/autonomy.mjs": "940dff02d1cf7a7932655f27393a1eb0f70fa2f5cbb2f6806935721f754e102a",
+      "scripts/gate/base-judge.mjs": "91a773567cbbfeeb607e1bb91be83e9ef277632f21dbf5e6b13e6df3a178023f",
+      "scripts/gate/brief-estimates.mjs": "4a0064455b6bb38c37a298ef162959782a0b550b8569d2f4f26fcf5d607fae2e",
+      "scripts/gate/brief-thresholds.mjs": "0617836e0523fdf116840975099b0db0bf215b21e97ca9acfeb271a17e8e48ed",
+      "scripts/gate/business-days.mjs": "db5ecc823f2e0bfcba9ffb8a9fceb225cebb418ad80b319cd9a7dae1c96790d4",
+      "scripts/gate/check-context-refs.mjs": "9e8e3bf53f87870ac78dba75198ebafd866e00d4fe10850d1474785e9f5c1097",
+      "scripts/gate/check-d0.mjs": "1424a1859d313611fb8c6170449f9a4954ae2bc22efe438803e42146c9840174",
+      "scripts/gate/check-decisions.mjs": "8df218b87db5de22df98afa81c0a65f822afcabfd460adf89375d1463f4498d4",
+      "scripts/gate/check-delegation.mjs": "84d756e298f3b2b81445fa344ae56dcf41005a85bc8453aa8b12cdecb73710e2",
+      "scripts/gate/check-g1.mjs": "4d68694eae7093bb80716ad7d2ec203690208365afd6237370cc7e7a1ea24081",
+      "scripts/gate/check-pr.mjs": "e580b6d851154b05788af697f292e0130d92aaa2ae68157896b7ace110f424ad",
+      "scripts/gate/check-process-rules.mjs": "e1231311f1349550c1c51fcdd648da125aef8328f62fbf42326ab89b943a18b8",
+      "scripts/gate/check-safety-record.mjs": "ae7ee8be670442f11aa2fb891985bf4a98f706aded33c42d8e41c1d220686045",
+      "scripts/gate/cl-judgment.mjs": "c229de6a0fccfd6db891d61f7cf3bc93441eb2b425036f109e058c256ffda989",
+      "scripts/gate/claude-md-resident.json": "5217d8c890da6f8cf0cc7393c51a2b5c80e653c6362e6608afa9464aa470d518",
+      "scripts/gate/claude-md-resident.mjs": "1c68da4dcf060005724040b2b4459c41bf89e4419494dea32d9133b8a0a0f581",
+      "scripts/gate/config.mjs": "4a4cb68a19666d5cbe40177273534f2b5fcede7579237d711d547cc22ec25f9b",
+      "scripts/gate/content-sampling.mjs": "84886d10a15f3dd2f37ef6d0588f21e0e22dd6379243ea757bc35ad8d1672c50",
+      "scripts/gate/coverage-check.mjs": "f73976fc83eee4720c2f20c40c9261d8827af1cf3c7548716f3896495b409031",
+      "scripts/gate/customer-voice.mjs": "9c6da2abbd03a358bbbc4441e4ecd7f6ffbbabf89083b8ae9638cd65dd025524",
+      "scripts/gate/decision-recheck.mjs": "3cdb830b1ffe962ea9d89111483e37a14dc8865093e48d4cc882422c1b4876ab",
+      "scripts/gate/delegation.mjs": "f99383de8d6c2a06a6d8ac18d604d3d098dd1e906780665f0b0ead81f47245eb",
+      "scripts/gate/dependency-collect.mjs": "f68b9e6e967a7175efa4414c8688e3caa893f24ce7ba966b6163e3608fdc67e3",
+      "scripts/gate/dependency-diff.mjs": "12f2dca3f43944c90ff7b91eeb8a63fce18fbe749f10d2b7f7976832424d68c7",
+      "scripts/gate/dependency-parse.mjs": "f85acfffe71ce2d55e716053ccf288989149d50db5a1381c92c3fd9fc87ab805",
+      "scripts/gate/dependency-provenance.mjs": "a6ceeb61dd658fbf070ccf8686022f09b0b1e4630d342da32df1f317f8c28965",
+      "scripts/gate/detection-values.mjs": "a9013cd6e82869fe68705f5f7b4feef1470d2cf9fb2395b713161e73c635828f",
+      "scripts/gate/e2e-fixture.mjs": "eb0a30a8e2b83af0eed1f4155bb4f3939f496583adb205b62e7edf12c2d67981",
+      "scripts/gate/enforcement-inventory.mjs": "b484fc6e49cab1c47ed5dd720b977ec6cb9c6b67e4456072c7e4b4fb609d0d30",
+      "scripts/gate/evidence-manifest.mjs": "7548524b4780360e5b498bfb3770667f0076760215c48124f28daf763c69599e",
+      "scripts/gate/exception-expiry.mjs": "6b5a55a7a29786d8dc1ddcea696b1d0bbb49a3844fa8e8a3a5c323146be6e978",
+      "scripts/gate/fixtures/delegation-eligible.json": "a4fbbd482fd475361522da289bceebd1c3ddc46b51a71fd93e66d50290cd9423",
+      "scripts/gate/fixtures/gates/g2-F-001-2026-10-19.md": "e0ebe4c7a3bac0457f92bd6c7ca57771c133aaf6a88d6504c6b181a4a3be3da9",
+      "scripts/gate/fixtures/gates/g4-F-005-2026-10-20.md": "7ea43998ea9984a5d1083fb096f4a7e009cdf32f0559a393410293b1d20fafe3",
+      "scripts/gate/fixtures/process.config.default.json": "d8ca971cedd7028a79e596a4d6dddf2a6a533b8988c3dd745fa59cbdbd56c544",
+      "scripts/gate/fixtures/records/api/pr-14.json": "f1ded383c59f47cce028d7d08dcef8da3deb164fc0102c9aac13b407646c0b3a",
+      "scripts/gate/fixtures/records/api/pr-14.rest.json": "6199f95ba8a1b1e7ae2ceb1fc22ccfada3a57ab8e350aadfafc3ba81f70c9ebb",
+      "scripts/gate/fixtures/records/base/docs/records/reviews/notes.json": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "scripts/gate/fixtures/records/base/docs/records/reviews/pr-12.json": "0d0c76eb4048ae931ed278f1958ec333a2f27c1a7b8dccc77b82535fa85c31d3",
+      "scripts/gate/fixtures/records/base/docs/records/reviews/pr-13.json": "1211c41e36742d38dcc96619526978f8cd122ad730a48de0f02bce19214791c7",
+      "scripts/gate/fixtures/records/gates/g4-F-002-2026-10-22.md": "107f880891f76206cf4e58829d766c6df9961720e5f5e0f39503ccf11e9a71d1",
+      "scripts/gate/fixtures/records/gates/g7-v1.2.0-2026-10-20.md": "f57b4c4c76e6ffd1824ec34ec9937a9a9e1b82b28e89d3969789b92eb0028271",
+      "scripts/gate/fixtures/records/gates/g8-v1.2.0-2026-10-21.md": "3742f6b4e3178e8c2d86a18c31224f2e93e047ca41631a718536d4ae2dc5c40f",
+      "scripts/gate/fixtures/records/reviews/pr-12.json": "0d0c76eb4048ae931ed278f1958ec333a2f27c1a7b8dccc77b82535fa85c31d3",
+      "scripts/gate/fixtures/records/reviews/pr-13.json": "b5592ec494e4cd1c73b3a2c050815f05045bf453ee9aae731eb2dc3998669b7c",
+      "scripts/gate/fixtures/records/reviews/pr-14.json": "ce9d8f084702fe979e2f3ec623d8d57a3a12bd086a5eb82deb52bff838b5c40a",
+      "scripts/gate/fixtures/records/reviews/pr-16.json": "4c950172fff2c1d4ad2b89018d55f551816d8b491e49603569f48cbf845d2f64",
+      "scripts/gate/flow-observation.mjs": "463e9a73db72fda12fd4695871ff44bcc44cc1dd767092af1a6b315a0d2461f0",
+      "scripts/gate/g5-aggregate.mjs": "b349572475c21f13e6040153cd58e37d1dbf92e35933ea61ef77bc7557674438",
+      "scripts/gate/g5-local.mjs": "e8ab248fd6f681fcd113aa079284e586d7c95b47d0e6c99410019fdc85780b66",
+      "scripts/gate/handover-items.mjs": "f9618ab2eb20efc9fc87b138633c3568031dbfd9ee69962df87f2777daf2441b",
+      "scripts/gate/ip-clearance-python.mjs": "af20df8e6f8f8a3d5f155c359a30bce2c57c94524b312cdfa104fb2ceb6b2ddf",
+      "scripts/gate/isolation-notice.mjs": "d0ca2e5cf7273f868a5a21477988eaed5b653f622081a06ddac2f49b312257e8",
+      "scripts/gate/judgement-records.mjs": "bf6d516efca0bf285ba148f433a42ad8c4fa012b527033156e17126f118fc0f4",
+      "scripts/gate/license-allowlist.mjs": "73e1ae1c3f073767bbd17cd2b1111c7b88e4c8c776fccff5554b79ed88370949",
+      "scripts/gate/license-scan-record.mjs": "bdb452710a020056ca18e323e4da107c70027ac6520f008e4d02f3ab89351ddb",
+      "scripts/gate/material-attribution.mjs": "bb198734c8767722959019077c6aad3da2fbad424cf752a0c81d32a0ee1968d0",
+      "scripts/gate/model-adoption.mjs": "0f33715ff8e92f3296d69f61decaa12d307772a684f6bd0e0239241362e3f804",
+      "scripts/gate/mutation-pr-context.mjs": "eb132cc06c5ecd32597e7ae61659da2369953b7bcb8bbe3c48d3c148760aee06",
+      "scripts/gate/mutation-stage.mjs": "27be53cbfca54897bb9830c0fcf696cee6890058ddb0a4ebdaa213c591d7a841",
+      "scripts/gate/next.mjs": "3b4ecc55a7fcfb6d1b5904a1cad98b8e146d96a5fb8551a0b9a0d715c4f528de",
+      "scripts/gate/org-assurance.mjs": "c86703b44f765353811c559fcf7ecc5ea0051cb93db245f5a45c10a620e75ff9",
+      "scripts/gate/period-needed.mjs": "6ba7514a5fcde6f678241dc1a8f1d95e36400c5063780c45721811a56fa2dce1",
+      "scripts/gate/post-hoc-confirmation.mjs": "ba446b3ac45dca7eae6348d68a38265fac4d96fc2982d2229125d89666488215",
+      "scripts/gate/pre-review.mjs": "237d504dbc16706dbdae0e7c89655de54937bd2dbdb8f7c4a007dde2dda6f23e",
+      "scripts/gate/preflight.mjs": "a7870b4942d748fd3004eb8101599d9d56d6625b1d1f26b28a2e1a6ad94b4159",
+      "scripts/gate/push-trigger.mjs": "6c3fcc808a77a19797307cbb38859123606678db75f9624ed0451d804d09d6b5",
+      "scripts/gate/python-install.mjs": "b45451e51ce8e910f54fd402e456aaea12d218d173e3344757fd8ae360b94763",
+      "scripts/gate/records.mjs": "eaa2ba53a9d3e08a22f5fe1fc28c907f89d7851b9323b609cee39a06c3ad5a7d",
+      "scripts/gate/review-order.mjs": "bfe50fd1c9345a40be7557c7c96e436379662dfc91c9d432dcc2ad9b9096cbdc",
+      "scripts/gate/review-queue.mjs": "4e043e3fcaad3a1347a98031dfb23b456e6dc9691278213752a7687cc7b2b184",
+      "scripts/gate/roster-ids.mjs": "05f64cf06426a723bfabb04a347466d0dd5efd8a8b5be87a9cc748526df3ace8",
+      "scripts/gate/seeded-error-scan.mjs": "fdb97c482678a606124c00a2acc14211af25bbbdde4c5ed2544f6885c26a4f1a",
+      "scripts/gate/self-heal.mjs": "688eced27446294240f6733c0c74b62083d08652f2d713a3e7ed274efa3ce914",
+      "scripts/gate/self-test-paths.json": "0373533ebec40dd2a219d7584b23e6348d26775a45c31801177a87ac06f1b3d4",
+      "scripts/gate/self-test-scope.mjs": "189fae1ca566f389b88501edd6410a37088e33309444fe120a3267433ade332c",
+      "scripts/gate/ship-records.mjs": "10be1f102290776cea9ebaba3c822fe7c702c4cfdf35e8ee579525d92387f43a",
+      "scripts/gate/size-observation.mjs": "07e3e5b520801eb9dadad43c790433bd4d64710e4650d2be2bd7616450de9fdf",
+      "scripts/gate/spec-lint.mjs": "df5c6c8436b7806d2fcf99c186b7eab8abed261c1c234800dc1abcee6fecd06b",
+      "scripts/gate/spec-recheck.mjs": "6aaaf02f659b6bd6304d9a8111e815a6f7efad7679ebcf2db755079b1127b119",
+      "scripts/gate/spec-sections.mjs": "034874d4748bc25a37667d0e3bd3006ad0e657478c51cf1abd33126295ed3645",
+      "scripts/gate/stack-coverage.mjs": "20453c568fe32f2b634367a3de5a62a8679e2bae545b8e1f28a208feb7a6fdc7",
+      "scripts/gate/template-copy.mjs": "f2706ac92b4bbd21fb62b2e19e26a984cdaa94bad076cb8c279ea04d1e1b6155",
+      "scripts/gate/test-adapter.mjs": "9d5f6f699343734fe7063131d8b1d62071bc155d54ddafe1f2214f555a67c965",
+      "scripts/gate/test-adoption.mjs": "0b2cf4dc8fe43365f8c8241b9ffcff004832e1081feaaf5c9a893b2ea9955e99",
+      "scripts/gate/test-agent-run-record.mjs": "7b5e97f6592cdb3fb6a50f03ee8b64dd607b8f8c3281ea601b2ac5d4b7acafdc",
+      "scripts/gate/test-aggregate-drift.mjs": "83041a0031e68ad8308372bb5f233f9c95b4d3ce7c02e532c43d22bee4750ceb",
+      "scripts/gate/test-aggregate-records.mjs": "0f2b7c39576683fca8d172b44ba11dd441335a920658f043c67f868afab73b34",
+      "scripts/gate/test-aggregate-wiring.mjs": "63b1cfa9e0149b12b6aad154ccd0fa7367e92c5eff6a2d32960c289b13754eca",
+      "scripts/gate/test-ai-free-practice.mjs": "88a78736416737b87310f7ca406571c9ee42a75d7dc2e7df86fbe0ba79ffec3e",
+      "scripts/gate/test-approval-pace.mjs": "ceea344d212d39dbda45d89c6a2263623521e60383784006d454c50b32bbfb4f",
+      "scripts/gate/test-approval-roles.mjs": "b9225109715e6fec8bac0fba0c831ecfe8de74fc8d6f9b57311bb36445a3a8a2",
+      "scripts/gate/test-assurance-period.mjs": "b2caa73c0c56157110fd4236cc60a783f4d152928b9f8f29cccfcaff0bfbbcd1",
+      "scripts/gate/test-base-judge-workflow.mjs": "f402aec865078a3b8661e19a31314c9b70d5ea8cabe2e85ddb6cdb5b9c908d32",
+      "scripts/gate/test-brief-estimates.mjs": "b78fb3a7d561854c574fdaba1849f1e1e857fcf2b0beb1eae7411eb6009bf131",
+      "scripts/gate/test-brief-thresholds.mjs": "16c1bb45ca85de0a635c8839c6139ea57f061efc70b07c25ec6bad466b8e701d",
+      "scripts/gate/test-check-delegation.mjs": "3d656065cccc99d9bc205a01cde2271af92e7eca1ee8450c9beff437e4d198da",
+      "scripts/gate/test-check-pr.mjs": "ab584f6ab78c70564abb491cbd192cd433a09d915d15b59844477d07c9ed8ae3",
+      "scripts/gate/test-cl-judgment.mjs": "40e3a9cb3f9bc09c1a2d857f1bbe95a2d8c2c2b6fcebc11712578c8e834e37b9",
+      "scripts/gate/test-claude-md-resident.mjs": "5d2bad164bfa0cb9579a598d5ced757c4f4a7283d01f795176db4eec576f252e",
+      "scripts/gate/test-content-sampling.mjs": "7ff80f711ecd59dcbb925a84bbdf716da09e0f8c197d75941713daeadaca3edf",
+      "scripts/gate/test-context-refs.mjs": "2af77c9f35fae6aeb6f07cfc97f1c87c6e94ca92fa8600b8d33e2db370fe4530",
+      "scripts/gate/test-control-approval.mjs": "85ebf2d93c988a21c450378106bbcf3438e990db660ba1a801defb94c594f422",
+      "scripts/gate/test-coverage-scope.mjs": "0bba5cf6864c12b3eea4d4dcac6fc055a816da0e253530330d797bf58e532155",
+      "scripts/gate/test-customer-voice.mjs": "4b31f92efb235891002dca5573e057ddbb06334c4c608e72fc355a73ef28d5de",
+      "scripts/gate/test-d0-approval.mjs": "1cec24436d6195c10d2b2bb7b816ae61d51b6a3c7561e473580071a0bafce1c9",
+      "scripts/gate/test-decisions.mjs": "55c333e43b3559a22f81d925b710fc48f568b91426c86fef1e290081eeadfcd1",
+      "scripts/gate/test-defect-stages.mjs": "34e312c597788e4ba6bed7a1bfa88ee4a3978d98b8a6e0e1c38adf609e3a7ea1",
+      "scripts/gate/test-deferred-review.mjs": "444a02f1c32d9e6c0af870d8202c4109651ca58e14c66fabc60ea174993483f6",
+      "scripts/gate/test-delegation-wiring.mjs": "a8810e73e34182fa707b37eb152efab202e9fbe0dc956418c9dbcf8cc2e738c8",
+      "scripts/gate/test-dependency-diff.mjs": "88db2dd733555a2c0419994cc3895729c933a118544fb336bfdf702612460651",
+      "scripts/gate/test-direct-commit-rules.mjs": "a098df6ee4df3984aad88768aae979d914be00e1b56a308df7621499c75ee2c1",
+      "scripts/gate/test-discouraged-evidence.mjs": "e0134da2454bca02549197e4125296ef533972b06a81ef7f5673643bbbcd438b",
+      "scripts/gate/test-edition-end.mjs": "e297d8772c67bffac1fffb8e3eb408ee139175c333752ff0c550454e8b80703d",
+      "scripts/gate/test-enforcement-inventory.mjs": "61feff36206d4b1c8e6dd5f8374de6d3f77714e181572be607f8bf3b5c925500",
+      "scripts/gate/test-env-check.mjs": "c9c5cfa8e93b96f18080a094e9e464e85abc04efde2f6d53718d0db19016bbb2",
+      "scripts/gate/test-env-findings.mjs": "f95b7106f34c2e8278ff96191d8f60a684a1200863096edbe12d376bba6aa82d",
+      "scripts/gate/test-evidence-manifest.mjs": "10f47487e4e0efed56d9cc6b4beb3e648593cc2fd2e82eb1651989354a43201b",
+      "scripts/gate/test-exception-expiry.mjs": "67424739eab5f320ad974261892078ac25b72b248b762f6c35baf87dbc05273a",
+      "scripts/gate/test-flow-observation.mjs": "a70f4c621f0b0410158be7db3b78309a6dfd94417b21648e84afbbafdd8f69cd",
+      "scripts/gate/test-g5-aggregate.mjs": "d46c2a65457679ced8ca8679cb468ee8fac8aacd9b76f27cff0d4f0031d825a4",
+      "scripts/gate/test-g5-missing.mjs": "1fa66153349d3487872e068243abc9b9d60481b79c28dc8aa49d68527f493cb6",
+      "scripts/gate/test-gate-node.mjs": "8b9030033b31af7b6227824ac0aa13720fbc98a67f4bd85d4ca28acb579b00f2",
+      "scripts/gate/test-guard-bash.mjs": "a9c29a830cc8d9e0805fd00e281154e2061eb6b5c865b54326e0ab56855ef9ba",
+      "scripts/gate/test-guard-write.mjs": "0ef83945c53ea48ca220e3bb8eaabaf70bf9d386135a521eec6cb92a2fb303b8",
+      "scripts/gate/test-handover-items.mjs": "2ffd7f3b27a774a4114a723b309bc56e7fd2c251f2d3fa19937b2ccfff55d011",
+      "scripts/gate/test-init-g5.mjs": "12b541abfb8ff8769424d9ff96919460c35db257170b769b353becc03082442b",
+      "scripts/gate/test-ip-clearance-python.mjs": "1af3a85932effc71dea4b10cb0f3de8f20d8c515b3fb5662d94af13db95e6bd2",
+      "scripts/gate/test-isolation-notice.mjs": "bde66899c5641d74906e25e2c95c93df7656a6b0a7ca30b39f4c994413a846a3",
+      "scripts/gate/test-license-scan.mjs": "31fd81f7f753bf03a1ba3a5cef48afb6b784bfcc51ef7bd4f2f83fee77a6fe89",
+      "scripts/gate/test-loosening-decider.mjs": "f43ff23f95820a081361dc95e2da61e4fafae5cef3b5a89dae3af91968296513",
+      "scripts/gate/test-material-attribution.mjs": "8c1ff802f10b57d674c197f248e0eb889b6ec3f1f1e95a7c5d08c9d6cb2848a6",
+      "scripts/gate/test-material-records-more.mjs": "070192e7cbe54d52001d3c27a239af046a622179240e2764f1357fdef3d50918",
+      "scripts/gate/test-model-adoption.mjs": "b1fac2c067b0b49c249ea2ddfb8b35b48677eacfd4277f56f7aacccfde749565",
+      "scripts/gate/test-name-confirmation-timing.mjs": "890bd12854d2c6352ccbd26ee8ff8fafb4a587a575047fb702f5e57dde7d3f5c",
+      "scripts/gate/test-next-records.mjs": "c47543d219a530cab43ecc5d5c3c5246e501d8707456306518db04eae83927e6",
+      "scripts/gate/test-performer-account.mjs": "1e718ffdde8b277d7c01a21d6ec75e628e21adf6d857a50635ca924306b358a9",
+      "scripts/gate/test-plan-trace.mjs": "efb2a8ae3a449a768bbd65ffeab95441f6f1dbe913ae42d7b52357f81dad69c2",
+      "scripts/gate/test-pre-review.mjs": "c10d13fc4ec60c2478587400b618ff5ca6de33bedefcd2d6d8094fd89f0a04e8",
+      "scripts/gate/test-project-id.mjs": "a56b7186b0324c677ff55b6429fda42659e94f492e59a4eb5999f162e1c7f751",
+      "scripts/gate/test-push-trigger.mjs": "65810a323a9ae0c92a7a7c0bf24709a21ce4ed8cb57abb6f812d0bf46047195b",
+      "scripts/gate/test-qa-signer.mjs": "c386e2334e74020086c115c7cfdddd9e1657bcb60778d01779aefc7b458169a3",
+      "scripts/gate/test-reach-forecast-record.mjs": "793ac001fb1d85170bffe6072ecb7bed6feec2d3361ff3eacb9652bc7a3e920b",
+      "scripts/gate/test-record-independence.mjs": "b3ef7b2e32e1d46b6e5a6eb155cfc5ebf737bb6739f538c4334e6c7edf8e50bf",
+      "scripts/gate/test-records-history.mjs": "fd3a00ad0bce63ffa4758d9b6f185076dd77f286b03cf700b243b8bb42abcc5c",
+      "scripts/gate/test-records.mjs": "e43ff3fb7802c366f515c47214ae2951d80781e38e96ec65cb138b566d05a5b1",
+      "scripts/gate/test-results.mjs": "3d97d5f8714faa0386026f85dd2ce6e3bfbfc758aa40bb95fef0c8f2c4c2f267",
+      "scripts/gate/test-review-order.mjs": "5a4fa4815f81867098fc5993cfc57d7507b3acabcb997ca5211434caedd55ecf",
+      "scripts/gate/test-review-queue.mjs": "41aadf1dce2e507cefcec64fce5d0255f9d6a1711ded95dd9cf9f3d5a6fc7cb4",
+      "scripts/gate/test-roster-conditions.mjs": "25d5c78aece48a1f19e5716e2b2ef654fbef5ab0e41165c2b2a00150748778b3",
+      "scripts/gate/test-roster-ids.mjs": "55f3eb68641cd74dd4b64c060422782dcdd3e8044c62052516a65b7676ed58ac",
+      "scripts/gate/test-roster-rules.mjs": "ca6f209a81e1a5f582110413a1b2b18e1d530e4369b4cc4b0583fc42e683c8d0",
+      "scripts/gate/test-safety-record.mjs": "24a9af2cff3d45c7e7edcac319b184e0af1b2fe409110836db72ea4109f3cb5d",
+      "scripts/gate/test-scaffold-todo.mjs": "91cb20b227f8a38d5c0255171a1492b1cb08083ce2f3729b722de9b0a28bb4a4",
+      "scripts/gate/test-seeded-error-scan.mjs": "01daa104573e2bc14021bbc24d5d9263b3fa59ee6fd54c863b833e9dd625f7a2",
+      "scripts/gate/test-self-heal.mjs": "73b06c2c1b8343c1519e18cbc8dddc2fd1906598d9ac982882d0f2e110fc56f7",
+      "scripts/gate/test-ship-evidence-steps.mjs": "e5eba1575af00a53cec53c13524662cd3b064c02183c6fa5141dbd4f0513f2ef",
+      "scripts/gate/test-size-observation.mjs": "96f1db86918d7fb2f7413e7524a98777ab8e6423e9e0e586689806725b1d9cc4",
+      "scripts/gate/test-spec-lint.mjs": "c97d584d7a2108e068c043f98f3275a99bca74339ec42e688623d5cbd2ce1aa6",
+      "scripts/gate/test-spec-recheck.mjs": "af43378923a4bdea6feb51fd7d06fedb8ea7cb4cd8670da1882d8ebcf14b6153",
+      "scripts/gate/test-stack-coverage.mjs": "d6829df13bdf2ff43cff390bdbd63e09c0af5ea34b70dfe58fb6c6368ca8e9c5",
+      "scripts/gate/test-tailoring-declaration.mjs": "d979b62fbeeae6a5dcf1a967713973d963c11952ece679e05c854fd083c1e190",
+      "scripts/gate/test-template-copy.mjs": "14005412999ce808365f8d1a26e915608f26fee7645b3b91b06bf84828439f74",
+      "scripts/gate/test-trial-checklist.mjs": "684b09c0d9e060cff4ff778241f3f5c578dd6ec158d1bc8023117ae71150619c",
+      "scripts/gate/test-unregistered-name.mjs": "8f9413e791a0fb58276c7b8262eea8674134b1eb4bb43901fa1ef351eb9c3ffb",
+      "scripts/gate/test-unrun-streak.mjs": "3201c1f3117274a2b07d8250e822c31c5c6ad211f798ca835f59a904910ce2ac",
+      "scripts/gate/test-usage.mjs": "4988b1e915c7f2dafb63fbbd19c816725288da4401987ae5f6d89074b84081f3",
+      "scripts/gate/trial-checklist.mjs": "3d36a61ba9b5592ec0404732a80371a1da12ac3715c7e00c4e1412a98dd537b9",
+      "scripts/gate/unrun-streak.mjs": "0ee8ac9a446d2578a3ee1003f80dca35df6d7961d5450057d6068f6b9d2d383b",
+      "scripts/gate/usage.mjs": "fd9480b2fa8f3350e85c6e681daaf3c18ae6a1bcc3344d28a49320b48794057b",
+      "scripts/gate/verification-trace.mjs": "05f49eef5930313cd54244c23adc482b1dbfa9f9bc5b53164cb7d8486fa69886",
+      "scripts/gate/verify-gate-contract.mjs": "59f9b8a51566ad807537a35116ec07b873649def0b2e15f6389e74b4b3acadc2",
+      "scripts/init/generate-profile.mjs": "bf5273cf039de22c7f6090f4ea6794335e4872d1755827dcfda4787db2ea4dc0",
+      "scripts/init/set-review-sourcing.mjs": "a218c94a167ea11cbbb7729d7d634cde548f537956b2a69d015abbbca1e0c37a",
+      "scripts/vendor/tailoring-engine.mjs": "f4ef52d2984282ca9a6ba5283a705fb843ef4a5d244a9a46933de6f49469e18c",
+      "scripts/vendor/tailoring-kb.json": "c3d621d1057704c59b79358761270710e76fa7a597d53b9307959f4338bf0b47",
+      "scripts/vendor/VENDOR.md": "a09b831b27d8f94a7391a0a7d2967ef533e268085428715a10b4edc67e21168e"
+    }
+  },
+  "ruleset": null,
   "gates": {
-    "g1": { "label": "G-1 企画承認", "state": "required", "params": {}, "why": [] },
-    "g2": { "label": "G-2 要件合意", "state": "required", "params": {}, "why": [] },
-    "g3": { "label": "G-3 技術設計判断", "state": "required", "params": {}, "why": [] },
-    "g4": { "label": "G-4 機能仕様承認", "state": "required", "params": {}, "why": [] },
-    "g5": { "label": "G-5 自動検証(CI)", "state": "required", "params": {}, "why": [] },
-    "g6": { "label": "G-6 独立レビュー", "state": "required", "params": {}, "why": [] },
-    "g7": { "label": "G-7 出荷判定", "state": "required", "params": {}, "why": [] },
-    "g8": { "label": "G-8 リリース決裁", "state": "required", "params": {}, "why": [] }
+    "g1": {
+      "label": "G-1 企画承認",
+      "approver": "事業決裁者(決裁権限規程どおりの職位)",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/gate-criteria/#g-1-企画承認事業決裁者既存規程または-d-0-の記名による",
+      "state": "simplified",
+      "params": {
+        "safetyRiskAssessment": "conditional"
+      },
+      "why": [
+        "企画承認は1枚企画書に簡略化する",
+        "安全リスクアセスメント(第6章 テンプレ9)は、第6章の適用条件(物理的な危険源・R1 の変更種別・本番到達・AI自律レベル L2 以上)のいずれかに当たれば、企画承認の前提条件にする。該当の有無は人が判定する"
+      ]
+    },
+    "g2": {
+      "label": "G-2 要件合意",
+      "approver": "価値責任者(単独。目安48時間以内に判定)",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/gate-criteria/#g-2-要件合意価値責任者48時間",
+      "state": "merged-into-g4",
+      "params": {},
+      "why": [
+        "要件合意は省略せず、仕様承認に統合する(G-2 の確認の結果を G-4 の判定記録に残す。第8章 軸B)"
+      ]
+    },
+    "g3": {
+      "label": "G-3 技術設計判断",
+      "approver": "技術判断者(単独。目安48時間以内に判定)",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/gate-criteria/#g-3-技術設計判断技術判断者48時間",
+      "state": "required",
+      "params": {},
+      "why": []
+    },
+    "g4": {
+      "label": "G-4 機能仕様承認(反復内)",
+      "approver": "価値責任者(または明示的に委譲された機能責任者。委譲しても結果責任は価値責任者に残る)",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/gate-criteria/#g-4-機能仕様承認価値責任者または委譲先24時間",
+      "state": "required",
+      "params": {},
+      "why": []
+    },
+    "g5": {
+      "label": "G-5 自動検証(CI)",
+      "approver": "CI(機械判定)",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/gate-criteria/#g-5-自動検証-ci機械判定即時",
+      "state": "required",
+      "params": {},
+      "why": [
+        "代償措置としてCI基準を厳格化する(カバレッジ+静的解析の基準を引き上げ)。未達の解消にも、独立レビューの代替にも数えない"
+      ]
+    },
+    "g6": {
+      "label": "G-6 独立レビュー",
+      "approver": "独立レビュア(作成指示者本人の承認は数えない。ブランチ保護と出荷の証跡の集約の2つの層で止める)",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/gate-criteria/#g-6-独立レビュー独立レビュア応答1営業日--判定2営業日",
+      "state": "unmet",
+      "params": {},
+      "why": [
+        "作成を指示した本人以外の確認者を置けない。省略ではなく未達として表示する(ADR-0028)"
+      ]
+    },
+    "g7": {
+      "label": "G-7 出荷判定",
+      "approver": "品質保証(開発ラインの外の人。署名する)",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/gate-criteria/#g-7-出荷判定qa3営業日",
+      "state": "omitted",
+      "params": {},
+      "why": [
+        "出荷判定は省略する。安全重要度 CL1 以上、または附属書F F.2 の Q1 が「はい」の案件では省略しない"
+      ]
+    },
+    "g8": {
+      "label": "G-8 リリース決裁",
+      "approver": "事業決裁者",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/gate-criteria/#g-8-リリース決裁事業決裁者48時間",
+      "state": "required",
+      "params": {},
+      "why": []
+    }
   },
-  "unmet": [],
+  "roles": [
+    {
+      "id": "value-owner",
+      "name": "価値責任者(Value Owner)",
+      "responsibility": "What/Why の決定と価値の説明責任を単独で持つ。要件合意・仕様承認の判定者。委譲しても結果責任は残る",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/roles-responsibilities/",
+      "gatesOwned": [
+        "g2",
+        "g4"
+      ],
+      "gatesUnmet": [],
+      "mustNotAlso": [],
+      "mustNotJudge": [],
+      "notes": []
+    },
+    {
+      "id": "tech-lead",
+      "name": "技術判断者(Tech Lead)",
+      "responsibility": "アーキテクチャ・技術選定・技術的トレードオフの判定を単独で持つ。技術設計ゲートの判定者",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/roles-responsibilities/",
+      "gatesOwned": [
+        "g3"
+      ],
+      "gatesUnmet": [],
+      "mustNotAlso": [],
+      "mustNotJudge": [],
+      "notes": []
+    },
+    {
+      "id": "dev-verifier",
+      "name": "開発者(検証者)",
+      "responsibility": "AI生成物の検証、挙動の理解、実装の細部判断。コア機能では設計レベルまで読み解き判断記録を残す",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/roles-responsibilities/",
+      "gatesOwned": [],
+      "gatesUnmet": [],
+      "mustNotAlso": [
+        {
+          "separationId": "sep-author-reviewer",
+          "role": "independent-reviewer",
+          "scope": "same-work-product",
+          "reason": "作成を指示した本人が見ても、作成時の思い込みは検出できない",
+          "exception": "none"
+        },
+        {
+          "separationId": "sep-dev-shipping",
+          "role": "qa-gatekeeper",
+          "scope": "same-project",
+          "reason": "開発ラインの外の人による判定が成立しなくなる",
+          "exception": "3名未満に限り、代償措置つきで兼務を認める(第3章 3.5.2 / ADR-0029)"
+        }
+      ],
+      "mustNotJudge": [
+        "g6",
+        "g7"
+      ],
+      "notes": []
+    },
+    {
+      "id": "ai-agent",
+      "name": "AIエージェント",
+      "responsibility": "仕様の起案支援、実装、テスト生成、ドキュメント生成、負債候補の検出。席の担い手として実行(R)を担う。提案はするが、判定と承認はしない",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/human-ai-boundary/",
+      "gatesOwned": [],
+      "gatesUnmet": [],
+      "mustNotAlso": [],
+      "mustNotJudge": [
+        "g1",
+        "g2",
+        "g3",
+        "g4",
+        "g5",
+        "g6",
+        "g7",
+        "g8"
+      ],
+      "notes": []
+    },
+    {
+      "id": "independent-reviewer",
+      "name": "独立レビュア",
+      "responsibility": "作成を指示した本人とは別の人間として PR をレビューし、仕様との一致と理解可能性を確認する",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/roles-responsibilities/",
+      "gatesOwned": [],
+      "gatesUnmet": [
+        "g6"
+      ],
+      "mustNotAlso": [
+        {
+          "separationId": "sep-author-reviewer",
+          "role": "dev-verifier",
+          "scope": "same-work-product",
+          "reason": "作成を指示した本人が見ても、作成時の思い込みは検出できない",
+          "exception": "none"
+        },
+        {
+          "separationId": "sep-reviewer-shipping",
+          "role": "qa-gatekeeper",
+          "scope": "same-project",
+          "reason": "出荷判定(G-7)は独立レビュー(G-6)の通過記録と独立の成立状況を突合する。同じ人が兼ねると、自分の記録を自分で突合することになる",
+          "exception": "3名未満に限り、代償措置つきで兼務を認める(第3章 3.5.2 / ADR-0029)"
+        }
+      ],
+      "mustNotJudge": [
+        "g7"
+      ],
+      "notes": []
+    },
+    {
+      "id": "qa-gatekeeper",
+      "name": "品質保証(出荷判定者)",
+      "responsibility": "開発ラインの外の人として出荷判定を行い署名する。プロセス実行記録と品質エビデンスの確認が任務(再テストではない)",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/roles-responsibilities/",
+      "gatesOwned": [],
+      "gatesUnmet": [],
+      "mustNotAlso": [
+        {
+          "separationId": "sep-dev-shipping",
+          "role": "dev-verifier",
+          "scope": "same-project",
+          "reason": "開発ラインの外の人による判定が成立しなくなる",
+          "exception": "3名未満に限り、代償措置つきで兼務を認める(第3章 3.5.2 / ADR-0029)"
+        },
+        {
+          "separationId": "sep-reviewer-shipping",
+          "role": "independent-reviewer",
+          "scope": "same-project",
+          "reason": "出荷判定(G-7)は独立レビュー(G-6)の通過記録と独立の成立状況を突合する。同じ人が兼ねると、自分の記録を自分で突合することになる",
+          "exception": "3名未満に限り、代償措置つきで兼務を認める(第3章 3.5.2 / ADR-0029)"
+        },
+        {
+          "separationId": "sep-shipping-business",
+          "role": "biz-approver",
+          "scope": "same-project",
+          "reason": "出荷判定者が書く異議を、事業決裁者が読んで残存リスクを受容する。同じ人が兼ねると、受容が自己完結する(ADR-0056 決定5)",
+          "exception": "3名未満に限り、逸脱として D-0 体制図へ記録し、保証の開示の項目1 へ「異議を書く者と、残存リスクを受容する者が同一である」と表示する。3.5.2 の例外(代償措置つきの許容)は適用しない(第3章 3.5)"
+        }
+      ],
+      "mustNotJudge": [
+        "g8"
+      ],
+      "notes": []
+    },
+    {
+      "id": "biz-approver",
+      "name": "事業決裁者",
+      "responsibility": "予算・スコープ・リリース可否という事業判断のみを行う。技術判断には関与しない",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/roles-responsibilities/",
+      "gatesOwned": [
+        "g1",
+        "g8"
+      ],
+      "gatesUnmet": [],
+      "mustNotAlso": [
+        {
+          "separationId": "sep-shipping-business",
+          "role": "qa-gatekeeper",
+          "scope": "same-project",
+          "reason": "出荷判定者が書く異議を、事業決裁者が読んで残存リスクを受容する。同じ人が兼ねると、受容が自己完結する(ADR-0056 決定5)",
+          "exception": "3名未満に限り、逸脱として D-0 体制図へ記録し、保証の開示の項目1 へ「異議を書く者と、残存リスクを受容する者が同一である」と表示する。3.5.2 の例外(代償措置つきの許容)は適用しない(第3章 3.5)"
+        }
+      ],
+      "mustNotJudge": [],
+      "notes": []
+    },
+    {
+      "id": "context-owner",
+      "name": "コンテキストオーナー",
+      "responsibility": "恒久層コンテキスト(規約・用語・判断基準・判断記録)の保守と正しさに責任を持つ",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/roles-responsibilities/",
+      "gatesOwned": [],
+      "gatesUnmet": [],
+      "mustNotAlso": [],
+      "mustNotJudge": [],
+      "notes": []
+    },
+    {
+      "id": "ai-maintainer",
+      "name": "AI維持管理者(AI Maintainer)",
+      "responsibility": "エージェント指示資産の一貫性と鮮度に責任を持つ。矛盾の除去・統合・削除の権限を単独で持ち、エージェントが用いる外部ツールの採用可否を承認する",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/roles-responsibilities/",
+      "gatesOwned": [],
+      "gatesUnmet": [],
+      "mustNotAlso": [
+        {
+          "separationId": "sep-maintainer-ops",
+          "role": "ai-ops",
+          "scope": "always",
+          "reason": "案件の都合で全社の統制を緩める経路が生じる",
+          "exception": "1〜2名体制で兼務禁止が成立しない場合に限り、逸脱として D-0 体制図へ記録し、表示し続ける。兼務を認める例外ではなく、3.5.2 の例外(代償措置つきの許容)は適用しない(第3章 3.5)"
+        }
+      ],
+      "mustNotJudge": [],
+      "notes": []
+    },
+    {
+      "id": "ai-ops",
+      "name": "AI運用担当者(AIOps)",
+      "responsibility": "全社のAI実行基盤(モデル接続・実行予算・セキュリティ統制)の可用性と適合性に責任を持つ。開発組織へは規程ではなく実行環境として統制を届ける",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/roles-responsibilities/",
+      "gatesOwned": [],
+      "gatesUnmet": [],
+      "mustNotAlso": [
+        {
+          "separationId": "sep-maintainer-ops",
+          "role": "ai-maintainer",
+          "scope": "always",
+          "reason": "案件の都合で全社の統制を緩める経路が生じる",
+          "exception": "1〜2名体制で兼務禁止が成立しない場合に限り、逸脱として D-0 体制図へ記録し、表示し続ける。兼務を認める例外ではなく、3.5.2 の例外(代償措置つきの許容)は適用しない(第3章 3.5)"
+        }
+      ],
+      "mustNotJudge": [],
+      "notes": []
+    }
+  ],
+  "separations": [
+    {
+      "id": "sep-self-approval",
+      "roles": null,
+      "unit": "context",
+      "scope": "same-work-product",
+      "reason": "成果物を起案した実行主体の文脈が判定の草案を作れば、判定の案は作成側の主張になる。体制の人数によらない。人の単位では課さない",
+      "exception": "none",
+      "gate": null,
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/roles-responsibilities/"
+    },
+    {
+      "id": "sep-author-reviewer",
+      "roles": [
+        "dev-verifier",
+        "independent-reviewer"
+      ],
+      "unit": null,
+      "scope": "same-work-product",
+      "reason": "作成を指示した本人が見ても、作成時の思い込みは検出できない",
+      "exception": "none",
+      "gate": "g-indep-review",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/roles-responsibilities/"
+    },
+    {
+      "id": "sep-dev-shipping",
+      "roles": [
+        "dev-verifier",
+        "qa-gatekeeper"
+      ],
+      "unit": null,
+      "scope": "same-project",
+      "reason": "開発ラインの外の人による判定が成立しなくなる",
+      "exception": "3名未満に限り、代償措置つきで兼務を認める(第3章 3.5.2 / ADR-0029)",
+      "gate": "g-ship",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/roles-responsibilities/"
+    },
+    {
+      "id": "sep-reviewer-shipping",
+      "roles": [
+        "independent-reviewer",
+        "qa-gatekeeper"
+      ],
+      "unit": null,
+      "scope": "same-project",
+      "reason": "出荷判定(G-7)は独立レビュー(G-6)の通過記録と独立の成立状況を突合する。同じ人が兼ねると、自分の記録を自分で突合することになる",
+      "exception": "3名未満に限り、代償措置つきで兼務を認める(第3章 3.5.2 / ADR-0029)",
+      "gate": "g-ship",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/roles-responsibilities/"
+    },
+    {
+      "id": "sep-shipping-business",
+      "roles": [
+        "qa-gatekeeper",
+        "biz-approver"
+      ],
+      "unit": null,
+      "scope": "same-project",
+      "reason": "出荷判定者が書く異議を、事業決裁者が読んで残存リスクを受容する。同じ人が兼ねると、受容が自己完結する(ADR-0056 決定5)",
+      "exception": "3名未満に限り、逸脱として D-0 体制図へ記録し、保証の開示の項目1 へ「異議を書く者と、残存リスクを受容する者が同一である」と表示する。3.5.2 の例外(代償措置つきの許容)は適用しない(第3章 3.5)",
+      "gate": "g-release",
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/roles-responsibilities/"
+    },
+    {
+      "id": "sep-maintainer-ops",
+      "roles": [
+        "ai-maintainer",
+        "ai-ops"
+      ],
+      "unit": null,
+      "scope": "always",
+      "reason": "案件の都合で全社の統制を緩める経路が生じる",
+      "exception": "1〜2名体制で兼務禁止が成立しない場合に限り、逸脱として D-0 体制図へ記録し、表示し続ける。兼務を認める例外ではなく、3.5.2 の例外(代償措置つきの許容)は適用しない(第3章 3.5)",
+      "gate": null,
+      "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/roles-responsibilities/"
+    }
+  ],
+  "governance": {
+    "structureDecider": "biz-approver",
+    "catalogRegistrar": "biz-approver"
+  },
+  "d0Version": "1.0",
+  "unmet": [
+    {
+      "gate": "g6",
+      "label": "G-6 独立レビュー",
+      "reason": "作成を指示した本人以外が挙動を確認する条件を満たす構成が存在しない(最小体制3名未満、かつ作成を指示した本人以外の確認者がいない)",
+      "whyNotAi": "独立は責任者(人)の単位で定義する。責任者が同一人物なら、AI を何体に分けても、モデルの系統を変えても独立は成立しない。AI の確認は検出の層であり、判定に数えない。生成物の確認を生成器へ委ねる構成は自動化バイアスによって見落としを増やす",
+      "compensation": [
+        "ci-strict",
+        "post-release-audit"
+      ],
+      "reviewSourcing": null,
+      "source": "第8章(未達と省略の区別)",
+      "sourceUrl": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/tailoring-guide/",
+      "howToResolve": [
+        "2名体制では、作成を指示していない側の人が確認する(相手も作成の指示に関与した変更は除く)",
+        "リポジトリを公開し、コミュニティのレビューを受ける",
+        "他の個人開発者と相互レビューの取り決めをする",
+        "有償のコードレビューを利用する",
+        "確認者を置けたら、/process-change で変化点として反映する(確認者は人の名簿 people[] へ記入する)"
+      ],
+      "coverageFloor": 90
+    }
+  ],
+  "deviations": [],
+  "shipBlocked": null,
+  "people": [],
+  "seats": [
+    {
+      "role": "value-owner",
+      "name": "価値責任者(Value Owner)",
+      "accountable": null,
+      "mode": "collab",
+      "modeCeiling": "delegated",
+      "delegable": true,
+      "performer": null,
+      "performerAccount": {
+        "kind": "shared"
+      },
+      "fallback": null,
+      "qualification": null
+    },
+    {
+      "role": "tech-lead",
+      "name": "技術判断者(Tech Lead)",
+      "accountable": null,
+      "mode": "collab",
+      "modeCeiling": "delegated",
+      "delegable": true,
+      "performer": null,
+      "performerAccount": {
+        "kind": "shared"
+      },
+      "fallback": null,
+      "qualification": null
+    },
+    {
+      "role": "dev-verifier",
+      "name": "開発者(検証者)",
+      "accountable": null,
+      "mode": "collab",
+      "modeCeiling": "delegated",
+      "delegable": true,
+      "performer": null,
+      "performerAccount": {
+        "kind": "shared"
+      },
+      "fallback": null,
+      "qualification": null
+    },
+    {
+      "role": "independent-reviewer",
+      "name": "独立レビュア",
+      "accountable": null,
+      "mode": "collab",
+      "modeCeiling": "delegated",
+      "delegable": true,
+      "performer": null,
+      "performerAccount": {
+        "kind": "shared"
+      },
+      "fallback": null,
+      "qualification": null
+    },
+    {
+      "role": "qa-gatekeeper",
+      "name": "品質保証(出荷判定者)",
+      "accountable": null,
+      "mode": "collab",
+      "modeCeiling": "collab",
+      "delegable": false,
+      "performer": null,
+      "performerAccount": {
+        "kind": "shared"
+      },
+      "fallback": null,
+      "qualification": null
+    },
+    {
+      "role": "biz-approver",
+      "name": "事業決裁者",
+      "accountable": null,
+      "mode": "human",
+      "modeCeiling": "human",
+      "delegable": false,
+      "performer": null,
+      "fallback": null,
+      "qualification": null
+    },
+    {
+      "role": "context-owner",
+      "name": "コンテキストオーナー",
+      "accountable": null,
+      "mode": "collab",
+      "modeCeiling": "delegated",
+      "delegable": true,
+      "performer": null,
+      "performerAccount": {
+        "kind": "shared"
+      },
+      "fallback": null,
+      "qualification": null
+    },
+    {
+      "role": "ai-maintainer",
+      "name": "AI維持管理者(AI Maintainer)",
+      "accountable": null,
+      "mode": "collab",
+      "modeCeiling": "collab",
+      "delegable": false,
+      "performer": null,
+      "performerAccount": {
+        "kind": "shared"
+      },
+      "fallback": null,
+      "qualification": null
+    },
+    {
+      "role": "ai-ops",
+      "name": "AI運用担当者(AIOps)",
+      "accountable": null,
+      "mode": "human",
+      "modeCeiling": "human",
+      "delegable": false,
+      "performer": null,
+      "fallback": null,
+      "qualification": null
+    }
+  ],
+  "delegation": {
+    "allowed": true,
+    "blockedBy": [],
+    "rules": [],
+    "changeTypes": [],
+    "source": "https://takenori-kusaka.github.io/process-compass/phase4-process-design/human-ai-boundary/"
+  },
+  "autonomy": {
+    "maxLevel": "L3",
+    "source": "tailoring"
+  },
   "ci": {
-    "coverageThreshold": 80,
-    "failOnSeverity": ["critical", "high"],
-    "allowedLicenses": ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Python-2.0", "MPL-2.0", "CC0-1.0", "Unlicense", "0BSD", "BlueOak-1.0.0"],
-    "strengthened": false
+    "coverageThreshold": 90,
+    "derivedCoverageThreshold": 90,
+    "coverageOrigin": "compensation",
+    "coverageBaseline": 80,
+    "coverageScope": "whole",
+    "failOnSeverity": [
+      "critical",
+      "high"
+    ],
+    "allowedLicenses": [
+      "MIT",
+      "Apache-2.0",
+      "BSD-2-Clause",
+      "BSD-3-Clause",
+      "ISC",
+      "Python-2.0",
+      "MPL-2.0",
+      "CC0-1.0",
+      "Unlicense",
+      "0BSD",
+      "BlueOak-1.0.0"
+    ],
+    "strengthened": true
   },
-  "review": { "requiredApprovals": 1, "reviewerCount": 1, "mode": null, "recordFormat": "standard" },
-  "aiReview": { "enabled": true, "canApprove": false, "requiredCheck": false },
-  "task": { "maxChangedLines": 400, "maxChangedFiles": 15, "selfHealMaxIterations": 3, "selfHealNoProgressLimit": 2 }
+  "review": {
+    "requiredApprovals": 0,
+    "reviewerCount": 0,
+    "mode": null,
+    "recordFormat": "standard"
+  },
+  "aiReview": {
+    "enabled": true,
+    "canApprove": false,
+    "requiredCheck": false
+  },
+  "task": {
+    "maxChangedLines": 400,
+    "maxChangedFiles": 15,
+    "selfHealMaxIterations": 3,
+    "selfHealNoProgressLimit": 2
+  },
+  "matchedRuleIds": [
+    "r-b-poc",
+    "r-s-no-existing-gates",
+    "r-a-solo",
+    "r-s-no-external-reviewer",
+    "r-e-sra-conditions"
+  ],
+  "warnings": [],
+  "changeLog": [
+    {
+      "date": "2026-12-22",
+      "at": "2026-12-22T22:50:22+09:00",
+      "kind": "init",
+      "changePoint": null,
+      "summary": "構成を生成した",
+      "result": "changed",
+      "direction": "none",
+      "d0Before": null,
+      "d0After": null,
+      "diff": [],
+      "arising": [],
+      "separationRecheck": null,
+      "invalidatedChecks": [],
+      "expired": [],
+      "recheckDue": null,
+      "decidedBy": null,
+      "reason": null,
+      "ruleApprovedBy": null,
+      "ruleApproval": null,
+      "nameOverrides": [],
+      "sgRecord": null,
+      "outage": null,
+      "notice": null,
+      "prevHash": null,
+      "stateHash": "8a11125229f9153de6efe81b630a9d7ce20401fe8217bae66317ec909404b106",
+      "preflight": {
+        "ranAt": "2026-12-22T22:50:22+09:00",
+        "stops": 0,
+        "assets": 1,
+        "assetIds": [
+          "history"
+        ],
+        "inventory": {
+          "path": "docs/adoption-inventory.md",
+          "sha256": "26790bfe528f28badd1b18703ddddaaf697d51d66453a3718b8d5727dd032515",
+          "decidedBy": "Takenori Kusaka",
+          "decidedAt": "2026-12-22"
+        },
+        "defaultBranch": "main",
+        "roots": 1
+      }
+    },
+    {
+      "date": "2026-12-22",
+      "at": "2026-12-22T22:50:22+09:00",
+      "kind": "init",
+      "changePoint": null,
+      "summary": "D-0 体制図の版を取得した",
+      "result": "no-change",
+      "direction": "none",
+      "d0Before": null,
+      "d0After": "1.0",
+      "diff": [],
+      "arising": [],
+      "separationRecheck": null,
+      "invalidatedChecks": [],
+      "expired": [],
+      "recheckDue": null,
+      "decidedBy": null,
+      "reason": null,
+      "ruleApprovedBy": null,
+      "ruleApproval": null,
+      "nameOverrides": [],
+      "sgRecord": null,
+      "outage": null,
+      "notice": null,
+      "prevHash": "539556d02af9b84d423c990f031404905eaeb77d30b5f98b7c63660d14216f17",
+      "stateHash": "cf81c6182c5a4d93141721776f04da452e9fdc4ab352a1f0e02f2fe08d05d64e"
+    }
+  ]
 }

@@ -46,8 +46,6 @@
       "Bash(gh api --method PATCH:*)",
       "Bash(gh api -X DELETE:*)",
       "Bash(gh api --method DELETE:*)",
-      "Bash(npm publish:*)",
-      "PowerShell(npm publish:*)",
       "PowerShell(gh pr review:*)",
       "PowerShell(gh pr merge:*)",
       "PowerShell(gh auth token:*)",
@@ -58,7 +56,23 @@
       "PowerShell(gh api -X PATCH:*)",
       "PowerShell(gh api --method PATCH:*)",
       "PowerShell(gh api -X DELETE:*)",
-      "PowerShell(gh api --method DELETE:*)"
+      "PowerShell(gh api --method DELETE:*)",
+      "Edit(./.claude/settings.json)",
+      "Edit(./.claude/guard.json)",
+      "Edit(./.claude/hooks/**)",
+      "Edit(./process.config.json)",
+      "Edit(./.github/rulesets/**)",
+      "Edit(./.github/workflows/**)",
+      "Edit(./.githooks/**)",
+      "Edit(./adapters/**)",
+      "Edit(./scripts/gate/**)",
+      "Edit(./scripts/vendor/**)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "PowerShell(git push --force:*)",
+      "PowerShell(git push -f:*)",
+      "Bash(npm publish:*)",
+      "PowerShell(npm publish:*)"
     ],
     "ask": [
       "Bash(wget:*)",
@@ -139,7 +153,11 @@
     "enabled": true,
     "allowUnsandboxedCommands": false,
     "network": {
-      "allowedDomains": ["registry.npmjs.org", "github.com", "api.github.com"]
+      "allowedDomains": [
+        "registry.npmjs.org",
+        "github.com",
+        "api.github.com"
+      ]
     }
   }
 }
