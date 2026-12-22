@@ -1,6 +1,6 @@
 # S0 探索記録 索引
 
-Issue [#114](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/114) を起点とする調査記録 S0-007〜S0-013(製品判断系)と、S0-001〜S0-006・S0-014〜S0-018(技術検証系)の索引です。
+Issue [#114](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/114) を起点とする調査記録 S0-007〜S0-013(製品判断系)と、S0-001〜S0-006・S0-014〜S0-019(技術検証系)の索引です。
 
 ## 1. S0-007〜S0-012 一覧
 
@@ -98,6 +98,7 @@ Issue [#114](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/114) を�
 | **S0-016** | [S0-016-language-and-framework.md](./S0-016-language-and-framework.md) | **実装の言語とフレームワークを選び直すための部品調査(案。実測なし・採否は未判定)。** MCP と Lore の公式 SDK は Python 以外にもある。Docling 本体・ExStruct・RapidOCR は Python 以外に公式実装が見つからなかった。取り込みの部品を置き換える案は、S0-004・S0-006・S0-014 の再測定が成立の条件 |
 | **S0-017** | [S0-017-xberg-extraction.md](./S0-017-xberg-extraction.md) | **Xberg 1.5.5 の抽出テキストで、S0-004 の 15 問のうち正答 14・誤答 0・回答不能 1(神エクセルの項番と項目名の対応)。** OCR 6 件は 19.8 秒。CP932 に無い漢字は 3,860 字中 16 字。採点の方法は S0-004 と異なる。位置の取得と外部通信の有無は確かめていない |
 | **S0-018** | [S0-018-lore-js-xberg-node.md](./S0-018-lore-js-xberg-node.md) | **Lore 0.16.0 を JavaScript の SDK からオフラインで呼び、作成・保存・履歴・過去の版の取り出しが成功。Xberg を Node.js から呼んだ抽出結果は、Python から呼んだ結果と 12 / 12 で一致。** Go・Rust と Linux のコンテナでは測っていない |
+| **S0-019** | [S0-019-container.md](./S0-019-container.md) | **Ubuntu 24.04 + Node.js のコンテナで、Lore(オフライン)と Xberg が動いた。OCR のモデル(30 MB)を取得した後は、通信を切っても OCR を含む抽出が成功する。** モデルが無い状態で通信を切ると、OCR を要するファイルだけが失敗する。イメージは 844 MB |
 
 **S0-014 は S1 の途中で生じた技術検証です。** 標準は技術検証を S0 探索ステージに置いており、**S1 で生じた検証の置き場を定義していません**([process-compass#250](https://github.com/Takenori-Kusaka/process-compass/issues/250))。**標準の改訂を待たず、S0 の記録形式を踏襲しています**([#146](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/146) の指示)。
 
