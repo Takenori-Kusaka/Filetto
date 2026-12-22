@@ -5,6 +5,7 @@
 //   node scripts/gate/test-guard-bash.mjs
 
 import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hostingWriteOf, segmentsOf } from '../../.claude/hooks/guard-bash.mjs';
@@ -109,6 +110,20 @@ const mergeDenied = [
 ];
 for (const c of mergeDenied) check(`マージの拒否: ${c}`, Boolean(hostingWriteOf(c)), String(hostingWriteOf(c)));
 
+// 構成が AI の担い手のマージを許した場合(.claude/guard.json の performerMerge: true。process-compass #495)。
+// gh pr merge(--admin を除く)だけを通す。gh api・curl によるマージ、承認・レビューは拒否のまま。既定(opts なし)は上のとおり拒否
+{
+  const on = { performerMerge: true };
+  for (const c of ['gh pr merge 12 --squash', 'gh pr merge --auto 3', 'gh pr merge', 'bash -c "gh pr merge 1 --squash"', 'git status; gh pr merge 3']) {
+    check(`許した構成: 通す: ${c}`, !hostingWriteOf(c, on), String(hostingWriteOf(c, on)));
+  }
+  for (const c of ['gh pr merge 5 --admin --merge', 'gh api -X PUT repos/o/r/pulls/5/merge', 'gh api repos/o/r/pulls/5/merge -f merge_method=squash', 'curl --request=POST https://api.github.com/repos/o/r/pulls/1/merge', 'gh pr review 1 --approve', 'gh auth token']) {
+    check(`許した構成でも拒否: ${c}`, Boolean(hostingWriteOf(c, on)), String(hostingWriteOf(c, on)));
+  }
+  check('許した構成の呼び出しの後、既定の呼び出しは拒否へ戻る', Boolean(hostingWriteOf('gh pr merge 1')));
+  check('performerMerge が true 以外(文字列)は許さない', Boolean(hostingWriteOf('gh pr merge 1', { performerMerge: 'true' })));
+}
+
 // IMPL-0255:ok(違反と適合の対。標準の実装マーク)
 // 読み取り(マージ済みかの確認)と、手動のスタックの正当な操作(基底の付け替え)は通す。
 // 注: `git merge` と `git push` の組は拒否しない。手元で上の層を下の層へ併合して push する経路は中間の層への取り込みと同じ効果を持つが、
@@ -126,7 +141,17 @@ for (const c of mergeAllowed) check(`マージの拒否の外: ${c}`, !hostingWr
 {
   const hook = path.join(ROOT, '.claude/hooks/guard-bash.mjs');
   const r = spawnSync(process.execPath, [hook], { input: JSON.stringify({ tool_input: { command: 'gh pr merge 7 --squash' } }), encoding: 'utf8', env: { ...process.env } });
-  check('フック: gh pr merge は終了コード 2 と理由(変更のマージ)を返す', r.status === 2 && /マージ/.test(r.stderr), `${r.status} ${r.stderr}`);
+  // フックは、このリポジトリの .claude/guard.json の performerMerge を読む。採用者が構成で AI の担い手のマージを許していれば通す(process-compass #495)
+  let allowed = false;
+  try {
+    allowed = JSON.parse(fs.readFileSync(path.join(ROOT, '.claude/guard.json'), 'utf8')).performerMerge === true;
+  } catch {
+    /* 読めなければ既定(拒否) */
+  }
+  if (allowed) check('フック: 構成が許したリポジトリでは、gh pr merge は終了コード 0 を返す', r.status === 0, `${r.status} ${r.stderr}`);
+  else check('フック: gh pr merge は終了コード 2 と理由(変更のマージ)を返す', r.status === 2 && /マージ/.test(r.stderr), `${r.status} ${r.stderr}`);
+  const adm = spawnSync(process.execPath, [hook], { input: JSON.stringify({ tool_input: { command: 'gh pr merge 7 --admin' } }), encoding: 'utf8', env: { ...process.env } });
+  check('フック: gh pr merge --admin は、構成に依らず終了コード 2 を返す', adm.status === 2, `${adm.status} ${adm.stderr}`);
 }
 
 check('区画: 引用符の中の区切りで分けない', segmentsOf('git commit -m "a; b && c" && gh pr view 1').length === 2);

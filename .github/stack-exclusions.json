@@ -1,0 +1,10 @@
+{
+  "exclusions": [
+    {
+      "path": "docs/spikes",
+      "category": "non-product",
+      "reason": "調査記録に付けた実測用のスクリプトと評価用のコーパスで、製品に含めず、配布もしない",
+      "decidedBy": "Takenori Kusaka"
+    }
+  ]
+}
