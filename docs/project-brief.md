@@ -22,7 +22,7 @@ status: approved
 
 ## v4.1 の改訂点
 
-**標準 7.3.1 が G-1 の時点での記録を求めている項目が、本書に無かった。** **[#132](https://github.com/Takenori-Kusaka/Filetto/issues/132) / 技術負債台帳 D-003。**
+**標準 7.3.1 が G-1 の時点での記録を求めている項目が、本書に無かった。** **[#132](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/132) / 技術負債台帳 D-003。**
 
 | # | 内容 |
 | --- | --- |
@@ -236,7 +236,7 @@ Filetto を導入すると、**フォルダにファイルを置くという既�
 
 **PR の58%、変更行数の45%が、プロダクトではなくプロセス自身の整備と是正だった。**
 
-**AI 実行費の額は本人の申告であり、財務部門の検証を経ていない。** 財務的主張として扱わない(Linux Foundation, *Measuring OSPO Value*, 2026-06, p.13)。**測定を継続する仕組みは [#107](https://github.com/Takenori-Kusaka/Filetto/issues/107) で用意する。**
+**AI 実行費の額は本人の申告であり、財務部門の検証を経ていない。** 財務的主張として扱わない(Linux Foundation, *Measuring OSPO Value*, 2026-06, p.13)。**測定を継続する仕組みは [#107](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/107) で用意する。**
 
 ### 概算
 
@@ -398,7 +398,7 @@ Filetto を導入すると、**フォルダにファイルを置くという既�
 | 2 | **記録先は[技術負債台帳](debt-ledger.md)の区分欄。新しい台帳を作らない** |
 | 3 | **7.3 を選んだ場合、5要件すべてを満たす。1つでも欠ければ例外は無効** |
 
-**この基準が無かったために、実際に軽い経路が選ばれかけた**([#132](https://github.com/Takenori-Kusaka/Filetto/issues/132))。**2026-08-14、F-003 の条件を「通過(条件付き)」として処理しようとした。標準はその判定値を認めていない。**
+**この基準が無かったために、実際に軽い経路が選ばれかけた**([#132](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/132))。**2026-08-14、F-003 の条件を「通過(条件付き)」として処理しようとした。標準はその判定値を認めていない。**
 
 ## 中止条件(観点6)
 
@@ -483,7 +483,7 @@ Filetto を導入すると、**フォルダにファイルを置くという既�
 | G-2 | 要件合意。F-001〜F-003 の受入基準を EARS で書き、スコープ3層へ割り当てる | **通過**(2026-08-13。再判定も通過) |
 | G-3 | 対外インターフェース契約・JWT クレーム契約・インデクサ抽象化の ADR | **通過**(2026-08-13) |
 | G-2 再判定 | F-003 の受入基準の手直し(基準10・11)と、1クリック導線の新設(ADR-0017) | **通過**(2026-08-14。`docs/gates/g2-F-003-2026-08-14-rejudge.md`) |
-| **G-4** | **機能仕様承認。機能単位で判定する。判定記録は F-002 と F-003 で2件** | **次のマイルストーン。** F-001 は通過(2026-08-13)。**F-002 / F-003 は `plan.md` が未作成。到達計画は [`docs/g4-plan.md`](g4-plan.md)**([#81](https://github.com/Takenori-Kusaka/Filetto/issues/81)) |
+| **G-4** | **機能仕様承認。機能単位で判定する。判定記録は F-002 と F-003 で2件** | **次のマイルストーン。** F-001 は通過(2026-08-13)。**F-002 / F-003 は `plan.md` が未作成。到達計画は [`docs/g4-plan.md`](g4-plan.md)**([#81](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/81)) |
 | S1 の実装期間 | F-001 ファイル操作 / F-002 インデクシング / F-003 検索・MCP | 2026-08 下旬〜09 |
 | **公開** | AGPL-3.0 でリポジトリを公開 | 2026-09 末(目標) |
 | SG-1 | 価値確立完了の判定。「拡大に耐えるアーキテクチャが確定している」= Chat / Auth と合成できる状態 | 2026-09 末以降 |
@@ -610,7 +610,7 @@ Filetto を導入すると、**フォルダにファイルを置くという既�
 
 **上限は「使い切ってよい額」ではない。** **超える前に決裁をかけるための目安である。**
 
-**測定を継続する仕組みは [#107](https://github.com/Takenori-Kusaka/Filetto/issues/107) で用意した。** `scripts/gate/investment-measure.mjs` と `.github/workflows/investment-measure.yml` が数える。
+**測定を継続する仕組みは [#107](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/107) で用意した。** `scripts/gate/investment-measure.mjs` と `.github/workflows/investment-measure.yml` が数える。
 
 **上限を金額ではなく時間で置いた効果を明記する。** **推定20万円は本人の申告であり、財務部門の検証を経ていない。** **時間は機械で数えられる。** **上限を時間に置くことで、やめる条件3 の観測が申告に依存しなくなる。**
 

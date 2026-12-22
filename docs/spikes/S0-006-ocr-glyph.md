@@ -9,7 +9,7 @@ date: 2026-08-12
 
 # S0-006 日本語文書の OCR で中国語字形が混入しない経路を実測する
 
-Issue [#12](https://github.com/Takenori-Kusaka/Filetto/issues/12) の検証記録です。**基準1・2・3・4・6・7 を判定しました。基準5(RAG 適合性の再測)は LLM を使う形では実施できず、代替測定に留めています。** 理由は「判定できなかった項目」に書きます。
+Issue [#12](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/12) の検証記録です。**基準1・2・3・4・6・7 を判定しました。基準5(RAG 適合性の再測)は LLM を使う形では実施できず、代替測定に留めています。** 理由は「判定できなかった項目」に書きます。
 
 ## 結論を先に
 
@@ -275,7 +275,7 @@ python answer_presence.py
 
 ## 関連
 
-- Issue [#12](https://github.com/Takenori-Kusaka/Filetto/issues/12)
+- Issue [#12](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/12)
 - [S0-004](./S0-004-rag-fitness.md)(本検証が前提とする実測。コーパス・評価セット・実行環境を共有する)
 - [S0-003](./S0-003-parser-and-hybrid.md)
 - `context/projects/P-001.md` 対象とする利用者 / 未決の論点9 / 前提7

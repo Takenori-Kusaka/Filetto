@@ -9,7 +9,7 @@ date: 2026-08-14
 
 # S0-007 中核の価値仮説を検証する — Open WebUI を実測し、Filetto を作る理由が残るかを確かめる
 
-Issue [#114](https://github.com/Takenori-Kusaka/Filetto/issues/114) の検証記録です。
+Issue [#114](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/114) の検証記録です。
 
 **実機は起動していません。** 公式ドキュメントとソースコードの実測で判定しました。**実機でしか確かめられない項目は「判定できなかった項目」に列挙します。**
 
@@ -375,7 +375,7 @@ if OFFLINE_MODE:
 
 ## 参照
 
-- Issue [#114](https://github.com/Takenori-Kusaka/Filetto/issues/114) / [#113](https://github.com/Takenori-Kusaka/Filetto/issues/113) / [#111](https://github.com/Takenori-Kusaka/Filetto/issues/111)
+- Issue [#114](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/114) / [#113](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/113) / [#111](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/111)
 - `open-webui/open-webui` @ `01f4282`(2026-07-27)
 - https://docs.openwebui.com/features/workspace/knowledge
 - https://docs.openwebui.com/features/extensibility/mcp
