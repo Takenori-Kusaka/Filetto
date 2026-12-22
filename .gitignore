@@ -53,3 +53,7 @@ CLAUDE.local.md
 
 # 実行の記録(SessionStart が書く。コミットに入れない。IMPL-1019)
 .claude/agent-runs/
+
+# Python のテスト・静的解析の中間生成物
+.pytest_cache/
+.ruff_cache/
