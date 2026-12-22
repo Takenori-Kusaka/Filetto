@@ -21,14 +21,7 @@ Filetto は、**フォルダにファイルを置くという既存の習慣の�
 
 ## セットアップ
 
-**準備中です。** `docker-compose.yml` が未作成のため、まだ 1 コマンドでは起動できません。
-
-開発用には次で動かせます。
-
-```bash
-uv sync --extra dev
-uv run pytest
-```
+**準備中です。** 実装の言語とフレームワークを改めて検討しています。2026-10 までの Python + SvelteKit の試作は、旧リポジトリ [Filetto-legacy](https://github.com/Takenori-Kusaka/Filetto-legacy) にあります。
 
 ## もっと詳しく
 
@@ -47,7 +40,7 @@ uv run pytest
 - プロセスの構成: [`PROCESS-PROFILE.md`](PROCESS-PROFILE.md)(`/process-init` が生成)
 - テンプレートの使い方の全文: テンプレートの [README](https://github.com/Takenori-Kusaka/pit-in-template/blob/main/README.md)
 
-2026-12 に、最新のテンプレートから作り直しました。それより前の履歴・Issue・判定記録は旧リポジトリ(参照用)にあります。
+2026-12 に、最新のテンプレートから作り直しました。それより前の履歴・Issue・判定記録は旧リポジトリ [Filetto-legacy](https://github.com/Takenori-Kusaka/Filetto-legacy)(参照用)にあります。
 
 ## ライセンス
 
