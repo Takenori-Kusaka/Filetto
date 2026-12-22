@@ -170,7 +170,7 @@ scope: SC-P
 
 **スコープの解決は Filetto のローカルポリシーが担う**(基準32)。**JWT のクレームだけでは決まらない。**
 
-**24〜27 の番号と意味を変えていない。** ADR-0004・前提2・[#55](https://github.com/Takenori-Kusaka/Filetto/issues/55)・G-2 の判定記録が参照しているためである。24・25 は条件節を足しただけで、指す事象は変わらない。**28 は「内容の受け渡し」節で既に使われているため飛ばした**([PR #62](https://github.com/Takenori-Kusaka/Filetto/pull/62) で追加)。
+**24〜27 の番号と意味を変えていない。** ADR-0004・前提2・[#55](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/55)・G-2 の判定記録が参照しているためである。24・25 は条件節を足しただけで、指す事象は変わらない。**28 は「内容の受け渡し」節で既に使われているため飛ばした**([PR #62](https://github.com/Takenori-Kusaka/Filetto-legacy/pull/62) で追加)。
 
 **v4.0 で追加・変更した基準を明示する。**
 
