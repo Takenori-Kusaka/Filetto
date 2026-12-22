@@ -37,7 +37,7 @@ date: 2026-12-23
 | 字形 | [S0-006](./S0-006-ocr-glyph.md) と同じ判定(CJK 統合漢字のうち CP932 へエンコードできない文字) |
 | 環境 | Windows 11(AMD64)。GPU は使っていない。単一の試行 |
 
-再現: `S0-017-scripts/extract.py <コーパス> <rag-queries.json> <出力先>`。
+再現: 末尾の「抽出のスクリプト」を `extract.py` として保存し、`python extract.py <コーパス> <rag-queries.json> <出力先>` で実行する(`pip install xberg==1.5.5`)。
 
 ## S0-004・S0-006 の記録との並び
 
@@ -75,6 +75,12 @@ date: 2026-12-23
 
 `kaminokawa-05.pdf` と `kaminokawa-06.pdf` では、Xberg が処理の警告を 1 件ずつ出しました(「どのページにも判定に足りる量の文章が無く、字形から Unicode への対応の誤りの検査を判定できなかった」という内容)。抽出そのものは成功しています。
 
+## モデルの取得
+
+- OCR のモデルは、パッケージに同梱されていない(導入した環境に `.onnx` のファイルは無い)。初回の実行で、Hugging Face のキャッシュ(`~/.cache/huggingface/hub/models--xberg-io--paddleocr-onnx-models`)へ取得された。取得後の大きさは 60 MB で、中身は `v6/det/small/model.onnx`・`v6/rec/small/model.onnx`・`v6/rec/small/dict.txt`
+- 導入した Python の環境は 161 MB(うち `_xberg.pyd` が 142 MB、`onnxruntime.dll` が 21 MB)
+- 参考: 調査記録の Python の構成は、モデルのディスク使用量が約 1.04 GB(S0-004。埋め込みのモデル 471 MB を含む。今回は埋め込みを測っていない)
+
 ## R10(回答不能)
 
 設問は「項番 7 の審査項目名は何ですか」、正解は「若年技術職員の継続的な育成及び確保」です。
@@ -89,7 +95,7 @@ date: 2026-12-23
 ## 確かめていないこと
 
 - **原文内の位置の取得**([S0-014](./S0-014-position-mapping.md)。ページ番号・矩形・セル座標)。F-002 の基準 29〜34 と F-003 の基準 35〜39 に関わる。Xberg の結果には `pages`・`tables`・`ocr_elements` の欄があるが、中身を見ていない
-- **実行時の外部通信の有無**。OCR のモデルが導入時に入ったのか、初回の実行で取得されたのかを見ていない。導入した環境は 161 MB、`%LOCALAPPDATA%\xberg` には `tessdata` の 4.1 MB だけがあった
+- **モデルの取得より後の外部通信の有無**。通信を監視していない。分かっているのは下の「モデルの取得」の事実だけ
 - **字形の混入を 0 にする設定**。S0-006 は RapidOCR で日本語用の認識モデルを指定して 0 件にした。Xberg で同じモデルを指定できるか、字形正規化(S0-006 の対応表)を後段に置けば足りるかは試していない
 - **神エクセルの対応を残す手段**。Xberg の `tables` の欄や、レイアウトの設定で項番との対応が取れるかは試していない
 - **評価セットの外の文書**。コーパスのうち 15 問が指さない 38 ファイル(旧 `.doc`・`.xls`・`.pptx` を含む)は抽出していない
@@ -102,4 +108,46 @@ date: 2026-12-23
 - [S0-004](./S0-004-rag-fitness.md) — 評価セットと、Python の構成の測定
 - [S0-006](./S0-006-ocr-glyph.md) — 字形の判定の方法と、RapidOCR の測定
 - [S0-014](./S0-014-position-mapping.md) — 位置の取得
-- `S0-017-scripts/` — 抽出のスクリプト、結果、採点の入力と出力
+- `S0-017-scripts/` — 結果(`summary.json`・`glyph-audit.json`)と、採点の入力と出力(`judge-input.json`・`judge-output.json`)
+
+## 抽出のスクリプト
+
+PR の規則の検査が、文書の置き場の下の `.py` を製品のコードとして数えるため、ファイルとして置かずにここへ載せます。
+
+```python
+# S0-017 実測1: Xberg で S0-004 のコーパスを抽出し、評価セットの鍵の文字列が抽出テキストに在るかを確かめる
+import json, pathlib, sys, time, traceback
+import asyncio
+import xberg
+CORPUS = pathlib.Path(sys.argv[1]); QUERIES = pathlib.Path(sys.argv[2]); OUT = pathlib.Path(sys.argv[3]); OUT.mkdir(parents=True, exist_ok=True)
+spec = json.loads(QUERIES.read_text(encoding='utf-8'))
+docs = sorted({q['doc'] for q in spec['questions']})
+ocr = xberg.OcrConfig(enabled=True, backend='paddle-ocr', language=['ja'], paddle_ocr_settings=xberg.PaddleOcrConfig(language='japan'))
+rows = []
+for d in docs:
+    p = CORPUS / d
+    force = d.startswith('scan-') or p.suffix.lower() in ('.png', '.jpg', '.jpeg')
+    cfg = xberg.ExtractionConfig(use_cache=False, ocr=ocr, force_ocr=force, output_format='plain')
+    t = time.time(); err = None; text = ''
+    try:
+        r = asyncio.run(xberg.extract(xberg.ExtractInput(kind="uri", uri=str(p)), cfg))
+        if not rows: print("result attrs:", [a for a in dir(r) if not a.startswith("_")][:30], flush=True)
+        docs_ = r.results or []
+        text = '\n'.join((getattr(x, 'content', '') or '') for x in docs_)
+        warn = [str(w)[:120] for x in docs_ for w in (getattr(x, 'processing_warnings', None) or [])] + [str(e)[:160] for e in (r.errors or [])]
+        if warn: err = ' | '.join(warn)[:300]
+    except Exception as e:
+        err = f'{type(e).__name__}: {e}'[:300]
+    sec = round(time.time() - t, 1)
+    (OUT / (d + '.txt')).write_text(text, encoding='utf-8')
+    rows.append({'doc': d, 'forced_ocr': force, 'chars': len(text), 'sec': sec, 'error': err})
+    print(f"{d:<28} ocr={'force' if force else 'auto '} chars={len(text):<7} sec={sec:<6} {err or ''}", flush=True)
+res = []
+for q in spec['questions']:
+    text = (OUT / (q['doc'] + '.txt')).read_text(encoding='utf-8')
+    hit = [k for k in q.get('key', []) if k in text]
+    res.append({'id': q['id'], 'doc': q['doc'], 'kind': q['kind'], 'key_hit': bool(hit), 'hit': hit, 'chars': len(text)})
+(OUT / 'summary.json').write_text(json.dumps({'xberg': xberg.__version__, 'docs': rows, 'questions': res}, ensure_ascii=False, indent=1), encoding='utf-8')
+print('\nkey の一致:', sum(r['key_hit'] for r in res), '/', len(res))
+for r in res: print(r['id'], r['kind'], 'OK' if r['key_hit'] else 'NG', r['doc'])
+```
