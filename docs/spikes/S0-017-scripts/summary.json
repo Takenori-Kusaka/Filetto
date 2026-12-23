@@ -1,0 +1,245 @@
+{
+ "xberg": "1.5.5",
+ "docs": [
+  {
+   "doc": "fig-digital-01.png",
+   "forced_ocr": true,
+   "chars": 1180,
+   "sec": 3.4,
+   "error": null
+  },
+  {
+   "doc": "fig-digital-02.png",
+   "forced_ocr": true,
+   "chars": 1193,
+   "sec": 2.5,
+   "error": null
+  },
+  {
+   "doc": "fig-kakei-01.png",
+   "forced_ocr": true,
+   "chars": 653,
+   "sec": 1.4,
+   "error": null
+  },
+  {
+   "doc": "fig-kakei-02.png",
+   "forced_ocr": true,
+   "chars": 540,
+   "sec": 1.0,
+   "error": null
+  },
+  {
+   "doc": "inashiki-06.docx",
+   "forced_ocr": false,
+   "chars": 1202,
+   "sec": 0.0,
+   "error": null
+  },
+  {
+   "doc": "kakei-06.xlsx",
+   "forced_ocr": false,
+   "chars": 19879,
+   "sec": 0.0,
+   "error": null
+  },
+  {
+   "doc": "kaminokawa-05.pdf",
+   "forced_ocr": false,
+   "chars": 6666,
+   "sec": 0.1,
+   "error": "<builtins.ProcessingWarning object at 0x0000021D31470DB0>"
+  },
+  {
+   "doc": "kaminokawa-06.pdf",
+   "forced_ocr": false,
+   "chars": 2905,
+   "sec": 0.0,
+   "error": "<builtins.ProcessingWarning object at 0x0000021D31470A40>"
+  },
+  {
+   "doc": "kochi-01.docx",
+   "forced_ocr": false,
+   "chars": 416,
+   "sec": 0.0,
+   "error": null
+  },
+  {
+   "doc": "kochi-14.xlsx",
+   "forced_ocr": false,
+   "chars": 53822,
+   "sec": 0.1,
+   "error": null
+  },
+  {
+   "doc": "scan-kaminokawa-03.pdf",
+   "forced_ocr": true,
+   "chars": 1926,
+   "sec": 4.0,
+   "error": null
+  },
+  {
+   "doc": "scan-kochi-04.pdf",
+   "forced_ocr": true,
+   "chars": 3547,
+   "sec": 7.5,
+   "error": null
+  }
+ ],
+ "questions": [
+  {
+   "id": "R01",
+   "doc": "scan-kaminokawa-03.pdf",
+   "kind": "スキャンPDF",
+   "key_hit": true,
+   "hit": [
+    "7日"
+   ],
+   "chars": 1926
+  },
+  {
+   "id": "R02",
+   "doc": "scan-kaminokawa-03.pdf",
+   "kind": "スキャンPDF",
+   "key_hit": true,
+   "hit": [
+    "500万"
+   ],
+   "chars": 1926
+  },
+  {
+   "id": "R03",
+   "doc": "scan-kaminokawa-03.pdf",
+   "kind": "スキャンPDF",
+   "key_hit": true,
+   "hit": [
+    "100万"
+   ],
+   "chars": 1926
+  },
+  {
+   "id": "R04",
+   "doc": "scan-kochi-04.pdf",
+   "kind": "スキャンPDF",
+   "key_hit": true,
+   "hit": [
+    "県外"
+   ],
+   "chars": 3547
+  },
+  {
+   "id": "R05",
+   "doc": "fig-digital-01.png",
+   "kind": "図表画像",
+   "key_hit": true,
+   "hit": [
+    "2025",
+    "令和7"
+   ],
+   "chars": 1180
+  },
+  {
+   "id": "R06",
+   "doc": "fig-digital-02.png",
+   "kind": "図表画像",
+   "key_hit": true,
+   "hit": [
+    "データ",
+    "ルール"
+   ],
+   "chars": 1193
+  },
+  {
+   "id": "R07",
+   "doc": "fig-kakei-01.png",
+   "kind": "図表画像",
+   "key_hit": true,
+   "hit": [
+    "単純平均"
+   ],
+   "chars": 653
+  },
+  {
+   "id": "R08",
+   "doc": "fig-kakei-02.png",
+   "kind": "図表画像",
+   "key_hit": true,
+   "hit": [
+    "家計調査"
+   ],
+   "chars": 540
+  },
+  {
+   "id": "R09",
+   "doc": "kochi-14.xlsx",
+   "kind": "神エクセル",
+   "key_hit": true,
+   "hit": [
+    "有",
+    "無"
+   ],
+   "chars": 53822
+  },
+  {
+   "id": "R10",
+   "doc": "kochi-14.xlsx",
+   "kind": "神エクセル",
+   "key_hit": true,
+   "hit": [
+    "若年技術職員"
+   ],
+   "chars": 53822
+  },
+  {
+   "id": "R11",
+   "doc": "kakei-06.xlsx",
+   "kind": "神エクセル",
+   "key_hit": true,
+   "hit": [
+    "3883"
+   ],
+   "chars": 19879
+  },
+  {
+   "id": "R12",
+   "doc": "kaminokawa-06.pdf",
+   "kind": "通常PDF",
+   "key_hit": true,
+   "hit": [
+    "３００万"
+   ],
+   "chars": 2905
+  },
+  {
+   "id": "R13",
+   "doc": "kochi-01.docx",
+   "kind": "docx",
+   "key_hit": true,
+   "hit": [
+    "43.5"
+   ],
+   "chars": 416
+  },
+  {
+   "id": "R14",
+   "doc": "inashiki-06.docx",
+   "kind": "docx",
+   "key_hit": true,
+   "hit": [
+    "茨城県建設工事紛争審査会"
+   ],
+   "chars": 1202
+  },
+  {
+   "id": "R15",
+   "doc": "kaminokawa-05.pdf",
+   "kind": "通常PDF",
+   "key_hit": true,
+   "hit": [
+    "最終成果",
+    "電子データ"
+   ],
+   "chars": 6666
+  }
+ ]
+}

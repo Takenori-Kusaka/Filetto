@@ -1,0 +1,107 @@
+{
+ "opencc": "1.4.2",
+ "map": {
+  "值": {
+   "to": "値",
+   "cp932": true,
+   "changed": true
+  },
+  "减": {
+   "to": "減",
+   "cp932": true,
+   "changed": true
+  },
+  "别": {
+   "to": "別",
+   "cp932": true,
+   "changed": true
+  },
+  "单": {
+   "to": "単",
+   "cp932": true,
+   "changed": true
+  },
+  "团": {
+   "to": "団",
+   "cp932": true,
+   "changed": true
+  },
+  "带": {
+   "to": "帯",
+   "cp932": true,
+   "changed": true
+  },
+  "揭": {
+   "to": "掲",
+   "cp932": true,
+   "changed": true
+  },
+  "查": {
+   "to": "査",
+   "cp932": true,
+   "changed": true
+  },
+  "满": {
+   "to": "満",
+   "cp932": true,
+   "changed": true
+  },
+  "笺": {
+   "to": "箋",
+   "cp932": true,
+   "changed": true
+  },
+  "简": {
+   "to": "簡",
+   "cp932": true,
+   "changed": true
+  },
+  "规": {
+   "to": "規",
+   "cp932": true,
+   "changed": true
+  },
+  "证": {
+   "to": "証",
+   "cp932": true,
+   "changed": true
+  },
+  "财": {
+   "to": "財",
+   "cp932": true,
+   "changed": true
+  },
+  "费": {
+   "to": "費",
+   "cp932": true,
+   "changed": true
+  },
+  "资": {
+   "to": "資",
+   "cp932": true,
+   "changed": true
+  },
+  "閱": {
+   "to": "閲",
+   "cp932": true,
+   "changed": true
+  },
+  "险": {
+   "to": "険",
+   "cp932": true,
+   "changed": true
+  },
+  "项": {
+   "to": "項",
+   "cp932": true,
+   "changed": true
+  }
+ },
+ "remaining": {
+  "v6-mobile": 0,
+  "v6-server": 0,
+  "v5-mobile": 0,
+  "v5-server": 0,
+  "v4-mobile": 0
+ }
+}

@@ -1,0 +1,17 @@
+[
+  {"id": "R01", "verdict": "正答"},
+  {"id": "R02", "verdict": "正答"},
+  {"id": "R03", "verdict": "正答"},
+  {"id": "R04", "verdict": "正答"},
+  {"id": "R05", "verdict": "正答"},
+  {"id": "R06", "verdict": "正答"},
+  {"id": "R07", "verdict": "正答"},
+  {"id": "R08", "verdict": "正答"},
+  {"id": "R09", "verdict": "正答"},
+  {"id": "R10", "verdict": "回答不能"},
+  {"id": "R11", "verdict": "正答"},
+  {"id": "R12", "verdict": "正答"},
+  {"id": "R13", "verdict": "正答"},
+  {"id": "R14", "verdict": "正答"},
+  {"id": "R15", "verdict": "正答"}
+]

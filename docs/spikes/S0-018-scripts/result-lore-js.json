@@ -1,0 +1,115 @@
+{
+ "root": "C:\\Users\\kokor\\AppData\\Local\\Temp\\lore-js-z2wfHp",
+ "steps": [
+  {
+   "name": "repositoryCreate",
+   "ok": true,
+   "ms": 66,
+   "result": [
+    "REPOSITORY_CREATE",
+    "COMPLETE",
+    "END"
+   ]
+  },
+  {
+   "name": "save v1",
+   "ok": true,
+   "ms": 80,
+   "result": {
+    "tags": [
+     "REVISION_COMMIT_BEGIN",
+     "REVISION_COMMIT_PROGRESS",
+     "REVISION_COMMIT_END",
+     "REVISION_COMMIT_REVISION",
+     "METADATA",
+     "COMPLETE",
+     "END"
+    ],
+    "revision": {
+     "repository": "01a2a015986e7437858bfd0d600aae0d",
+     "branch": "e726318bbc3fd75ac8733a7e030cc35b",
+     "revision": "77ed746710078e5d70cbaa593e885b5beb1addac1f3d19eb5d31cf29dc133730",
+     "revisionNumber": 1,
+     "parent": "0000000000000000000000000000000000000000000000000000000000000000",
+     "parentOther": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+   }
+  },
+  {
+   "name": "save v2",
+   "ok": true,
+   "ms": 86,
+   "result": {
+    "tags": [
+     "REVISION_COMMIT_BEGIN",
+     "REVISION_COMMIT_PROGRESS",
+     "REVISION_COMMIT_END",
+     "REVISION_COMMIT_REVISION",
+     "METADATA",
+     "COMPLETE",
+     "END"
+    ],
+    "revision": {
+     "repository": "01a2a015986e7437858bfd0d600aae0d",
+     "branch": "e726318bbc3fd75ac8733a7e030cc35b",
+     "revision": "70116ae31353160a340ff271da91489bb7ad0162cb0b1a712c1e9258193284da",
+     "revisionNumber": 2,
+     "parent": "77ed746710078e5d70cbaa593e885b5beb1addac1f3d19eb5d31cf29dc133730",
+     "parentOther": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+   }
+  },
+  {
+   "name": "fileHistory",
+   "ok": true,
+   "ms": 52,
+   "result": [
+    {
+     "path": "docs/a.txt",
+     "repository": "01a2a015986e7437858bfd0d600aae0d",
+     "revision": "70116ae31353160a340ff271da91489bb7ad0162cb0b1a712c1e9258193284da",
+     "revisionNumber": 2,
+     "parent": [
+      "77ed746710078e5d70cbaa593e885b5beb1addac1f3d19eb5d31cf29dc133730",
+      "0000000000000000000000000000000000000000000000000000000000000000"
+     ],
+     "address": {
+      "hash": "a6c987dbee261c0a1bc9421777ac14905cd9b32aa794982501f11dc2ec051df0",
+      "context": "01a2a01598bb72c6a00a898e7c7ea945"
+     },
+     "size": 12,
+     "action": 0,
+     "fromPath": ""
+    },
+    {
+     "path": "docs/a.txt",
+     "repository": "01a2a015986e7437858bfd0d600aae0d",
+     "revision": "77ed746710078e5d70cbaa593e885b5beb1addac1f3d19eb5d31cf29dc133730",
+     "revisionNumber": 1,
+     "parent": [
+      "0000000000000000000000000000000000000000000000000000000000000000",
+      "0000000000000000000000000000000000000000000000000000000000000000"
+     ],
+     "address": {
+      "hash": "a00aabe620c79fd6acc889dda6669770d91ff53f08e2d31a70bb8c8f8b4c6000",
+      "context": "01a2a01598bb72c6a00a898e7c7ea945"
+     },
+     "size": 11,
+     "action": 1,
+     "fromPath": ""
+    }
+   ]
+  },
+  {
+   "name": "fileWrite(最初の版)",
+   "ok": true,
+   "ms": 34,
+   "result": {
+    "revision": "1",
+    "content": "first 版1\n"
+   }
+  }
+ ],
+ "totalMs": 318,
+ "loretemp": 0
+}
