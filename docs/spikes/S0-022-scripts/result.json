@@ -1,0 +1,53 @@
+{
+ "lore": "0.16.0+3224",
+ "image": "236MB",
+ "cliBytes": 73507408,
+ "network": "none",
+ "steps": [
+  {
+   "name": "create",
+   "exit": 0,
+   "ms": 58,
+   "out": "Created repository filetto in /repo with ID 01a2a05480ba7483b40652d0313314a9"
+  },
+  {
+   "name": "stage1",
+   "exit": 0,
+   "ms": 38,
+   "out": "Staging file system changes Staging 1 directories (1 added, 0 deleted, 0 moved),  1 files (0 modified, 1 added, 0 deleted, 0 moved) Staged repository state b333"
+  },
+  {
+   "name": "commit1",
+   "exit": 0,
+   "ms": 55,
+   "out": "Fragmenting files and updating tree hashes Committing staged changes Committed 1/1 directories, 1/1 files, 11 bytes/11 bytes (1 modified, 0 deleted) Repository:"
+  },
+  {
+   "name": "stage2",
+   "exit": 0,
+   "ms": 37,
+   "out": "Staging file system changes Staging 1 files (1 modified, 0 added, 0 deleted, 0 moved) Staged repository state 3fc8d8b93265cc5f7af7823b0faca65e40685f907f1543c882"
+  },
+  {
+   "name": "commit2",
+   "exit": 0,
+   "ms": 57,
+   "out": "Fragmenting files and updating tree hashes Committing staged changes Committed 1/1 directories, 1/1 files, 12 bytes/12 bytes (1 modified, 0 deleted) Stored hist"
+  },
+  {
+   "name": "history",
+   "exit": 0,
+   "ms": 31,
+   "out": "M Revision  : 2 Signature : 647760813a307b4dca99d7a82e83041b4361ebb199b2d496ec06cc90ef4467b1 Address   : a6c987dbee261c0a1bc9421777ac14905cd9b32aa794982501f11dc"
+  },
+  {
+   "name": "write",
+   "exit": 0,
+   "ms": 25,
+   "out": "File written /tmp/v1.txt"
+  }
+ ],
+ "read": "first 版1",
+ "loretemp": 0,
+ "containerReal": "0m0.883s"
+}
