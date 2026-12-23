@@ -4,7 +4,7 @@
   "configured": true,
   "profileName": null,
   "projectId": "P-001",
-  "generatedAt": "2026-12-22T23:57:54+09:00",
+  "generatedAt": "2026-12-23T19:55:10+09:00",
   "answers": {
     "q-team-size": "size-1-2",
     "q-biz-phase": "poc",
@@ -1108,10 +1108,43 @@
       "notice": null,
       "prevHash": "ad5b607f7cedf5bc3a2dab02c3d803b778cc7eb5443ddb2f5d316c8e5dfd43b8",
       "stateHash": "d88242e1ede3de7bcd79d92c99d123156ae401299d9ad235c8354b61623e772a"
+    },
+    {
+      "date": "2026-12-23",
+      "at": "2026-12-23T19:55:10+09:00",
+      "kind": "settings",
+      "changePoint": null,
+      "summary": "人の判定を AI の担い手が判定記録へ写すことを許す",
+      "result": "changed",
+      "direction": "loosen",
+      "d0Before": "1.1",
+      "d0After": "1.1",
+      "diff": [
+        "強制層の緩和設定(guard): {\"enabled\":true,\"performerMerge\":true} → {\"enabled\":true,\"performerMerge\":true,\"performerRecord\":true}"
+      ],
+      "rowKinds": [
+        "loosen"
+      ],
+      "arising": [],
+      "separationRecheck": "兼務禁止への抵触 0 件 / 代償措置つきの例外 0 件 / 記録した成立しない兼務禁止(逸脱の閉じた列挙に無い) 2 件 / 同一人物のため独立が成立しない組 1 件 / 責任者が未記入の席 0 席",
+      "invalidatedChecks": [],
+      "expired": [],
+      "recheckDue": null,
+      "decidedBy": "Takenori Kusaka",
+      "reason": "席の責任者は判定・承認・決定を質問のツール(AskUserQuestion)への回答で行い、AI の担い手がその回答をコメントのレビュー(宣言行つき)と records の様式へ写す。1名の体制で、同じ判定を PR の画面で手で入力し直さないため(2026-12-23 の Takenori Kusaka の決定。質問「判定の記録」への回答「遮断を外し、AI が写す」。process-compass #497)",
+      "ruleApprovedBy": null,
+      "ruleApproval": null,
+      "nameOverrides": [],
+      "sgRecord": null,
+      "outage": null,
+      "notice": null,
+      "prevHash": "e673c00dd4ef3aa50c1bc96f72fd96c50ea06c3d1946adff7e061758e9df85b1",
+      "stateHash": "5f10880960aea72f74bb801ea275378e453e55350a430e87eccb1dffe32278e1"
     }
   ],
   "guard": {
     "enabled": true,
-    "performerMerge": true
+    "performerMerge": true,
+    "performerRecord": true
   }
 }
