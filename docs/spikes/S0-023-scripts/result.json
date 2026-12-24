@@ -1,0 +1,270 @@
+{
+ "sdk": "0.16.0",
+ "node": "v26.13.0",
+ "platform": "win32",
+ "cases": {
+  "clean": {
+   "root": "<TEMP>/lore23-clean-7uEfBq",
+   "store": {
+    ".lore/config.toml": {
+     "files": 1,
+     "bytes": 187
+    },
+    ".lore/id": {
+     "files": 1,
+     "bytes": 16
+    },
+    ".lore/instance": {
+     "files": 1,
+     "bytes": 16
+    },
+    ".lore/lock": {
+     "files": 1,
+     "bytes": 0
+    },
+    ".lore/immutable/epoch": {
+     "files": 1,
+     "bytes": 16
+    },
+    ".lore/immutable/info": {
+     "files": 1,
+     "bytes": 12
+    },
+    ".lore/immutable/lock": {
+     "files": 1,
+     "bytes": 0
+    },
+    ".lore/mutable/epoch": {
+     "files": 1,
+     "bytes": 16
+    },
+    ".lore/mutable/lock": {
+     "files": 1,
+     "bytes": 0
+    },
+    ".lore/mutable/version": {
+     "files": 1,
+     "bytes": 4
+    },
+    ".lore/records/26": {
+     "files": 1,
+     "bytes": 32
+    },
+    ".lore/records/79": {
+     "files": 1,
+     "bytes": 32
+    },
+    ".lore/records/no-store": {
+     "files": 1,
+     "bytes": 0
+    },
+    ".lore/immutable/index": {
+     "files": 354,
+     "bytes": 8416342
+    },
+    ".lore/mutable/index": {
+     "files": 24,
+     "bytes": 1224
+    }
+   },
+   "verifyState": {
+    "ok": true,
+    "ms": 297,
+    "result": {
+     "counts": {
+      "REPOSITORY_VERIFY_STATE_BEGIN": 1,
+      "REPOSITORY_VERIFY_STATE_END": 1,
+      "COMPLETE": 1,
+      "END": 1
+     },
+     "sample": [
+      [
+       "REPOSITORY_VERIFY_STATE_BEGIN",
+       {
+        "unused": 0
+       }
+      ],
+      [
+       "REPOSITORY_VERIFY_STATE_END",
+       {
+        "healedStagedState": "0000000000000000000000000000000000000000000000000000000000000000"
+       }
+      ]
+     ]
+    }
+   },
+   "gc": {
+    "ok": true,
+    "ms": 321,
+    "result": {
+     "counts": {
+      "COMPLETE": 1,
+      "END": 1
+     },
+     "sample": []
+    }
+   },
+   "temps": []
+  },
+  "corrupt": {
+   "history": 2,
+   "firstRevision": "3",
+   "targets": [
+    {
+     "rel": ".lore/immutable/index/8c/pack/1",
+     "size": 283015
+    },
+    {
+     "rel": ".lore/immutable/index/bf/pack/1",
+     "size": 240683
+    },
+    {
+     "rel": ".lore/immutable/index/d0/pack/1",
+     "size": 229364
+    }
+   ],
+   "targetCount": 80,
+   "targetBytes": 8389879,
+   "verifyState": {
+    "ok": true,
+    "ms": 174,
+    "result": {
+     "counts": {
+      "REPOSITORY_VERIFY_STATE_BEGIN": 1,
+      "REPOSITORY_VERIFY_STATE_END": 1,
+      "COMPLETE": 1,
+      "END": 1
+     },
+     "sample": [
+      [
+       "REPOSITORY_VERIFY_STATE_BEGIN",
+       {
+        "unused": 0
+       }
+      ],
+      [
+       "REPOSITORY_VERIFY_STATE_END",
+       {
+        "healedStagedState": "0000000000000000000000000000000000000000000000000000000000000000"
+       }
+      ]
+     ]
+    }
+   },
+   "fileWriteFirst": {
+    "ok": true,
+    "ms": 49,
+    "result": {
+     "counts": {
+      "REVISION_RESOLVE": 1,
+      "FILE_WRITE": 1,
+      "COMPLETE": 1,
+      "END": 1
+     },
+     "sample": [],
+     "exists": true,
+     "same": false
+    }
+   },
+   "temps": [],
+   "outDir": [
+    "big-first.bin"
+   ]
+  },
+  "deleted": {
+   "targets": [],
+   "targetCount": 256,
+   "verifyState": {
+    "ok": false,
+    "ms": 147,
+    "error": "Lore error 79: Not found\n    at lore-storage\\src\\read.rs:270:17\n    at lore-revision\\src\\immutable.rs:468:18 (reading immutable data)\n    at lore-revision\\src\\state.rs:2012:43 (state data address not found)\n    at lore-revision\\src\\repository\\verify.rs:323:10 (Failed to deserialize repository state)"
+   },
+   "fileWriteFirst": {
+    "ok": false,
+    "ms": 14,
+    "error": "Lore error 88: revision not found: 3\n    at lore-revision\\src\\file\\write.rs:196:17"
+   },
+   "temps": [],
+   "outDir": [
+    "big-first.bin"
+   ]
+  },
+  "obliterate": {
+   "before": 2,
+   "obliterate": {
+    "ok": true,
+    "ms": 166,
+    "result": {
+     "counts": {
+      "FILE_OBLITERATE": 1,
+      "FILE_STAGE_FILE": 1,
+      "COMPLETE": 1,
+      "END": 1
+     },
+     "sample": []
+    }
+   },
+   "commitAfter": {
+    "ok": false,
+    "ms": 33,
+    "error": "Lore error -1: Staged state has stale parent\n    at lore-revision\\src\\commit.rs:2127:24"
+   },
+   "gc": {
+    "ok": true,
+    "ms": 273,
+    "result": {
+     "counts": {
+      "COMPLETE": 1,
+      "END": 1
+     },
+     "sample": []
+    }
+   },
+   "historyAfter": {
+    "ok": true,
+    "ms": 48,
+    "result": 2
+   },
+   "workingFileExists": false,
+   "fileWriteAfter": {
+    "ok": true,
+    "ms": 33,
+    "result": {
+     "exists": true,
+     "content": "first\n"
+    }
+   },
+   "otherFileHistory": {
+    "ok": true,
+    "ms": 35,
+    "result": 1
+   },
+   "verifyState": {
+    "ok": true,
+    "ms": 136,
+    "result": {
+     "counts": {
+      "REPOSITORY_VERIFY_STATE_BEGIN": 1,
+      "REPOSITORY_VERIFY_STATE_END": 1,
+      "COMPLETE": 1,
+      "END": 1
+     },
+     "sample": [
+      [
+       "REPOSITORY_VERIFY_STATE_BEGIN",
+       {
+        "unused": 0
+       }
+      ],
+      [
+       "REPOSITORY_VERIFY_STATE_END",
+       {
+        "healedStagedState": "0000000000000000000000000000000000000000000000000000000000000000"
+       }
+      ]
+     ]
+    }
+   }
+  }
+ }
+}

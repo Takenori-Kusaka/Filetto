@@ -1,6 +1,6 @@
 # S0 探索記録 索引
 
-Issue [#114](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/114) を起点とする調査記録 S0-007〜S0-013(製品判断系)と、S0-001〜S0-006・S0-014〜S0-022(技術検証系)の索引です。
+Issue [#114](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/114) を起点とする調査記録 S0-007〜S0-013(製品判断系)と、S0-001〜S0-006・S0-014〜S0-023(技術検証系)の索引です。
 
 ## 1. S0-007〜S0-012 一覧
 
@@ -102,6 +102,7 @@ Issue [#114](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/114) を�
 | **S0-020** | [S0-020-glyph.md](./S0-020-glyph.md) | **Xberg の OCR のモデルの版と大きさを 5 通りに変えても、CP932 に無い漢字の混入は 0 にならない(12〜34 字)。** S0-006 の対応表を当てると 16 字が 4 字に減るが、表に無い字種が残る。一般の変換表(OpenCC)を CP932 に無い漢字だけに当てると、5 通りとも 0 字になる |
 | **S0-021** | [S0-021-xberg-rust.md](./S0-021-xberg-rust.md) | **Rust から Xberg を直接呼ぶプログラムがコンテナでビルドでき、動いた。** Rust 1.99 以上と cmake・clang が要り、コンパイルに 7 分 45 秒。実行用のイメージは 303 MB。抽出結果は Python と 11 / 12 が一致し、1 ファイルで 1 文字だけ違った。Rust から Lore を使う形は測っていない |
 | **S0-022** | [S0-022-lore-cli.md](./S0-022-lore-cli.md) | **Lore の CLI を、通信を切ったコンテナの中で呼び、作成・保存 2 回・履歴・過去の版の取り出しが成功。** CLI を別のプロセスとして呼ぶ形は、実装の言語に依らず使える。Rust のクレートや C API を直接呼ぶ形は試していない |
+| **S0-023** | [S0-023-lore-verify.md](./S0-023-lore-verify.md) | **Lore 0.16.0 の JavaScript の SDK(オフライン)では、保管の実体の一部を 0 で上書きしても、保管領域の検証は成功を返し、過去の版の取り出しはエラーなしに違う内容を返した。** `.~loretemp` は 3 つの場面のどれでも残らなかった。版の削除(`fileObliterate`)は、呼び出しは成功したが版は消えていない。壊し方は 1 通りで、単一の試行 |
 
 **S0-014 は S1 の途中で生じた技術検証です。** 標準は技術検証を S0 探索ステージに置いており、**S1 で生じた検証の置き場を定義していません**([process-compass#250](https://github.com/Takenori-Kusaka/process-compass/issues/250))。**標準の改訂を待たず、S0 の記録形式を踏襲しています**([#146](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/146) の指示)。
 
