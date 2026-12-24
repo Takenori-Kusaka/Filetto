@@ -3,7 +3,7 @@ id: F-001
 title: ファイル操作を可逆にする倉庫
 owner: takenori-kusaka
 status: draft
-scope: SC-P
+scope: SC-M
 ---
 
 # F-001 ファイル操作を可逆にする倉庫
