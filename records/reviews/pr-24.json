@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 24,
+  "title": "docs: S0-023 の版の削除の結論を訂正する(版ごとの所在を指定すれば消せる)",
+  "body": "## 対応タスク\n\n## 変更の概要\n\n調査記録 S0-023 の誤りを訂正する。**最初の試行の結論 6(「`fileObliterate` を呼んでも版は消えていない」)は誤りだった。**\n\n- 誤りの原因: `fileObliterate`(パスを指定)の後に読んで確かめたのが最初の版だけで、最新の版を読んでいなかった。消えていたのは最新の版の内容だった\n- やり直した結果: 版ごとの内容の所在(`<hash>-<context>`。`fileInfo` で読める)を `fileObliterate` に渡すと、その版の内容が消え、取り出せなくなる。別のファイルは影響を受けない。履歴の行は残る\n- F-001 の前提5(Lore から、指定したファイルの全バージョンを消す手段がある)は、この試行と Task-1 のテスト(`F-001/AC-7`)で成り立った。案件層の前提 11 の状態を「成立」に直した。**機能仕様の前提の表は変えていない**(G-4 を通過した版を変えると判定のやり直しが要るため、次に仕様を改めるときに外す)\n\n変更は `docs/spikes/S0-023-lore-verify.md`(追記と、誤った文への訂正の印)、`docs/spikes/README.md`(索引の 1 行)、`context/projects/P-001.md`(前提 11 と F-001 の状態)。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - やり直しの実測は 2026-12-25 に、Windows 11 の Node.js v26.13.0 で行った。単一の試行。スクリプトは記録の末尾に載せた\n> - `node scripts/gate/check-context-refs.mjs`: 参照切れ 0 件\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR3\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "docs/s0-023-addendum",
+  "merge_commit_sha": "3ba0db01cbeb1bd0eb60b804afd04f16c8e57ab2",
+  "head_sha": "589b32cf6377f6253b8691e85d837f7fe154abe9",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-25T10:37:22Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-25T10:37:39Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 160049546426,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-25T10:35:51Z",
+      "head_sha": "589b32cf6377f6253b8691e85d837f7fe154abe9",
+      "runs": [
+        {
+          "id": 51770648755,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
