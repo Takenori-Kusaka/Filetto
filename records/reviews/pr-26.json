@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 26,
+  "title": "docs: D-0 の承認の所在と残りの欄、企画書の裏づけ 4・5 を決定どおりに改める",
+  "body": "## 対応タスク\n\nD-0 対応のセッションからの引き継ぎ(2026-12-23 の引き継ぎ資料)のうち、未反映だった決定を反映する。\n\n## 変更の概要\n\nいずれも Takenori Kusaka が AskUserQuestion へ答えた内容の写しで、AI の担い手の判断で決めた値は無い。\n\n- **D-0 節11**: 承認の記録の所在を、`records` ブランチの `records/gates/d0-P-001-v1.1-2026-12-26.md` へ向けた。PR #1 はレビュー 0 件で取り込まれており、承認の記録が無かった。2026-12-26 の質問への回答「通過」を記録として置いた\n- **D-0 節3 の担当表・節16**: 様式の説明のままだった欄へ、回答「全成果物 Takenori Kusaka、確認者はなし」を写した。版は 1.1 のまま\n- **企画書 v5.1**: 価値仮説の裏づけ 4・5 を、2026-12-23 の決定(D-0 対応のセッションで受けた回答)のとおりに改めた。裏づけ 5 の「ファイル監視を実装している製品は 12 製品の実測で 0 件」は 2026-08-14 の実測で、その後の製品の更新(Open WebUI の `oikb watch` など)と合わないため外した。15 問の実測は表の下へ分けた。冒頭の「未承認・draft」を、G-1 通過済みの表記に直した。改訂の扱いは回答「反映する。G-1 の通過は改訂後にも及ぶ」による\n- **ADR-0004**: 冒頭の「起案の段階です」の断り書きを、G-3 の判定の記録の所在へ置き換えた。決定の本文は変えていない\n\n裏づけ 4 の数値は、引き継ぎ資料が「原典を開いて一致を確かめた」と書いた値(AI の確認)で、このセッションでは原典を開き直していない。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `node scripts/gate/check-d0.mjs`: エラー 0 件\n> - `node scripts/gate/check-g1.mjs`: 「G-1 企画書は機械検査を通過しました」\n> - `node scripts/gate/check-context-refs.mjs`: 参照切れ 0 件\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR3\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "docs/d0-handoff",
+  "merge_commit_sha": "c8efa7f9ade343afc5dd6376c0e47716813eeff9",
+  "head_sha": "cb028a04e1a2e763df4d06a14ade391f37da9658",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-25T23:04:27Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-25T23:04:42Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 160333231709,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-25T22:52:35Z",
+      "head_sha": "cb028a04e1a2e763df4d06a14ade391f37da9658",
+      "runs": [
+        {
+          "id": 51859535537,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
