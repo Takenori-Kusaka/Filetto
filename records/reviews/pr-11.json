@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 11,
+  "title": "docs(spike): S0-017 Xberg で S0-004 のコーパスを抽出したときの実測を記録する",
+  "body": "## 対応タスク\n\n## 変更の概要\n\n調査記録 S0-017 を足す。S0-016 が挙げた実測の候補の 1 件目(Xberg で S0-004 のコーパスを抽出し、同じ 15 問で測る)の結果。G-3(言語とフレームワークの選定)の材料。**採否の推奨は書いていない。**\n\n- 15 問: 正答 14 / 誤答 0 / 回答不能 1。回答不能は R10(神エクセルの「項番 7 の審査項目名」。項目名は抽出できているが、項番との対応が抽出テキストに残らない)\n- OCR 6 件の所要時間: 19.8 秒(調査記録の RapidOCR の値は 133.9 秒。同じ条件の比較ではない)\n- CP932 に無い漢字: OCR 6 件で 3,860 字中 16 字(8 字種)。S0-006 の RapidOCR の既定(13 字)と同じ種類が残る\n- 回答と採点はサブエージェントが行った。S0-004 は API 経由の LLM だったため、15 問と 14 問をそのまま比べられない\n- 確かめていないこと(記録に列挙): 原文内の位置の取得、実行時の外部通信の有無、字形の混入を 0 にする設定、神エクセルの対応を残す手段、評価セットの外の 38 ファイル、Python 以外のバインディング\n\n変更は `docs/spikes/S0-017-xberg-extraction.md`、`docs/spikes/S0-017-scripts/`(結果の JSON 4 件。抽出のスクリプトは記録の末尾に載せた)、`docs/spikes/README.md`(索引に 1 行)。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - 実測は 2026-12-23 に、リポジトリの外の一時の環境(Python 3.12、`xberg` 1.5.5)で行った。最初の 2 回はスクリプトの誤り(非同期の関数を待たずに呼んだ、結果の取り出し方の誤り)で全件 0 文字になり、3 回目が記録の値\n> - 記録の数値(字種の数、ファイル数、警告の内容)は、結果の JSON と再実行で確かめ直した\n> - `node scripts/gate/check-context-refs.mjs`: 参照切れ 0 件 / `node scripts/gate/verify-gate-contract.mjs`: エラー 0 件(`.py` は足していない)\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR3\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n",
+  "head_ref": "docs/S0-017-xberg-extraction",
+  "merge_commit_sha": "5cb84d664c80eadfe4024161060ccea4373787ea",
+  "head_sha": "0e09ae39dfab78754c898e9863f8c3a21bf0ee40",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-22T23:28:17Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-25T08:16:34Z",
+  "copied_by": "manual copy (record-copy workflow did not start: pull_request_target was blocked by the GitHub default policy until 2026-12-25). Made with the gh CLI by the AI performer (Claude Code session) using the same fields as record-copy.yml",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 158127330793,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-22T23:19:30Z",
+      "head_sha": "0e09ae39dfab78754c898e9863f8c3a21bf0ee40",
+      "runs": [
+        {
+          "id": 51196044708,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}

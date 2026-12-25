@@ -1,0 +1,49 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 1,
+  "title": "chore: プロセス構成を初期化する(適用の開始)",
+  "body": "## 対応タスク\n\n## 変更の概要\n\n最新の準拠テンプレート(pit-in-template `8804cec`)から作り直したリポジトリで、プロセス構成を初期化する。このコミットが適用の開始に当たる。\n\n- 回答(Takenori Kusaka が 2026-12-22 に決めた): 1〜2名 / 検証中(PoC) / 一般的なWebサービス / 経済的な損失や業務の中断にとどまる / 自社開発 / 確認者はいない / 既存の承認ゲートはない / AI利用の制約なし / 身体に危害が及びうる制御はない\n- AI の担い手の名義: 自分たちのアカウント(共有)\n- アダプタ: `undetermined`(言語とフレームワークを改めて検討するため)\n- 導かれた構成: 有効 G-1(簡略化)・G-3・G-4・G-5・G-8 / G-2 は G-4 へ統合 / G-7 は適用しない / G-6 は未達\n- `docs/adoption-inventory.md`: 事前点検が検出した 1 件(適用の開始より前の履歴)の扱い「置き換える」と記名は、Takenori Kusaka の決定を写した。旧実装(Python + SvelteKit の試作)は初期化の前に外した(`6ba3ad1`)\n- 名簿と席の責任者: `/process-change`(種別 accountable)で全 9 席を Takenori Kusaka とした(本人の決定。D-0 は版 1.1)\n- 既知の失敗: gate-contract が `docs/spikes/` の調査用スクリプト(.py 13 件)を宣言の無いスタックとして検出する。製品でないパスの除外(`.github/stack-exclusions.json`)は人の記名を要する統制の設定のため、別の PR で扱う。d0-check と g1-check は、D-0 の手で書く欄と G-1 の判定が済んでいないため失敗する\n- `docs/D-0-governance.md`: 様式を置き、生成区間だけを構成から書き込んだ。手で書く欄と席の責任者は未記入\n- この端末はネイティブの Windows のため `--require-sandbox` は付けていない\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `node scripts/gate/preflight.mjs`: 止める項目 0 件(告げる項目 1 件。一覧と照合済み)\n> - `node scripts/gate/check-process-rules.mjs`: エラー 0 件\n> - `node scripts/gate/check-d0.mjs`: エラー 0 件(D-0 の記入 `818862f` の後)\n> - `node scripts/gate/check-context-refs.mjs`: 参照切れ 0 件\n> - `node scripts/gate/next.mjs`: 「G-1 企画承認の判定待ち」まで進む\n> - CI(`818862f`): d0-check・context-format・spec-lint・pr-rules・test ほかは通過。失敗は g1-check(G-1 の判定記録が無い)と gate-contract(調査用スクリプトの除外が未登録。PR #5 で登録)、連動する gate-g5\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n確定した者: <区分を確定した人の氏名。作成を指示した者以外の名簿の人>\n\n## 統制の設定の陰性の確認(統制の設定を変えるときだけ書く)\n\n<!-- 初期化の道具が .claude/guard.json と .claude/settings.json を書き換えた。場面を通して確かめるのは人 -->\n\n通した違反の場面:\n結果:\n確かめた者:\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n",
+  "head_ref": "chore/process-init",
+  "merge_commit_sha": "ab998c4ed6677866000fc57d20ebd2dd1dc6c103",
+  "head_sha": "818862fa4959d8fcb7c8d11ca1203f0dfc2d4d6e",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-22T14:45:24Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-25T08:16:06Z",
+  "copied_by": "manual copy (record-copy workflow did not start: pull_request_target was blocked by the GitHub default policy until 2026-12-25). Made with the gh CLI by the AI performer (Claude Code session) using the same fields as record-copy.yml",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 157744258862,
+      "status": "completed",
+      "conclusion": "failure",
+      "completed_at": "2026-12-22T14:45:56Z",
+      "head_sha": "818862fa4959d8fcb7c8d11ca1203f0dfc2d4d6e",
+      "runs": [
+        {
+          "id": 51086053271,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "id": 51084508437,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "failure"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}

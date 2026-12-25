@@ -1,0 +1,49 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 12,
+  "title": "docs(spike): S0-018 Lore と Xberg を Node.js から呼んだときの実測を記録する",
+  "body": "## 対応タスク\n\n## 変更の概要\n\n調査記録 S0-018 を足す。言語の選定(G-3)の材料。**採否の推奨は書いていない。**\n\n- Lore 0.16.0 を JavaScript の SDK からオフラインで呼び、リポジトリの作成・保存 2 回・履歴・過去の版の取り出しが成功した(旧実装が Python の SDK で使っていた操作と同じ組み合わせ)\n- Xberg 1.5.5 を Node.js のバインディングから呼んだ抽出結果は、Python のバインディングの結果(S0-017)と 12 ファイルすべてで一致した\n- 確かめていないこと(記録に列挙): Go(この機械の Go が 32 ビット版)、Rust、Linux のコンテナ、Lore の版の削除、SDK をまたいだ保管の読み書き\n\n変更は `docs/spikes/S0-018-lore-js-xberg-node.md`、`docs/spikes/S0-018-scripts/`(結果の JSON 2 件)、`docs/spikes/README.md`(索引に 1 行)。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - 実測は 2026-12-23 に、リポジトリの外の一時の環境(Node.js 26、Windows)で行った。単一の試行\n> - Xberg の比較は、最初は 12 件とも不一致と出た。Python が Windows で書いたファイルの改行(CRLF)が原因で、揃えて比べ直すと 12 / 12 で一致した\n> - 記録の表の数値は、結果の JSON から機械的に組んだ\n> - `node scripts/gate/check-context-refs.mjs`: 参照切れ 0 件\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR3\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "docs/S0-018-lore-js-xberg-node",
+  "merge_commit_sha": "0e7ff01665f76309847bfc18f027c02b42a88022",
+  "head_sha": "20de876fbb24dc929414710b0a6da82873443aa8",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-22T23:34:49Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-25T08:16:37Z",
+  "copied_by": "manual copy (record-copy workflow did not start: pull_request_target was blocked by the GitHub default policy until 2026-12-25). Made with the gh CLI by the AI performer (Claude Code session) using the same fields as record-copy.yml",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 158135091232,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-22T23:31:57Z",
+      "head_sha": "20de876fbb24dc929414710b0a6da82873443aa8",
+      "runs": [
+        {
+          "id": 51198336602,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51198336080,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}

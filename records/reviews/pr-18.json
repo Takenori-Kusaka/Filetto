@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 18,
+  "title": "chore: 人の判定を AI の担い手が判定記録へ写すことを構成で許す(guard.performerRecord)",
+  "body": "## 対応タスク\n\n## 変更の概要\n\n席の責任者が質問のツール(AskUserQuestion)への回答で行った判定を、AI の担い手が判定記録へ写せるようにする。**統制を緩める変更です。**\n\n背景: ゲートの判定が成立する受け皿は「判定者本人のレビューの宣言行」と「記録用ブランチ records の様式」の 2 つで、どちらもフックが AI の担い手からの操作を拒否していた。そのため、責任者がセッションの中で判定を答えても記録として成立せず、`/pit` が「判定待ち」のまま止まっていた。責任者の発言(2026-12-23):「ずっと言ってますが ask questions でもらえればそれで承認します」。本家へは process-compass #497 として起票した。\n\n変えたこと:\n\n- 構成の値 `guard.performerRecord`(既定 `false`)を足した。`true` のときに限り、フックはコメントのレビュー(`gh pr review --comment`)と `records` への push を通す。**承認(`--approve`)と変更要求(`--request-changes`)は拒否のまま**\n- `true` のとき、権限設定の拒否から `gh pr review` を外す(承認と変更要求はフックが拒否する)\n- `/process-change`(種別 settings)は、`true` にする変更を緩める向きの変化点として扱う\n- この構成で `performerRecord: true` にした(変化点の記録: 決定者 Takenori Kusaka、2026-12-23)\n- 自己試験に、通す場面 6 件・拒否のままの場面 11 件・既定へ戻る場面 6 件を足した\n\n写すときの決まり(CLAUDE.md。PR #9 で追加済み): 質問の文と選ばれた回答をそのまま添える。言い換えない。聞いていない判定を書かない。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `node scripts/gate/test-guard-bash.mjs`: 118 件が期待と一致\n> - 自己試験の全件(`scripts/gate/test-*.mjs`): 失敗 0(`test-results.mjs` は試験ではなく引数を要する道具で、変更の前後とも終了コード 2)\n> - `verify-gate-contract`・`check-process-rules`: エラー 0\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n## 統制の設定の陰性の確認(統制の設定を変えるときだけ書く)\n\n> この節は、席の責任者の回答を AI の担い手がそのまま写したものです。質問(原文):「…質問への回答をそのまま判定の記録にするには、この遮断を構成で外す必要があります。統制を緩める変更なので、AI維持管理者としての決定をください。」 回答(原文):「遮断を外し、AI が写す (Recommended)」(2026-12-23)\n\n通した違反の場面: 該当なし(検査を外す変更)\n結果: 外した\n確かめた者: Takenori Kusaka\n\n外した検査: フック `.claude/hooks/guard-bash.mjs` の、AI の担い手によるコメントのレビュー(`gh pr review --comment`)と記録用ブランチ `records` への push の拒否。権限設定の `gh pr review` の拒否\n止めていた場面: AI の担い手が、人の判定の受け皿(レビューの宣言行・records の様式)へ書き込む\n外した後に止めるもの: 承認(`--approve`)と変更要求(`--request-changes`)のレビュー、`gh api` による書き込み、`--admin` のマージは、フックが引き続き拒否する。AI の担い手が、聞いていない判定を書くことは止めない(指示文の規則だけに依る。写しに質問の文と回答を添えることで、後から照らせるようにする)\n受け入れた者: Takenori Kusaka\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "chore/performer-record",
+  "merge_commit_sha": "cca88667abefc441cdfbe70dd0acf6e8052a22b5",
+  "head_sha": "37c7916f9680f4407a14a5a83fc9e1fd2698c4bb",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-23T23:32:06Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-25T08:16:53Z",
+  "copied_by": "manual copy (record-copy workflow did not start: pull_request_target was blocked by the GitHub default policy until 2026-12-25). Made with the gh CLI by the AI performer (Claude Code session) using the same fields as record-copy.yml",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 158567520559,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-23T12:06:01Z",
+      "head_sha": "37c7916f9680f4407a14a5a83fc9e1fd2698c4bb",
+      "runs": [
+        {
+          "id": 51326804592,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}

@@ -1,0 +1,49 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 13,
+  "title": "docs(spike): S0-019 コンテナの中で Xberg と Lore を動かしたときの実測を記録する",
+  "body": "## 対応タスク\n\n## 変更の概要\n\n調査記録 S0-019 を足す。言語の選定(G-3)の材料で、企画の制約「実行時の外部通信なし」(QC-01)に関わる実測。**採否の推奨は書いていない。**\n\n- Ubuntu 24.04 + Node.js 22 のコンテナで、Lore 0.16.0(オフライン)と Xberg 1.5.5 が動いた。イメージは 844 MB(小さくする工夫はしていない。埋め込み・検索・Filetto のコードは含まない)\n- OCR のモデル(30 MB)を取得した後は、`--network none` でも OCR を含む抽出が成功した\n- モデルが無い状態で `--network none` にすると、OCR を要するファイル(スキャン PDF・画像)だけが失敗する。OCR を要さないファイルは成功する\n- 確かめていないこと(記録に列挙): モデルをイメージへ同梱する形、通信ができる状態で取得のほかに通信が起きるか、Node.js 以外の構成、常駐するサービスとしての起動時間とメモリ、arm64\n\n変更は `docs/spikes/S0-019-container.md`、`docs/spikes/S0-019-scripts/result.json`、`docs/spikes/README.md`(索引に 1 行)。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - 実測は 2026-12-23 に、Docker 29.6.2(linux/x86_64)で行った。単一の試行\n> - 記録の表は、実行の出力から機械的に組んだ\n> - `docker image inspect` の `Size`(約 213 MB)と `docker images` の表示(844 MB)が違う。理由は確かめていない(記録に書いた)\n> - `node scripts/gate/check-context-refs.mjs`: 参照切れ 0 件\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR3\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "docs/S0-019-container",
+  "merge_commit_sha": "540af4d203e2e4e678387805a0f68a375677d52b",
+  "head_sha": "466814b20c27f7d0e16cf3c960896cae7bda51a8",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-22T23:50:55Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-25T08:16:39Z",
+  "copied_by": "manual copy (record-copy workflow did not start: pull_request_target was blocked by the GitHub default policy until 2026-12-25). Made with the gh CLI by the AI performer (Claude Code session) using the same fields as record-copy.yml",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 158138226879,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-22T23:37:02Z",
+      "head_sha": "466814b20c27f7d0e16cf3c960896cae7bda51a8",
+      "runs": [
+        {
+          "id": 51199191215,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51199191891,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}

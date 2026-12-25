@@ -1,0 +1,49 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 8,
+  "title": "docs: 仕様が引く旧い判断記録の所在を確かめ、閉じられる未確定事項を閉じる",
+  "body": "## 対応タスク\n\n## 変更の概要\n\n仕様の未確定事項のうち、「本文が引く ADR-NNNN の所在」を旧リポジトリの履歴で確かめ、閉じる。**受入基準は変えていない。**\n\n確かめた事実:\n\n- 仕様の本文が引く ADR の番号は、旧リポジトリで 2026-08-14(PR #154、コミット `ce0256a`)に廃した判断記録(20 ファイル)を指す。コミットの説明には「判断記録(ADR)のディレクトリを廃し、決定の実体を仕様へ移す」「JWT クレームの名前空間を F-003 へ、保管層の構成を F-002 へ」とある\n- 廃止の経緯と扱いは `context/standards/product-principles.md` の「2026-08-14 より前の記録に出てくる ADR について」に書かれている\n- 現在の `context/decisions/` の 0002(REST API の枠組み)・0003(WebUI)は、2026-10 の再準拠で置き直した別の判断記録で、番号が重なる\n\n変更:\n\n- 3 つの仕様の冒頭へ、上の事実の注記を足した\n- 判断記録の所在を問う未確定事項を閉じた(各仕様 1 件ずつ。未確定事項は F-001 が 5→4、F-002 が 6→5、F-003 が 6→5)\n- F-003 の前提1「ADR-0002 が承認されている」は、廃した判断記録の承認を前提にしている。外すか書き直すかは判断が要るため、未確定事項として残し、文面を事実に合わせた\n- `product-principles.md` の「`context/decisions/` は存在しません」は現状と合わないため、置き直された事実を追記した(元の文は変えていない)\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - 旧リポジトリ(Filetto-po の main)で `git log --diff-filter=D -- context/decisions/0002-external-interface-contract.md`: 削除は `ce0256a`(2026-08-14、PR #154)\n> - `node scripts/gate/spec-lint.mjs`: 検出語 0 件 / `--gate G-2`: 未確定事項 F-001 に 4 件・F-002 に 5 件・F-003 に 5 件\n> - `node scripts/gate/check-context-refs.mjs`: 参照切れ 0 件\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR3\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "docs/spec-adr-references",
+  "merge_commit_sha": "4a6983cc1833bc7c2db879af535542b71fa971c4",
+  "head_sha": "f2eafccaf4bf0d92994e3e10a069f49ac20309c5",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-22T22:44:02Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-25T08:16:26Z",
+  "copied_by": "manual copy (record-copy workflow did not start: pull_request_target was blocked by the GitHub default policy until 2026-12-25). Made with the gh CLI by the AI performer (Claude Code session) using the same fields as record-copy.yml",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 158104044992,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-22T22:43:04Z",
+      "head_sha": "f2eafccaf4bf0d92994e3e10a069f49ac20309c5",
+      "runs": [
+        {
+          "id": 51187559760,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51187561346,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}

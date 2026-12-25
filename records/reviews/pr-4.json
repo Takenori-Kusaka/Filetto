@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 4,
+  "title": "docs: 機能仕様 F-001〜F-003 を最新の様式へ移す",
+  "body": "## 対応タスク\n\n## 変更の概要\n\n機能仕様 F-001〜F-003 を最新の様式(`templates/01-feature-spec.md`)へ移す。**受入基準・スコープ外・非機能の要求の文言は変えていない。**\n\n- frontmatter の `approved_by`・`approved_at` と、末尾の「承認(G-2 / G-4)」の節を外した。旧リポジトリ(Filetto-legacy)の判定は引き継がない。節が指していた判定記録は新しいリポジトリに無い\n- 前提の表へ「案件層の ID」の列を足した。全行が「未登録」\n- 「未確定事項」の節を足した(F-001 に 5 件、F-002 に 6 件、F-003 に 6 件)。起案したセッションが見つけた点:\n  - 特定の部品を名指しする受入基準(F-001 の基準17〜22 は Lore、F-002 の基準7〜9・19 は Docling・ExStruct・RapidOCR・multilingual-e5-small など)。言語とフレームワークの判断(PR #3 の S0-016 が材料)で変わりうる\n  - 新しいリポジトリに無い判断記録を引く箇所。仕様が引く「ADR-0002(対外インターフェース契約)」「ADR-0004(JWT クレームの契約)」は、新しいリポジトリの `context/decisions/` の 0002(FastAPI)・0004(Lore へのつなぎ方)とは別のもの\n  - 前提の案件層への登録、品質条件 QC-NN の参照(PR #2 の企画書の確定の後)、異常のときの基準の確認\n- 未確定事項が残るため、G-2・G-4 の判定は始められない(`node scripts/gate/spec-lint.mjs --gate G-2 specs/F-NNN` が件数を出す)。閉じるのは人の判断を含む\n- この PR は main から切っている。`specs/F-002/plan.md` と `specs/F-001/plan.md` は触っていない(旧様式のまま)\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `node scripts/gate/spec-lint.mjs`: 受入基準の節の検出語 0 件\n> - `node scripts/gate/spec-lint.mjs --gate G-2 specs/F-NNN`: 未確定事項 F-001 に 5 件・F-002 に 6 件・F-003 に 6 件(判定を始めない、と出る。意図どおり)\n> - `node scripts/gate/check-context-refs.mjs`: specs/ 配下の参照切れ 0 件\n> - `git diff` で、受入基準・スコープ外・非機能の要求の表の行に変更が無いことを目視した\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR3\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n",
+  "head_ref": "docs/specs-latest-form",
+  "merge_commit_sha": "0002c618511c4aa401df400a2bbb015582bfe844",
+  "head_sha": "874d6c8c236c48faa9ddf6ab4f794ebdd6ad45be",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-22T22:10:34Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-25T08:16:14Z",
+  "copied_by": "manual copy (record-copy workflow did not start: pull_request_target was blocked by the GitHub default policy until 2026-12-25). Made with the gh CLI by the AI performer (Claude Code session) using the same fields as record-copy.yml",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 158081474466,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-22T22:09:53Z",
+      "head_sha": "874d6c8c236c48faa9ddf6ab4f794ebdd6ad45be",
+      "runs": [
+        {
+          "id": 51182593217,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}

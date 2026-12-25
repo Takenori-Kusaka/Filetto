@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 9,
+  "title": "docs: 人の判断待ちで作業を止めない規則を CLAUDE.md へ足す",
+  "body": "## 対応タスク\n\nTakenori-Kusaka/process-compass#495\n\n## 変更の概要\n\nAI の担い手が人の判断待ちで作業を止めないための規則を、`CLAUDE.md` の末尾へ 1 節足す(テンプレートの常駐の規則は変えていない)。\n\n足した規則(6 行):\n\n- 着手の許可を求めない。取り消せる作業は、行ってから報告する\n- 止まるのは、人が判定するゲートの判定そのものと、取り消せない操作の 2 つだけ\n- `/pit` が「実行するコマンドはありません」と出しても手を止めない。判定に依らない作業を自分で引いて進める\n- 人が書く欄を、空けたまま渡さない。選択肢と材料を添えてまとめて聞き、答えを写す\n- 同じ報告を繰り返さない\n- 別のセッションと重なりそうなときは、メッセージで分担を決めて進める\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `node scripts/gate/check-process-rules.mjs`: エラー 0 件・警告 0 件(常駐の規則の照合は変わらず通る)\n> - `CLAUDE.md` は 238 行から 249 行になる\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR3\n\n## 指示資産の変更の確認(指示資産を変えるときだけ書く)\n\n追記の根拠: 同種の誤りが 2 回以上起きた(2026-12-22〜23 のセッションで、AI の担い手が「指示をいただければ着手します」「〜してよければ指示をください」と書いて止まった回が 10 回前後。対象は言語の選定に向けた実測、取り込み済みブランチの片づけ、スカッシュの設定、確認欄の記入)。Takenori Kusaka の指摘(2026-12-23、原文): 「指示待ちになるのはなぜ?ピットイン開発プロセスにしたがってリリースまで進めてほしいですが計画がないから?ほかセッションの対応待ちだから?」「始めてよいに決まってますが、始められない理由は?」「今回、このように作業が止まってしまったことの再発防止策をお願いします」\n既存の記述との矛盾:\nコードから導出できる内容:\n確かめた者:\n\n<!-- 上の 3 欄は、AI維持管理者が自ら読んで書く欄です。指示資産の変更は、AI維持管理者本人の承認のレビューで成立します(CLAUDE.md「指示資産と外部ツール」)。このため、この PR は AI の担い手が自分で取り込みません。材料: 既存の「人へ戻す3つの場合」は、自走を止める場合を (a) 人が確定する判断 (b) 受入基準・スコープなどを変える選択 (c) 取り消せない操作 の 3 つに限っている。足した節は (a)(c) と同じ向きで、(b) に触れていない -->\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "docs/claude-md-no-idle",
+  "merge_commit_sha": "04477a8a0e7c473cda7e5a66fe88ce583525e34f",
+  "head_sha": "96f0fc96e3d679e474beacc7b2f0c3adaba13581",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-23T11:57:34Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-25T08:16:28Z",
+  "copied_by": "manual copy (record-copy workflow did not start: pull_request_target was blocked by the GitHub default policy until 2026-12-25). Made with the gh CLI by the AI performer (Claude Code session) using the same fields as record-copy.yml",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 158486033641,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-23T10:00:08Z",
+      "head_sha": "96f0fc96e3d679e474beacc7b2f0c3adaba13581",
+      "runs": [
+        {
+          "id": 51302688672,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}

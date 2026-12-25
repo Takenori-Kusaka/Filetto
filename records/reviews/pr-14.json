@@ -1,0 +1,49 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 14,
+  "title": "docs(spike): S0-020 Xberg の OCR で字形の混入を減らせるかの実測を記録する",
+  "body": "## 対応タスク\n\n## 変更の概要\n\n調査記録 S0-020 を足す。言語の選定(G-3)の材料。**推奨は書いていない。**\n\n- Xberg の PaddleOCR のモデルの版(pp-ocrv4・v5・v6)と大きさ(mobile・server)を 5 通りに変えても、CP932 に無い漢字の混入は 0 にならなかった(12〜34 字)\n- S0-006 の字形正規化の対応表(5 字種)を S0-017 の出力へ当てると、16 字が 4 字に減る。残るのは対応表に無い字種\n- 5 通りの設定で出た 19 字種のうち、14 字種が対応表に無い\n- 一般の変換表(OpenCC 1.4.2 の `s2t` と `t2jp`)を CP932 に無い漢字だけに当てると、19 字種すべてが CP932 に在る字へ置き換わり、5 通りの設定とも 0 字になる(追加の試行)\n- 確かめていないこと(記録に列挙): 置き換えた字が原本と一致するか、OpenCC を Python 以外から使う形と辞書のライセンス、日本語用の認識モデルを Xberg へ渡す方法、ほかの OCR の裏方、正規化の後の RAG 適合性\n\n案件層のコンテキストは、日本語の文書に中国語の字形を返す OCR を「中核体験そのものの欠陥」として扱うとしている。この記録は、取り込みを Xberg へ置き換える案で、その欠陥が既定の設定では残ることと、出力の後の変換で 0 字にできる見込みがあることを示す。\n\n変更は `docs/spikes/S0-020-glyph.md`、`docs/spikes/S0-020-scripts/`(結果の JSON 3 件)、`docs/spikes/README.md`(索引に 1 行)。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - 実測は 2026-12-23 に、リポジトリの外の一時の環境(Python 3.12、`xberg` 1.5.5、Windows)で行った。単一の試行\n> - 記録の表は、結果の JSON から機械的に組んだ\n> - `node scripts/gate/check-context-refs.mjs`: 参照切れ 0 件\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR3\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n",
+  "head_ref": "docs/S0-020-glyph",
+  "merge_commit_sha": "8254834af0f6e2f94070d90ce0e2bfb311256e2d",
+  "head_sha": "a3eb8c0dd012d8cb8f6bf638bcb7e185984d9532",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-23T00:21:01Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-25T08:16:42Z",
+  "copied_by": "manual copy (record-copy workflow did not start: pull_request_target was blocked by the GitHub default policy until 2026-12-25). Made with the gh CLI by the AI performer (Claude Code session) using the same fields as record-copy.yml",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 158148543134,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-22T23:54:40Z",
+      "head_sha": "a3eb8c0dd012d8cb8f6bf638bcb7e185984d9532",
+      "runs": [
+        {
+          "id": 51202278242,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51202277064,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}

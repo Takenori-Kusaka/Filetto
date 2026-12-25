@@ -1,0 +1,49 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 21,
+  "title": "fix: カバレッジの検査が、除外の一覧の置き場と直下の NOTICE を製品のコードに数えないようにする",
+  "body": "## 対応タスク\n\n## 変更の概要\n\nカバレッジの検査(`scripts/gate/coverage-check.mjs`)が「製品のコード」を数えるとき、採用者の除外の一覧(`.github/stack-exclusions.json`。区分 non-product)の置き場と、直下の `NOTICE` を数えないようにする。\n\n**直す理由**: 構成のアダプタを `node` にすると、製品のコードを置く前の雛形だけの状態で、検査が「測定対象が0行ですが、製品のコードがあります(NOTICE, docs/spikes/…/*.py ほか)」と失敗する。`docs/spikes` は PR #5 で「製品でない」と登録済み(契約検査はこの一覧を読んで外す)だが、カバレッジの検査は一覧を読んでいなかった。`NOTICE` は `LICENSE` と同じ文書だが、製品でないものの一覧に無かった。このままでは、アダプタの切り替え(製品のコードと同じ PR にできない)が G-5 を通らない。\n\n変更:\n\n- `coverage-check.mjs`: `excludedPlaces()` を足し、`productFilter()` が除外の一覧の置き場を外す。一覧が無い・読めない・不備のある行(記名が無いなど)は外さない(数える側へ倒す)\n- `check-pr.mjs`: 製品でないものの一覧(`NON_PRODUCT`)に、直下の `NOTICE` を足す(下の階層の `NOTICE` は製品のコードのまま)\n- `test-coverage-scope.mjs`: 6 件を足す(除外の一覧なしは失敗 / 一覧の置き場は数えない / 一覧の外は失敗のまま / 記名の無い行は外さない / 読めない一覧は外さない)\n\n本家(pit-in-template)へも同じ修正を出す。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `node scripts/gate/test-coverage-scope.mjs`: 85 件が期待と一致\n> - `node scripts/gate/test-stack-coverage.mjs`: 47 件 / `test-adapter.mjs`: 246 件 / `test-check-pr.mjs`: 328 場面 / `test-brief-thresholds.mjs`: 55 件が一致\n> - `node scripts/gate/verify-gate-contract.mjs`・`check-process-rules.mjs`: エラー 0 件\n> - このリポジトリの `productFiles()`(アダプタ node)は、修正の前は 16 件(NOTICE と docs/spikes の 15 件)、修正の後は 0 件\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n## 統制の設定の陰性の確認(統制の設定を変えるときだけ書く)\n\n通した違反の場面: 除外の一覧の外(`tools/run.py`)に製品のコードを置き、測定対象が 0 行の被覆の記録で検査を走らせた(自己試験 `test-coverage-scope.mjs` の場面「除外の一覧の外の製品のコード」)\n結果: 外した\n確かめた者: Takenori Kusaka\n\n外した検査: カバレッジの検査の「製品のコード」の数え上げのうち、除外の一覧(.github/stack-exclusions.json)の置き場と、直下の NOTICE\n止めていた場面: docs/spikes のスクリプトと NOTICE があるだけで、測定対象が 0 行の状態が失敗する\n外した後に止めるもの: 除外の一覧の外に製品のコードがある 0 行の状態は、引き続き失敗する(自己試験の場面で確認)。記名の無い行・読めない一覧は除外しない。一覧の記名は契約検査が検査する\n受け入れた者: Takenori Kusaka\n\n> 上の欄は、Takenori Kusaka(AI維持管理者の席の責任者)が、2026-12-25 に質問のツール(AskUserQuestion)への回答で確認し、受け入れた内容を、AI の担い手がそのまま写したものです(構成の `guard.performerRecord`)。質問(原文の要旨): 「カバレッジの検査を直す PR です。…検査装置の変更なので「陰性の確認」の欄が要ります。次の内容を Takenori さんの確認・受け入れとして記入してよいですか。」選ばれた回答(原文): 「この内容で記入して取り込む」。「通した違反の場面」の行は、回答の文面の「自己試験の場面で確認」が指す場面を AI の担い手が書いた。\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "fix/coverage-stack-exclusions",
+  "merge_commit_sha": "2f4f8a755e191207668fb9d5d22b6389d6c530e1",
+  "head_sha": "e97a6aab42112acda18e24d1807426b4609b1bd7",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-25T03:35:30Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-25T08:17:01Z",
+  "copied_by": "manual copy (record-copy workflow did not start: pull_request_target was blocked by the GitHub default policy until 2026-12-25). Made with the gh CLI by the AI performer (Claude Code session) using the same fields as record-copy.yml",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 159781510778,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-24T23:46:25Z",
+      "head_sha": "e97a6aab42112acda18e24d1807426b4609b1bd7",
+      "runs": [
+        {
+          "id": 51687590907,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51686964162,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "failure"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}

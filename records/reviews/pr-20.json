@@ -1,0 +1,58 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 20,
+  "title": "docs: F-001 の機能仕様と実装計画を、言語の決定(ADR-0004)と実測(S0-023)に合わせて改める",
+  "body": "## 対応タスク\n\n## 変更の概要\n\nF-001(ファイル操作を可逆にする倉庫)の機能仕様と実装計画を、実装の言語の決定(ADR-0004。TypeScript / Node.js、Lore の JavaScript の SDK をオフラインで使う)と実測(S0-023)に合わせて改める。**G-4(機能仕様承認)の判定対象。**\n\n受入基準は 22 件から 32 件になった。基準 1〜6・8〜19 の文言は変えていない。既存の番号は振り直していない。\n\n| 基準 | 扱い | 決めた者 |\n| --- | --- | --- |\n| 7 | 変更(ゴミ箱内の実体と、保管済みのすべてのバージョンを消す) | Takenori Kusaka(2026-12-25 の質問への回答) |\n| 20 | 変更(Lore の検証に頼らず、ハッシュの照合で検出する) | 同上 |\n| 21 | 変更なし(残す) | 同上 |\n| 22 | 変更(`loreserver` へ接続できない場合 → Lore の保管領域を開けない場合) | 同上 |\n| 23・24・25 | 新設(ハッシュの記録、定期検証での照合、取得時に一致しない場合は内容を返さず HTTP 500) | 同上 |\n| 26〜32 | 新設(異常のときの基準 6 件と、無期限のときの表示)。**AI の担い手の起案。G-4 の判定で確定する** | 未確定 |\n\nそのほかの変更:\n\n- 前提1(`loreserver` の常駐)を消し、前提5(Lore から、指定したファイルの全バージョンを消す手段がある。未検証)を足した。前提 2〜5 を案件層(`context/projects/P-001.md` の前提 8〜11)へ登録した\n- 受入基準の表に「品質条件」の列を足し、企画書の QC-02・QC-03 を対応する行へ書いた\n- 正常の基準と異常のときの基準の対応の表を足した(置いていない基準は理由を書いた)\n- 未確定事項 4 件を閉じた\n- 実装計画を TypeScript の構成で書き直した(12 タスク。旧計画は Python の 13 タスク)。Task-3 以降は、REST API の枠組みと MCP サーバーの組み方の判断記録(未起案)の採用の後に着手する\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `node scripts/gate/spec-lint.mjs --gate G-4 specs/F-001`: 曖昧語 0 件、未確定事項 0 件、どのタスクにも現れない受入基準なし(受入基準 32 件、タスク 12 件)\n> - `node scripts/gate/check-context-refs.mjs`: 参照切れ 0 件\n> - `node scripts/gate/next.mjs`: F-001 は「機能仕様承認(G-4)待ち」\n> - 変えていない基準の文言は、プログラムで行ごとに置き換えたため、元の文字のまま\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nADR: ADR-0004\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "docs/f-001-spec-ts",
+  "merge_commit_sha": "f28ee61db88b95c3005182c97639b17154a1fd7a",
+  "head_sha": "654eb5bb9615bfa700fb4af2b961a85cdc266746",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-25T03:35:26Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-25T08:16:58Z",
+  "copied_by": "manual copy (record-copy workflow did not start: pull_request_target was blocked by the GitHub default policy until 2026-12-25). Made with the gh CLI by the AI performer (Claude Code session) using the same fields as record-copy.yml",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 159780937052,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-24T23:45:04Z",
+      "head_sha": "654eb5bb9615bfa700fb4af2b961a85cdc266746",
+      "runs": [
+        {
+          "id": 51687541095,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [
+    {
+      "id": 6502058555,
+      "state": "COMMENTED",
+      "commit_id": "654eb5bb9615bfa700fb4af2b961a85cdc266746",
+      "submitted_at": "2026-12-24T23:37:33Z",
+      "author_association": "OWNER",
+      "user": {
+        "id": 22556919,
+        "login": "Takenori-Kusaka",
+        "type": "User"
+      },
+      "body": "G-4: 通過\n確認した項目: 判定者が基準の項目ごとに書いた確認は無い(下の写しのとおり、質問への回答で判定した)。G-2 を統合した判定(探索ステージ S0)。G-2 基準5・G-4 基準5 の層の割り当ては SC-M(下の 2 つ目の回答)\n引き受けた前提: P-001 前提11(Lore の JavaScript の SDK に、指定したファイルの保管済みのすべてのバージョンを消す手段がある。F-001 前提5)\n\n対象: F-001 / PR #20\n\n---\n\n**この判定は、判定者(価値責任者の席の責任者 Takenori Kusaka)が質問のツール(AskUserQuestion)への回答で行ったものです。AI の担い手(Claude Code のセッション)が、質問の文と選ばれた回答をそのまま写しています。** AI の判断ではありません。写すことは、構成の `guard.performerRecord: true`(2026-12-23、Takenori Kusaka の決定。PR #18)に基づきます。\n\n回答の日: 2026-12-25\n\n**1. G-4 の判定**\n\n- 質問(原文): 「【G-4 機能仕様承認: F-001】PR #20 の機能仕様と実装計画を判定してください。先の 4 つの回答(基準22 の書き換え、ハッシュの照合の 3 基準、基準21 を残す、完全削除は版も消す)を反映済みです。加えて AI が起案した基準が 7 件あります: 26(ゴミ箱に無い項目の復元は 404)/ 27(存在しないファイルの削除・リネーム・移動は 404)/ 28(リネーム・移動先に同名があれば 409 で実行しない)/ 29(存在しない版の取得は 404)/ 30(保持期間の値を解釈できなければ起動を中止)/ 31(原本ディレクトリの外を指すパスは 400 で実行しない)/ 32(保持期間が無期限の間、残日数の代わりに「無期限」と表示)。実装計画は 12 タスクで、機械検査は通過(曖昧語 0、未確定事項 0、どのタスクにも現れない基準なし)。この基準をすべて満たしても、作りたかったものにならない場合はありませんか。」\n- 選択肢: 「G-4: 通過」/「通過。ただし起案の 7 件から外すものがある」/「差し戻し」\n- 選ばれた回答(原文): 「G-4: 通過」 — 選択肢の説明: 「受入基準 32 件と実装計画 12 タスクを承認する。未検証の前提5(Lore から版を消す手段がある。P-001 前提11)を引き受ける。回答を Takenori Kusaka(価値責任者)の判定として PR #20 のレビューに写し、取り込む。」\n\n**2. スコープの層(G-2 基準5・G-4 基準5)**\n\n- 質問(原文): 「【G-4 基準5: F-001 のスコープの層】F-001 を、合意した範囲のどの層に置きますか。いまの仕様は SC-P です(旧リポジトリでの割り当て)。可逆な操作は、安全重要度を CL0 とした根拠になっている機能です。」\n- 選択肢: 「SC-P のまま」/「SC-M(必ず出す)」/「SC-B(調整枠)」\n- 選ばれた回答(原文): 「SC-M(必ず出す)」 — 選択肢の説明: 「初回の公開に必ず含める範囲へ上げる。」\n\n**3. この判定の前に、同じ日に質問への回答で決まっていた点(仕様の「2026-12-25 に改めた点」の節に記載)**\n\n- 基準22・前提1: 「保管領域を開けない場合へ書き換える (Recommended)」\n- 基準20・16: 「ハッシュの照合を基準に足す (Recommended)」\n- 基準21: 「基準21 を残す (Recommended)」\n- 基準7: 「版も消す。消せることは前提として引き受ける (Recommended)」\n\n**回答の後の変更**: 2 つ目の回答(SC-M)を仕様の frontmatter と実装計画の本文へ反映した(654eb5b)。受入基準・前提・スコープ外の本文は、回答の後に変えていない。\n\n**機械が確認した項目**(`node scripts/gate/spec-lint.mjs --gate G-4 specs/F-001`): 曖昧語 0 件 / 未確定事項 0 件(前提条件1)/ どのタスクにも現れない受入基準なし(受入基準 32 件、タスク 12 件)。\n\n判定者が質問の文のほかに何を読んだかは、この記録からは分からない。\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+      "edited_by": null
+    }
+  ],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}

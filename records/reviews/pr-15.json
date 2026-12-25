@@ -1,0 +1,49 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 15,
+  "title": "docs(spike): S0-021 Rust から Xberg を直接呼んだときの実測を記録する",
+  "body": "## 対応タスク\n\n## 変更の概要\n\n調査記録 S0-021 を足す。言語の選定(G-3)の材料。**採否の推奨は書いていない。**\n\n- Rust から Xberg 1.5.5 を直接呼ぶプログラムが、コンテナの中でビルドでき、動いた\n- ビルドの条件: Rust 1.99 以上(この機械の 1.96.0 ではビルドできない)。機能 `ocr` を有効にすると cmake・clang が要る。コンパイルは 7 分 45 秒\n- 実行用のイメージは 303 MB(`debian:trixie-slim` + 実行ファイル 134 MB。Lore を含まない)\n- 抽出結果は Python のバインディング(Windows)と 12 ファイル中 11 が一致。残る 1 ファイルは 1 文字だけ違う(Python と Linux の Node.js は「查」、Rust は「査」)。原因は確かめていない\n- モデルの取得後は `--network none` でも 12 ファイルを抽出できた\n- 確かめていないこと(記録に列挙): Rust から Lore を使う形、1 文字の違いの原因、機能 `ocr` を外した場合、差分のビルドの時間\n\n変更は `docs/spikes/S0-021-xberg-rust.md`、`docs/spikes/S0-021-scripts/result.json`、`docs/spikes/README.md`(索引に 1 行)。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - 実測は 2026-12-23 に、Docker 29.6.2(linux/x86_64)で行った。単一の試行\n> - 1 回目のビルドは cmake が無く失敗した。道具を足した 2 回目で成功した\n> - 1 文字の違いは、Linux のコンテナの Node.js で同じファイルを抽出して切り分けた(Node.js は Python と全文が一致)\n> - 記録の表は、実行の出力から機械的に組んだ\n> - `node scripts/gate/check-context-refs.mjs`: 参照切れ 0 件\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR3\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "docs/S0-021-xberg-rust",
+  "merge_commit_sha": "389cc9e057f8e911a5dfc19301dfb4f3f3c64da3",
+  "head_sha": "bab8cd75a4ef5534219214e9512183499c32e92d",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-23T04:15:57Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-25T08:16:45Z",
+  "copied_by": "manual copy (record-copy workflow did not start: pull_request_target was blocked by the GitHub default policy until 2026-12-25). Made with the gh CLI by the AI performer (Claude Code session) using the same fields as record-copy.yml",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 158173277972,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-23T00:36:05Z",
+      "head_sha": "bab8cd75a4ef5534219214e9512183499c32e92d",
+      "runs": [
+        {
+          "id": 51209613057,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51209614048,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}

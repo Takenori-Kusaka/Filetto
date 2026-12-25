@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 3,
+  "title": "docs(spike): S0-016 実装の言語とフレームワークを選び直すための部品調査を起案する",
+  "body": "## 対応タスク\n\n## 変更の概要\n\n`context/projects/P-001.md` の未決の論点(実装の言語とフレームワーク)の調査記録 S0-016 の案。G-3(技術設計判断)の材料にする。**実測なし。採否は未判定。推奨は書いていない。**\n\n- 変更は `docs/spikes/S0-016-language-and-framework.md`(新規)と `docs/spikes/README.md`(索引に 1 行)\n- 調べた範囲: パース・OCR・埋め込み・全文検索とベクトル検索・MCP の SDK・Lore の SDK・REST とファイル監視と配布・WebUI の配信を、Python / Go / Rust / TypeScript で\n- 並べた選択肢: (A) Python のまま (B) Go 単体 (C) Rust 単体 (D) Go または Rust の中核 + Python のパース用サイドカー (E) TypeScript\n- 次に実測で確かめる候補を 8 件挙げた。実施するかと順序は人が決める\n- **出典の確かさ**: URL(72 件)は、調査を行ったサブエージェントが 2026-12-22 に開いたもの。この PR を起案したセッションは、出典を開き直していない。本文で「未確認」「推測」と書いた箇所は 43 か所ある\n- この PR は main から切っている(PR #1 に依らない)。main の `context/projects/P-001.md` にある参照切れ 5 件は PR #1 が直すもので、この PR の変更によるものではない\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `node scripts/gate/check-context-refs.mjs`: この PR が足したファイルに参照切れは無い(main に残る 5 件は `context/projects/P-001.md` のもので、PR #1 が直す)\n> - 出典の URL 72 件は、起案したセッションでは開き直していない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR3\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n",
+  "head_ref": "docs/S0-016-language-and-framework",
+  "merge_commit_sha": "9619bed58a6b9b376bb1f5694d284573c39a0620",
+  "head_sha": "1f19b3880dcbf97dba661bec2c96f697f6cc598f",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-22T22:10:30Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-25T08:16:12Z",
+  "copied_by": "manual copy (record-copy workflow did not start: pull_request_target was blocked by the GitHub default policy until 2026-12-25). Made with the gh CLI by the AI performer (Claude Code session) using the same fields as record-copy.yml",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 158081323417,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-22T22:09:43Z",
+      "head_sha": "1f19b3880dcbf97dba661bec2c96f697f6cc598f",
+      "runs": [
+        {
+          "id": 51182593434,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}

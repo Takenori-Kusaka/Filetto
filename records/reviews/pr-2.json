@@ -1,0 +1,49 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 2,
+  "title": "docs: 企画書を最新の様式へ移した v5.0 を起案する",
+  "body": "## 対応タスク\n\n## 変更の概要\n\n企画書を最新の様式(`templates/06-project-brief.md`)へ移した v5.0。G-1 の判定の材料にする。**G-1 の判定は、この PR の取り込みとは別に、事業決裁者が行う。**\n\n- 変更は `docs/project-brief.md` の 1 ファイル。旧版 v4.1(704 行)は Filetto-legacy にある。旧版の承認は引き継がない\n- **転記**: 戦略整合、自社が勝てる理由、投資対効果の行、品質条件 QC-01〜04、事業リスクの節(「承認した案(B)が抱えるリスク」を含む)、コア機能、スコープ外(「実測にもとづくスコープ外」「判定していないこと」を含む)、スコープ3層と必須制約は、旧版の節・表をプログラムで文字どおり写した\n- **草案**: 目的と価値仮説(対象の利用者・いま起きていること・問題である理由、観測する変化、裏づけの表)と、層2 の「想定する利用者」の行。印を外すのは価値責任者\n- **Takenori Kusaka の決定を写した欄**(2026-12-23): 保証範囲(層1 なし)、外枠、中止条件(旧版の 8 件を採用。条件 1・2 の判定の時期は SG-0 で日付を置く。条件 3 から累計投入量の上限を外す)、言語を選び直すリスクの方針(受容・事業決裁者)、判定に使う値の 7 欄\n- **未記入のまま残した欄**(5 つ。G-1 の判定までに人が書く): 現在の代替手段、その代替手段が使われ続ける条件、安定性指標の記録事項、事象を送る経路の判断基準、ファストトラックの適用回数の上限\n\n### 検出の指摘と対処\n\n起案したセッションの文脈を持たないエージェントに、検出役として読ませた(承認ではない)。指摘は 32 件(事実・転記の誤り 12、定め・様式との不一致 11、機械の検査 2、軽微 7)。\n\n- 「転記」と印を付けた欄に、言い換え・脱落・合成があった → 旧版を文字どおり写す形へ改めた\n- 裏づけの表の事実の誤り(「障壁の一位」は調査記録の表と合わない、など) → 直した。「障壁の一位」は旧版から引き継がれた誤り\n- 人が決める欄に AI の担い手が本文を置いていた → 外した\n- 「(未記入)+旧版の値」の書き方が、機械には記入済みと読まれていた → 欄は「未記入」だけにし、材料は欄の外へ移した\n- 組み直した後の版を、検出役にもう一度読ませることはしていない\n\n### 残っている論点(判断は人)\n\n- 出所の区分の語彙は様式の 3 つに限られる。起案者自身の実測(S0-004・S0-013)は「二次資料」とし、裏づけの欄に「利用者の観測ではない」と書いた。実在の顧客・利用者の観測は 0 件\n- コア機能の表の「安全重要度を CL1 から CL0 へ下げた根拠そのもの」は旧版の記述。D-0 節16(2026-12-22)は、引き下げの根拠を「該当なし」としている(企画書に事実として併記した)\n- 期待効果(短期)の期日(2026-09 末)は旧版のまま。過ぎている\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `node scripts/gate/check-g1.mjs`: 「G-1 企画書は機械検査を通過しました」(終了コード 0)。決定を写す前は、未記入の 4 欄(保証範囲、外枠、AI の利用で期待する成果、比較の基準値)で失敗していた\n> - `node scripts/gate/check-context-refs.mjs`: 参照切れ 0 件\n> - 転記の欄は、旧版のファイルから見出しと行頭の一致で取り出すスクリプトで組んだ(手で写していない)\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR3\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "docs/project-brief-v5",
+  "merge_commit_sha": "2753c6950c3ced39f9aa60edc7939f1217470f86",
+  "head_sha": "e7a927ce8165e2bf6a7e44b3380bd3c958e77c98",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-22T22:31:57Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-25T08:16:09Z",
+  "copied_by": "manual copy (record-copy workflow did not start: pull_request_target was blocked by the GitHub default policy until 2026-12-25). Made with the gh CLI by the AI performer (Claude Code session) using the same fields as record-copy.yml",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 158096246707,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-22T22:31:28Z",
+      "head_sha": "e7a927ce8165e2bf6a7e44b3380bd3c958e77c98",
+      "runs": [
+        {
+          "id": 51185475009,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51185414773,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}

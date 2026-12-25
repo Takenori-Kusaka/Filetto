@@ -1,0 +1,49 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 5,
+  "title": "chore: 調査用スクリプトを製品でないパスとして除外の一覧へ登録する",
+  "body": "## 対応タスク\n\n## 変更の概要\n\n調査用スクリプト(`docs/spikes` 配下の `.py` 13 件)を、製品でないパスとして `.github/stack-exclusions.json` へ登録する。統制の設定の変更。\n\n- **PR #1 の上に積んでいる**(名簿が要るため)。#1 を取り込むまで、差分に #1 の変更が含まれる。この PR の変更は `.github/stack-exclusions.json` の 1 ファイル(新規)\n- 経緯: アダプタが `undetermined` のため、契約検査(gate-contract)が調査用スクリプトを「構成に宣言していないスタック python の製品のコード」として失敗させていた(PR #1 で観測)\n- 登録の内容: パス `docs/spikes` / 区分 `non-product` / 理由「調査記録に付けた実測用のスクリプトと評価用のコーパスで、製品に含めず、配布もしない」/ 記名 Takenori Kusaka。**内容と記名は Takenori Kusaka が 2026-12-22 に決めたもの**で、AI の担い手はそれを写した\n- 手元の `node scripts/gate/verify-gate-contract.mjs`: エラー 0 件。警告「製品でないとして除外したパス 1 件(docs/spikes: 13 件)。登録してあることは、検査したことではありません。除外は秘匿情報の検査(基準7)に効きません」\n- 言語が決まり、アダプタを切り替えた後も、この除外は残る(調査用スクリプトは製品のスタックの検査の外に置かれる)\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `node scripts/gate/verify-gate-contract.mjs`: エラー 0 件。警告「製品でないとして除外したパス 1 件(docs/spikes: 13 件)」\n> - 除外を置く前の同じコマンド: 「構成に宣言していないスタック python の製品のコードがあります(…拡張子 13 件)」のエラー 1 件(PR #1 の CI でも同じ失敗)\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n確定した者: <区分を確定した人の氏名。作成を指示した者以外の名簿の人>\n\n## 統制の設定の陰性の確認(統制の設定を変えるときだけ書く)\n\n<!-- 2026-12-23 に Takenori Kusaka が内容を確認し、受け入れた。AI の担い手が、その決定を写した -->\n\n通した違反の場面: docs/spikes の .py 13 件がある状態で、除外を置かずに契約検査を走らせた(PR #1 の CI の gate-contract で観測。「構成に宣言していないスタック python の製品のコードがあります」)\n結果: 外した\n確かめた者: Takenori Kusaka\n\n外した検査: 契約検査の「宣言していないスタックの製品コード」の検出(docs/spikes 配下に限る)\n止めていた場面: docs/spikes の .py 13 件がある状態で契約検査が失敗する\n外した後に止めるもの: docs/spikes の外の宣言の無いスタックは引き続き契約検査が止める。秘匿情報の検査は除外に依らず docs/spikes にも掛かる\n受け入れた者: Takenori Kusaka\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n\n",
+  "head_ref": "chore/stack-exclusions-spikes",
+  "merge_commit_sha": "ec099d5fc38d16c420ce82653fbd9c526b23353b",
+  "head_sha": "5d95a348561e0c35763df9bdafcd834f484c5b1b",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-22T22:07:43Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-25T08:16:17Z",
+  "copied_by": "manual copy (record-copy workflow did not start: pull_request_target was blocked by the GitHub default policy until 2026-12-25). Made with the gh CLI by the AI performer (Claude Code session) using the same fields as record-copy.yml",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 157758358873,
+      "status": "completed",
+      "conclusion": "failure",
+      "completed_at": "2026-12-22T15:03:55Z",
+      "head_sha": "5d95a348561e0c35763df9bdafcd834f484c5b1b",
+      "runs": [
+        {
+          "id": 51089973257,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "id": 51089966850,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "failure"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}

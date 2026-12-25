@@ -1,0 +1,49 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 6,
+  "title": "chore: AI の担い手のマージを許す(本家の変更の取り込みと構成の変更)",
+  "body": "## 対応タスク\n\nTakenori-Kusaka/process-compass#495 / Takenori-Kusaka/pit-in-template#86\n\n## 変更の概要\n\nAI の担い手が `gh pr merge` を実行できるようにする。2 つのコミットから成る。\n\n1. **本家の変更の取り込み**(`pit-in-template#86` と同じ差分。本家では未取り込み): 構成の値 `guard.performerMerge` を足す。値が `true` のときだけ、権限設定とフックが `gh pr merge` を通す。常駐の規則 CR-037・CR-095 と `implement` の手順8 の文面を改める。このコミットだけでは挙動は変わらない\n2. **構成の変更**(`/process-change` 種別 settings): `guard.performerMerge: true`。緩める向きの変更。決定した者は Takenori Kusaka(2026-12-22 の指示「AI にマージさせる選択肢をブロックしていること自体が問題です。…ルールを直してください」)。理由は構成書の履歴に記録した\n\n取り込んだ後の挙動:\n\n- AI の担い手は `gh pr merge` を実行できる。**AI の担い手のマージは承認ではない**\n- ゲートの判定を要する変更は、判定記録がそろうまでマージしない(規則の文面。機械は止めない)\n- `gh pr merge --admin`、`gh api` によるマージ、承認・レビュー(`gh pr review`)は拒否のまま\n\n知っておくこと:\n\n- 本家(#86)が未取り込みのため、Filetto が本家より先に進む。本家の PR が変われば、こちらも合わせ直す\n- 取り込んだテンプレートの記録(種別 intake)は、本家の取り込みの後に行う。それまで、契約検査が強制層の要約値の不一致を注記に出す(合否に使わない)\n- 統制の設定と指示資産を変える PR のため、下の 2 つの節は人が書く欄\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `node scripts/gate/test-guard-bash.mjs`: 94 件が期待と一致\n> - `node scripts/gate/check-process-rules.mjs`: エラー 0 件 / `node scripts/gate/check-d0.mjs`: エラー 0 件\n> - 変化点の予行(`--dry-run`): 「統制を緩める向きの変更」に 1 行、ほかの差分なし\n> - 適用の後: `.claude/settings.json` の `gh pr merge` の拒否 0 行(適用の前は 2 行)、`gh pr review` の拒否 2 行は残る。`.claude/guard.json` の `performerMerge: true`\n> - 本家の一時の複製で、フックに `gh pr merge 3 --squash` を渡すと、既定では終了コード 2、許した構成では 0。`--admin` と `gh pr review` は許した構成でも 2(pit-in-template#86 の本文)\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n確定した者: <区分を確定した人の氏名>\n\n## 統制の設定の陰性の確認(統制の設定を変えるときだけ書く)\n\n<!-- 人が確かめて書く欄です。AI は書いていません。検査を意図して外す変更のため、結果は「外した」になります。下は書くときの材料です -->\n\n> 材料(AI の担い手が観測した事実): 外した検査は、権限設定の `Bash(gh pr merge:*)`・`PowerShell(gh pr merge:*)` の拒否と、フック `.claude/hooks/guard-bash.mjs` の `gh pr merge` の拒否。止めていた場面は、AI の担い手が `gh pr merge` を実行すること。外した後に止めるものは、フックの `--admin` と `gh api` によるマージの拒否、`gh pr review` の拒否、常駐の規則 CR-037(判定記録がそろうまでマージしない)。\n\n通した違反の場面:\n結果:\n確かめた者:\n\n外した検査:\n止めていた場面:\n外した後に止めるもの:\n受け入れた者:\n\n## 指示資産の変更の確認(指示資産を変えるときだけ書く)\n\n追記の根拠: Takenori-Kusaka/process-compass#495\n既存の記述との矛盾:\nコードから導出できる内容:\n確かめた者:\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "chore/intake-performer-merge",
+  "merge_commit_sha": "463224b1cc37a03040780d9e1fb4e278542ff3cb",
+  "head_sha": "e2c3640ed30fae6fec6c950a46faf9fab1897779",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-22T15:01:05Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-25T08:16:20Z",
+  "copied_by": "manual copy (record-copy workflow did not start: pull_request_target was blocked by the GitHub default policy until 2026-12-25). Made with the gh CLI by the AI performer (Claude Code session) using the same fields as record-copy.yml",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 157755086031,
+      "status": "completed",
+      "conclusion": "failure",
+      "completed_at": "2026-12-22T14:59:47Z",
+      "head_sha": "e2c3640ed30fae6fec6c950a46faf9fab1897779",
+      "runs": [
+        {
+          "id": 51089131396,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "id": 51089130729,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "failure"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}

@@ -1,0 +1,49 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 16,
+  "title": "docs(spike): S0-022 Lore を CLI から呼んだときの実測を記録する",
+  "body": "## 対応タスク\n\n## 変更の概要\n\n調査記録 S0-022 を足す。言語の選定(G-3)の材料。**採否の推奨は書いていない。**\n\n- Lore 0.16.0 の CLI を、通信を切ったコンテナ(`--network none`)の中で呼び、リポジトリの作成・保存 2 回・履歴・過去の版の取り出しが成功した\n- CLI を別のプロセスとして呼ぶ形は、実装の言語に依らず使える(Rust・Go で、SDK が無い・試せない場合の経路)\n- CLI の実行ファイルは 73.5 MB。1 回の呼び出しは 25〜58 ミリ秒\n- 確かめていないこと(記録に列挙): Rust のクレートや C API を直接呼ぶ形、CLI の出力を機械が読む形、呼び出しのたびにプロセスを起こす費用、版の削除と保管領域の検証\n\n変更は `docs/spikes/S0-022-lore-cli.md`、`docs/spikes/S0-022-scripts/result.json`、`docs/spikes/README.md`(索引に 1 行)。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - 実測は 2026-12-23 に、Docker 29.6.2(linux/x86_64)で行った。単一の試行\n> - 最初の試行は、コマンドの書き方の誤りで 3 つの操作が失敗した。書き方を直した 2 回目が記録の値\n> - 記録の表は、実行の出力から機械的に組んだ\n> - `node scripts/gate/check-context-refs.mjs`: 参照切れ 0 件\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR3\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "docs/S0-022-lore-cli",
+  "merge_commit_sha": "61fe3032d47932a83f2dd4d44719bfb67a29019b",
+  "head_sha": "3b1bad56bba66d4b0d71d1bb61b9aebbbbc47480",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-23T07:45:45Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-25T08:16:47Z",
+  "copied_by": "manual copy (record-copy workflow did not start: pull_request_target was blocked by the GitHub default policy until 2026-12-25). Made with the gh CLI by the AI performer (Claude Code session) using the same fields as record-copy.yml",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 158292035123,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-23T04:17:31Z",
+      "head_sha": "3b1bad56bba66d4b0d71d1bb61b9aebbbbc47480",
+      "runs": [
+        {
+          "id": 51245383838,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51245382534,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}

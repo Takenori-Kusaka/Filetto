@@ -1,0 +1,58 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 17,
+  "title": "docs: 実装の言語とフレームワークの選定を判断記録に起案する(ADR-0004)",
+  "body": "## 対応タスク\n\n## 変更の概要\n\n実装の言語とフレームワークの選定を、判断記録 ADR-0004 として起案する。**G-3(技術設計判断)の判定の対象です。この PR は、AI の担い手が自分で取り込みません。**\n\n起案した決定:\n\n1. サーバーの実装の言語を TypeScript、実行環境を Node.js とする(WebUI の SvelteKit と合わせて、保守する言語を 1 つにする)\n2. 取り込みに Xberg の Node.js のバインディングを使い、抽出の後に、CP932 に無い漢字だけを日本の字体へ変換する段を置く\n3. 版の保管に、Lore の JavaScript の SDK をオフラインで使う(`VersionStore` の境界の背後)\n4. ADR-0002(FastAPI)を全部置き換える。REST と MCP の枠組みは、実測のうえ別の判断記録で決める\n\n採らなかった案と理由(判断記録の表): Python のまま / Rust / Go / サイドカー / Bun・Deno。\n\n材料は調査記録 S0-016〜S0-022(部品の調査、Xberg での 15 問、Lore と Xberg を Node.js から呼ぶ、コンテナと通信なし、字形、Rust、Lore の CLI)。どの値も単一の試行で、同じ条件での比較ではない。\n\n### 判定のときに見てほしい点\n\n- **この決定で解決しないことが 7 つある**(判断記録の「影響」)。神エクセルの 1 問(項番と項目名の対応)、字形の変換の正しさ、位置の取得、埋め込みと検索、MCP と REST の枠組み、ファイル監視、Lore の版の削除と保管領域の検証。いずれも未実測か未解決\n- **リスク区分は起案の時点で R2 と見ている**。R1 と確定する場合、「検討した選択肢」の理由の欄は人が書き直す決まり(`adr-write` の手順4)\n- **Go は測っていない**(機械の Go が 32 ビット版)。Go を候補に残すなら、判定の前に実測が要る\n- 判断記録の「状態」と「判定日」の日付は起案日(2026-12-23)。判定の日が違えば直す\n- 8 月に、判断記録が設計判断のたびに増えて廃した経緯がある(`context/standards/product-principles.md`)。この判断記録は、言語と中核の部品という大きな決定 1 件として起こした\n\n### 判定の仕方(G-3)\n\n技術判断者の席の責任者が、この PR へレビュー(コメント)を出し、本文の 1 行目に宣言行を書く。\n\n- 通す場合: `G-3: 通過`\n- 差し戻す場合: `G-3: 差し戻し / 基準 N / 期限 YYYY-MM-DD`\n\n変更は `context/decisions/0004-implementation-language-typescript.md`(新規)、`context/_archive/decisions/0002-rest-api-framework-fastapi.md`(状態を「置き換え」にして保管領域へ移動)、`context/projects/P-001.md`、`docs/spikes/S0-016-language-and-framework.md`(参照の付け替え)。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `node scripts/gate/check-decisions.mjs`: 採用 2 件 / 置き換え 1 件、不一致 0 件、エラー 0 件\n> - `node scripts/gate/check-context-refs.mjs`: 参照切れ 0 件\n> - 判断記録の数値は、調査記録 S0-016〜S0-022 から写した\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nADR: ADR-0004\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "docs/adr-0004-language-typescript",
+  "merge_commit_sha": "5fc37b182074d733db1ba32949f35fa50c3313f7",
+  "head_sha": "0824d1cb4056b31cd36ea52cde86d106c3aa8276",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-24T05:41:14Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-25T08:16:50Z",
+  "copied_by": "manual copy (record-copy workflow did not start: pull_request_target was blocked by the GitHub default policy until 2026-12-25). Made with the gh CLI by the AI performer (Claude Code session) using the same fields as record-copy.yml",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 159041424733,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-23T23:40:06Z",
+      "head_sha": "0824d1cb4056b31cd36ea52cde86d106c3aa8276",
+      "runs": [
+        {
+          "id": 51464343242,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [
+    {
+      "id": 6488512393,
+      "state": "COMMENTED",
+      "commit_id": "0824d1cb4056b31cd36ea52cde86d106c3aa8276",
+      "submitted_at": "2026-12-23T23:33:44Z",
+      "author_association": "OWNER",
+      "user": {
+        "id": 22556919,
+        "login": "Takenori-Kusaka",
+        "type": "User"
+      },
+      "body": "G-3: 通過\n確認した項目: 判定者が基準の項目ごとに書いた確認は無い(下の写しのとおり、質問への回答で判定した)\n判定した判断記録: ADR-0004\n\n---\n\n**この判定は、判定者(技術判断者の席の責任者 Takenori Kusaka)が質問のツール(AskUserQuestion)への回答で行ったものです。AI の担い手(Claude Code のセッション)が、質問の文と選ばれた回答をそのまま写しています。** AI の判断ではありません。写すことは、構成の `guard.performerRecord: true`(2026-12-23、Takenori Kusaka の決定。PR #18)に基づきます。\n\n- 回答の日: 2026-12-23\n- 質問(原文): 「【G-3 技術設計判断】PR #17 の判断記録 ADR-0004 を判定してください。内容: サーバーを TypeScript(Node.js)で実装し、取り込みは Xberg、版の保管は Lore の JavaScript SDK を使う。旧 ADR-0002(FastAPI)は置き換える。Rust は「Lore に Rust 用 SDK が無い・ビルド 7 分 45 秒・OCR が 1 文字違う原因が未確認」、Python は「OCR が遅くモデル約 1GB」、Go は未実測のため採らない案です。リスク区分は R2(自組織だけで戻せる)と見ています。」\n- 選択肢: 「G-3: 通過(R2)」/「差し戻し: Rust で起こし直す」/「差し戻し: Go を測ってから」/「差し戻し: Python のまま」\n- 選ばれた回答(原文): 「G-3: 通過(R2)」 — 選択肢の説明: 「TypeScript(Node.js)の案を採用する。リスク区分は R2 で確定。回答を Takenori Kusaka の判定として PR #17 に写し、取り込んで、構成のアダプタを node へ切り替える作業に進む。」\n- リスク区分: R2。確定した者: Takenori Kusaka(上の回答による)\n- 回答の後、判定の対象(判断記録の本文)は変えていない。回答の後のコミットは、main の取り込み(0824d1c)だけ\n\n判定者が質問の文のほかに何を読んだかは、この記録からは分からない。\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+      "edited_by": null
+    }
+  ],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}

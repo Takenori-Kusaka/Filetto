@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 7,
+  "title": "fix: 統制の設定に触れる PR の自動検証が通るようにする(自己試験の修正・判断記録の整理・除外の登録)",
+  "body": "## 対応タスク\n\nTakenori-Kusaka/process-compass#496 / Takenori-Kusaka/pit-in-template#87・#86\n\n## 変更の概要\n\n統制の設定に触れる PR の自動検証(G-5)が、Filetto で通るようにする。3 つの変更をまとめている(どれか 1 つだけでは gate-contract が通らないため、1 つの PR にした)。\n\n1. **自己試験の修正**(本家の pit-in-template#87 と #86 の試験の直しと同じ差分。本家では未取り込み)\n   - 試験の複製(`copyTemplateTree`)から、採用者の記録(`docs/`・`specs/`・`context/` の下でテンプレートが配るファイルでないものと、テンプレートの配置の外の最上位のファイル)を外す。Filetto は仕様 3 件・企画書・調査記録・判断記録を持つため、自己試験 4 本が記録を拾って落ちていた\n   - フックを起動する試験を、構成(`performerMerge`)に依らず通る形にする。#6 でマージを許した後、既存の試験 1 件が落ちていた\n2. **判断記録の整理**\n   - 0002・0003: 旧様式で「置き換える決定」の欄が無かった。置き場の README の移行の定めに従い、冒頭へ `- 置き換える決定: なし` を足した。本文は変えていない\n   - 0004: 状態が「提案」で採否が決まっていない。判断記録の置き場から `docs/drafts/` へ移した(作り直しのときに、旧リポジトリの未取り込みの PR #188 から持ち込んでいた。置き場へ入れたのは誤り)\n3. **調査用スクリプトの除外の登録**(PR #5 の内容を取り込んだ。内容と記名は Takenori Kusaka が決定済み)\n\n知っておくこと:\n\n- 本家(#86・#87)が未取り込みのため、Filetto が本家より先に進む。本家の PR が変われば合わせ直す。契約検査は、強制層の要約値の不一致を注記に出し続ける(合否に使わない。本家の取り込みの後に種別 intake で記録する)\n- 複製の修正は、本家の既存の試験の期待を 1 か所改めている(文書は複製に入る → 入らない)。採否は #496 と #87 で著者が決める\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - 変更の前の main で `scripts/gate/test-*.mjs` を全件実行: 6 本が失敗(`test-spec-recheck` 13 件、`test-delegation-wiring` 2 件、`test-edition-end` 2 件、`test-template-copy` 1 件、`test-decisions` 1 件、`test-guard-bash` 1 件)\n> - 変更の後に全件実行: 失敗は `test-push-trigger` の 1 件(自己試験が読むファイルの集合の差)だけ。本家で道具が書き直した集合を置いて 34/34 通過\n> - `node scripts/gate/verify-gate-contract.mjs`: エラー 0 件(除外の登録を取り込んだ後)\n> - `node scripts/gate/check-decisions.mjs`: 不一致 0 件(変更の前は 3 件)\n> - `node scripts/gate/check-context-refs.mjs`: 参照切れ 0 件\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n## 統制の設定の陰性の確認(統制の設定を変えるときだけ書く)\n\n<!-- 除外の登録の分。2026-12-23 に Takenori Kusaka が内容を確認し、受け入れた(PR #5 の本文と同じ)。AI の担い手が、その決定を写した -->\n\n通した違反の場面: docs/spikes の .py 13 件がある状態で、除外を置かずに契約検査を走らせた(PR #1 の CI の gate-contract で観測。「構成に宣言していないスタック python の製品のコードがあります」)\n結果: 外した\n確かめた者: Takenori Kusaka\n\n外した検査: 契約検査の「宣言していないスタックの製品コード」の検出(docs/spikes 配下に限る)\n止めていた場面: docs/spikes の .py 13 件がある状態で契約検査が失敗する\n外した後に止めるもの: docs/spikes の外の宣言の無いスタックは引き続き契約検査が止める。秘匿情報の検査は除外に依らず docs/spikes にも掛かる\n受け入れた者: Takenori Kusaka\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "chore/self-test-adopter-records",
+  "merge_commit_sha": "80617ea38668e18b9a460174df716ede25defbee",
+  "head_sha": "cdd6a6919924c5920ea89d481b3460abec40e852",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-22T22:07:41Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-25T08:16:23Z",
+  "copied_by": "manual copy (record-copy workflow did not start: pull_request_target was blocked by the GitHub default policy until 2026-12-25). Made with the gh CLI by the AI performer (Claude Code session) using the same fields as record-copy.yml",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 157868898656,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-22T17:21:56Z",
+      "head_sha": "cdd6a6919924c5920ea89d481b3460abec40e852",
+      "runs": [
+        {
+          "id": 51119829439,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}

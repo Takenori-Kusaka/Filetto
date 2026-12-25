@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 19,
+  "title": "docs: Lore の保管領域の検証・破損時の挙動・版の削除の実測を調査記録に足す(S0-023)",
+  "body": "## 対応タスク\n\n## 変更の概要\n\n調査記録 S0-023 を足す。F-001 の機能仕様の未確定事項(基準 17〜22 の文言)を閉じる材料。**受入基準をどう改めるかの推奨は書いていない。**\n\n- Lore 0.16.0 の JavaScript の SDK(オフライン)で、保管の実体 80 件の中ほど 4,096 バイトを 0 で上書きしても、保管領域の検証(`repositoryVerifyState`)は成功を返した\n- 同じ状態で過去の版を取り出すと、エラーなしに、保存したときと違う内容が返った\n- `.~loretemp` は、壊していない・一部を上書きした・実体を消した、の 3 つの場面のどれでも残らなかった\n- 版の削除(`fileObliterate`)は、呼び出しは成功したが、履歴の件数も過去の版の取り出しも変わらなかった\n- 確かめていないこと(記録に列挙): 断片ごとの検証、`heal` の指定、`fileObliterate` の正しい呼び方、壊し方を変えた場合、Linux のコンテナ\n\n変更は `docs/spikes/S0-023-lore-verify.md`、`docs/spikes/S0-023-scripts/result.json`、`docs/spikes/README.md`(索引に 1 行)。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - 実測は 2026-12-24 に、Windows 11 の Node.js v26.13.0 で行った。単一の試行\n> - 最初の試行は、壊す対象の条件の誤りで対象が 0 件だった。条件を直した 2 回目が記録の値\n> - 記録の表は、実行の出力(`S0-023-scripts/result.json`)から組んだ\n> - `node scripts/gate/check-context-refs.mjs`: 参照切れ 0 件\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR3\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "docs/s0-023-lore-verify",
+  "merge_commit_sha": "c7e0deefc26a33893775e1f194218cff0278523b",
+  "head_sha": "a06d4ebd377755a7bdefcf1b32bf82bbf7d96a74",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-24T23:18:29Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-25T08:16:56Z",
+  "copied_by": "manual copy (record-copy workflow did not start: pull_request_target was blocked by the GitHub default policy until 2026-12-25). Made with the gh CLI by the AI performer (Claude Code session) using the same fields as record-copy.yml",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 159341979371,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-24T09:35:16Z",
+      "head_sha": "a06d4ebd377755a7bdefcf1b32bf82bbf7d96a74",
+      "runs": [
+        {
+          "id": 51556683267,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
