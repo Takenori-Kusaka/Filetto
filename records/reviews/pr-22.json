@@ -1,0 +1,49 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 22,
+  "title": "chore: 技術スタックを Node.js / TypeScript に確定し、最小の雛形を置く",
+  "body": "## 対応タスク\n\n## 変更の概要\n\n構成のアダプタを `undetermined` から `node` へ切り替え、最小の雛形を置く。ADR-0004(実装の言語を TypeScript / Node.js とする。2026-12-23 に G-3 で採用)の「影響」に書いた変更。**製品のコードとテストは含まない**(F-001 の Task-1 から入れる)。\n\n- `process.config.json`・`PROCESS-PROFILE.md`: `/process-change`(種別 settings、`stack: node`)の出力。決定した者は Takenori Kusaka(G-3 の回答の選択肢の説明「取り込んで、構成のアダプタを node へ切り替える作業に進む」)。この切り替えで、G-5 が `npm ci`・`npm test`・`npm run coverage`・`npm run lint`・`npm audit`・ライセンスの検査を走らせるようになる(検査が増える向き)\n- `package.json`・`package-lock.json`: パッケージは直下に 1 つ。開発時の依存は TypeScript 7.1.2・Vitest 5.1.2・`@vitest/coverage-istanbul`・`@types/node`。実行時の依存は無い\n- `tsconfig.json`・`tsconfig.build.json`: 厳格な型検査(`strict`・`noUncheckedIndexedAccess`・`exactOptionalPropertyTypes`)\n- テストの実行の設定は、設定ファイル(`vitest.config.ts`)を置かず、`package.json` のスクリプトの引数で渡す: テストは `tests/` の下、カバレッジの対象は `src/**/*.ts`、出力は `coverage/coverage-summary.json` と `coverage-final.json`(アダプタが読む istanbul の形式)。設定ファイルは、基底の構成が `undetermined` の間は PR の検査が製品のコードに数え、`node` になった後は閾値の設定のファイルとして製品のコードと同じ PR で変えられなくなるため、置かない。カバレッジの下限は構成が持つ\n\n**残すもの(F-001 の Task-1 で直す)**: (1) `npm test` と `npm run coverage` に `--passWithNoTests` を付けている(テストがまだ 1 件も無いため)。(2) 型検査のスクリプト(`lint`: `tsc --noEmit`)を置いていない(TypeScript のファイルが 1 件も無いと `tsc` が失敗するため)。どちらも、最初のコードとテストを入れる Task-1 で、`--passWithNoTests` を外し、`lint` を足す。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `npm install`: 脆弱性 0 件 / `npm test`: 終了コード 0(テスト 0 件)\n> - 最初の push は、`vitest.config.ts` を製品のコードに数えた PR の検査(pr-rules)で失敗した。設定をスクリプトの引数へ移して直した\n> - `npm run coverage` の後の `node scripts/gate/coverage-check.mjs`: 「測定対象が0行で、製品のコードもありません。対象なしとして記録します」(PR #21 の修正の後。修正の前は失敗していた)\n> - `node scripts/gate/verify-gate-contract.mjs`・`check-process-rules.mjs`: エラー 0 件\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nADR: ADR-0004\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "chore/stack-node",
+  "merge_commit_sha": "241b20fafc51b062fac98504c6eb4e576b8b352f",
+  "head_sha": "5fa94801e330b987cdba7330e1aeedcfa32a27b1",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-25T10:12:36Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-25T10:12:52Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 159995213670,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-25T08:22:57Z",
+      "head_sha": "5fa94801e330b987cdba7330e1aeedcfa32a27b1",
+      "runs": [
+        {
+          "id": 51753556098,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51753556022,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
