@@ -3,7 +3,7 @@ id: S0-023
 stage: S0 探索
 issue: "ADR-0004 の「この決定で解決しないこと」の Lore の版の削除と保管領域の検証(F-001 の基準 20・21)"
 status: 実測済み(単一の試行。Windows の Node.js、JavaScript の SDK、オフラインの指定だけ)
-verdict: Lore 0.16.0 の JavaScript の SDK(オフライン)では、保管の実体の一部を 0 で上書きしても、保管領域の検証(repositoryVerifyState)は成功を返し、過去の版の取り出しはエラーを出さずに、保存したときと違う内容を返した。.~loretemp は、壊していない・一部を上書きした・実体を消した、の 3 つの場面のどれでも残らなかった。版の削除(fileObliterate)は、呼び出しは成功したが、履歴の件数も過去の版の取り出しも変わらなかった
+verdict: Lore 0.16.0 の JavaScript の SDK(オフライン)では、保管の実体の一部を 0 で上書きしても、保管領域の検証(repositoryVerifyState)は成功を返し、過去の版の取り出しはエラーを出さずに、保存したときと違う内容を返した。.~loretemp は、壊していない・一部を上書きした・実体を消した、の 3 つの場面のどれでも残らなかった。版の削除(fileObliterate)は、版ごとの内容の所在を指定すれば消せる(2026-12-25 の追記で訂正。最初の試行は、消えていない版だけを読んで「消えていない」と誤って結論した)
 date: 2026-12-24
 ---
 
@@ -22,7 +22,7 @@ date: 2026-12-24
 | 3 | **同じ状態で過去の版を取り出すと(`fileWrite`)、呼び出しは成功し、ファイルが書き出された。書き出された内容は、保存したときの内容と一致しなかった**。エラーも、壊れていることを示すイベントも無かった |
 | 4 | 保管の実体(`pack` の下のファイル 256 件)をすべて消すと、`repositoryVerifyState` は失敗した(`Lore error 79: Not found`)。過去の版の取り出しも失敗した(`Lore error 88: revision not found: 3`) |
 | 5 | **`.~loretemp` は、上の 3 つの場面のどれでも、保管領域の下にも取り出し先のフォルダにも残らなかった**(0 件)。S0-005 が 0.8.6 と `loreserver` の組で見た 8.9 MB の残りは、この形では出なかった |
-| 6 | `fileObliterate`(パスを指定)は成功を返し、作業用のファイルが消えた。その後の `revisionCommit` は失敗した(`Lore error -1: Staged state has stale parent`)。履歴の件数は 2 のまま変わらず、最初の版(リビジョン 1)の取り出しは成功して元の内容を返した。**この呼び方では、版は消えていない** |
+| 6 | `fileObliterate`(パスを指定)は成功を返し、作業用のファイルが消えた。その後の `revisionCommit` は失敗した(`Lore error -1: Staged state has stale parent`)。履歴の件数は 2 のまま変わらず、最初の版(リビジョン 1)の取り出しは成功して元の内容を返した。**この呼び方では、版は消えていない**(**訂正**: 消えていなかったのは最初の版だけ。最新の版の内容は消えていた。下の「追記(2026-12-25)」) |
 
 ## 手順と結果
 
@@ -57,13 +57,30 @@ Lore の JavaScript の SDK(`@lore-vcs/sdk` 0.16.0)を、Windows 11 の Node.js 
 - **基準 20**: Lore の `repositoryVerifyState` は、この試行の壊し方を検出しなかった。破損した版を見つけるには、Lore の検証の結果に頼らない手段が要る(例: 保存のときに内容のハッシュを Filetto の側で記録し、取り出した内容と照らす)。この手段は実装していない
 - **基準 16**(過去の版の取得): 壊れた保管領域から、エラーなしに、保存したときと違う内容が返る場面があった。受入基準に、この場面の定めは無い
 - **基準 21**: `.~loretemp` は、この形では 1 件も出なかった。出る条件があるかは分かっていない
-- **基準 7**(保持期間の経過後の完全な削除): 版を Lore から消す呼び方は、この試行では見つかっていない。ゴミ箱の実体(Filetto が持つファイル)の削除とは別の話で、版の履歴に残る内容を消せるかの問題
+- **基準 7**(保持期間の経過後の完全な削除): 版を Lore から消す呼び方は、最初の試行では見つかっていなかったが、追記の試行で見つかった(版ごとの所在を指定する)。ゴミ箱の実体(Filetto が持つファイル)の削除とは別の話で、版の履歴に残る内容を消せるかの問題
+
+## 追記(2026-12-25): 版の削除のやり直し
+
+最初の試行の結論 6 は誤りでした。`fileObliterate` の後に読んで確かめたのが最初の版(リビジョン 1)だけで、最新の版(リビジョン 2)を読んでいませんでした。やり直した結果は次のとおりです(Windows の Node.js、同じ SDK、単一の試行)。
+
+| 操作 | 結果 |
+| --- | --- |
+| `a.txt` を 2 回保存し、`fileInfo`(リビジョンを指定)で各版の `hash` と `context` を読む | 2 つの版で `hash` は異なり、`context` は同じ |
+| `fileObliterate`(パスを指定) | 成功。イベントの `address` は**最新の版**(リビジョン 2)の `hash` と `context`。`numFragments` 1・`numPayloads` 1 |
+| その後の取り出し | リビジョン 2 は失敗(`Lore error 80: Address not found`)。リビジョン 1 は成功し、元の内容を返す |
+| `fileObliterate`(`address` に `<hash>-<context>` の形でリビジョン 1 の所在を指定) | 成功。`numFragments` 1・`numPayloads` 1 |
+| その後の取り出し | リビジョン 1・2 とも失敗(`Address not found`)。`repositoryGc` の後も同じ |
+| 別のファイル(`b.txt`)の取り出し | 成功。内容は元のまま |
+| `fileHistory`(`a.txt`) | 2 件のまま(履歴の行は残る。内容だけが消える) |
+
+- `address` の書き方は、`<hash>` だけでは「Address not found」(`context` が 0 で補われる)、`<hash>:<context>` と `<context>:<hash>` は「invalid address」で、`<hash>-<context>` が通った
+- F-001 の前提5(指定したファイルの保管済みのすべてのバージョンを消す手段がある)は、この試行では成り立った。F-001 Task-1 の実装(PR #23)は、保存のたびに所在を台帳へ記録し、全バージョンの削除で所在ごとに `fileObliterate` を呼ぶ。テスト `F-001/AC-7` が、片方のファイルだけが消え、開き直した後も同じであることを確かめている
+- 確かめていないこと: 消した内容が保管の実体(`pack` のファイル)から物理的に無くなったか(取り出せなくなったことだけを見た)。同じ内容を持つ別のファイルへの影響(`context` がファイルごとに違うかは 1 例だけ)
 
 ## 確かめていないこと
 
 - **断片ごとの検証**(`repositoryVerifyFragment`)。断片のアドレスを引数に取る。呼んでいない
 - **`repositoryVerifyState` の `heal` の指定**と、パスを指定した検証
-- **`fileObliterate` の正しい呼び方**(アドレスを指定する形、呼ぶ順序)。S0-005 は 0.8.6 で「成功」と記録しているが、消えたことを取り出しで確かめたかは記録に無い
 - **上書きの位置と大きさを変えた場合**(先頭、索引のファイル、1 バイトだけ)。壊し方は 1 通り
 - **Linux のコンテナ**、CLI、`loreserver` へつなぐ形
 - **内容のハッシュを照らす手段の費用**(版ごとに全体を読み出す時間)
@@ -131,5 +148,48 @@ const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lore23-out-'));
   c.fileWriteAfter = await attempt(async () => { await run(lore.fileWrite(r.g, { path: path.join(r.root, 'a.txt'), revision: '1', output: o })); return { exists: fs.existsSync(o), content: fs.existsSync(o) ? fs.readFileSync(o, 'utf8') : null }; });
   c.otherFileHistory = await attempt(async () => (await hist(r, 'b.txt')).length);
   c.verifyState = await attempt(async () => summarize(await run(lore.repositoryVerifyState(r.g, {})))); }
+console.log(JSON.stringify(out, null, 1));
+```
+
+### 追記の試行(`probe24.mjs`)
+
+```javascript
+// 前提5 の確認: Lore 0.16.0 の JavaScript SDK(offline)で、ファイルのすべての版の内容を消せるか
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
+import { lore } from '@lore-vcs/sdk';
+import { LoreEventTag } from '@lore-vcs/sdk/types/enums';
+const tagName = (t) => Object.keys(LoreEventTag).find((k) => LoreEventTag[k] === t) ?? String(t);
+const run = async (call) => { const ev = []; await call.callback((e) => { ev.push([tagName(e.tag), JSON.parse(JSON.stringify(e.data ?? null, (k, v) => typeof v === 'bigint' ? v.toString() : v))]); }).waitAsync(); return ev; };
+const attempt = async (f) => { try { return { ok: true, result: await f() }; } catch (e) { return { ok: false, error: String(e?.message ?? e).split('\n')[0].slice(0, 200) }; } };
+const root = fs.mkdtempSync(path.join(os.tmpdir(), 'lore24-')); const g = { repositoryPath: root, offline: true };
+const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lore24-out-'));
+await run(lore.repositoryCreate(g, { repositoryUrl: 'filetto' }));
+const save = async (rel, content) => { const p = path.join(root, rel); fs.writeFileSync(p, content); await run(lore.fileStage(g, { paths: [p] })); return (await run(lore.revisionCommit(g, { message: rel }))).find((e) => e[0] === 'REVISION_COMMIT_REVISION')?.[1]; };
+const A = path.join(root, 'a.txt');
+await save('a.txt', 'first-content-AAAA\n'); await save('a.txt', 'second-content-BBBB\n'); await save('b.txt', 'keep\n');
+const out = {};
+const info = async (rev) => (await run(lore.fileInfo(g, { paths: [A], revision: rev }))).filter((e) => e[0] === 'FILE_INFO').map((e) => ({ hash: e[1].hash, context: e[1].context }));
+out.info1 = await attempt(() => info('1')); out.info2 = await attempt(() => info('2'));
+const read = async (rev, name) => attempt(async () => { const o = path.join(outDir, name); await run(lore.fileWrite(g, { path: A, revision: rev, output: o })); return fs.readFileSync(o, 'utf8'); });
+out.before = { r1: await read('1', 'b1'), r2: await read('2', 'b2') };
+// 1) パス指定の obliterate(現在の版)
+out.oblPath = await attempt(async () => (await run(lore.fileObliterate(g, { path: A }))).filter((e) => e[0] === 'FILE_OBLITERATE').map((e) => e[1]));
+out.afterPath = { r1: await read('1', 'p1'), r2: await read('2', 'p2') };
+// 2) 版1 の内容をアドレス指定で obliterate(アドレスの書き方を試す)
+const i1 = out.info1.result?.[0];
+const eventAddr = out.oblPath.result?.[0]?.address;
+out.eventAddr = eventAddr;
+const candidates = i1 ? [`${i1.hash}`, `${i1.hash}:${i1.context}`, `${i1.context}:${i1.hash}`, `${i1.hash}-${i1.context}`, `${i1.hash}@${i1.context}`] : [];
+out.oblAddr = [];
+for (const c of candidates) { const r = await attempt(async () => (await run(lore.fileObliterate(g, { address: c }))).filter((e) => e[0] === 'FILE_OBLITERATE').map((e) => e[1])); out.oblAddr.push({ form: c.replace(i1.hash, '<hash>').replace(i1.context, '<context>'), ...r }); if (r.ok && r.result?.[0]?.numFragments) break; }
+out.afterAddr = { r1: await read('1', 'a1'), r2: await read('2', 'a2') };
+out.history = await attempt(async () => (await run(lore.fileHistory(g, { path: A }))).filter((e) => e[0] === 'FILE_HISTORY').length);
+out.gc = await attempt(async () => (await run(lore.repositoryGc(g, {}))).map((e) => e[0]));
+out.afterGc = { r1: await read('1', 'g1'), r2: await read('2', 'g2') };
+out.other = await attempt(async () => { const o = path.join(outDir, 'bk'); await run(lore.fileWrite(g, { path: path.join(root, 'b.txt'), revision: '3', output: o })); return fs.readFileSync(o, 'utf8'); });
+out.status = await attempt(async () => (await run(lore.repositoryStatus(g, {}))).map((e) => e[0]));
+// 保管の実体に平文が残っているか
+const grep = (needle) => fs.readdirSync(path.join(root, '.lore'), { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).some((e) => fs.readFileSync(path.join(e.parentPath ?? e.path, e.name)).includes(needle));
+out.plaintextLeft = { first: grep('first-content-AAAA'), second: grep('second-content-BBBB') };
 console.log(JSON.stringify(out, null, 1));
 ```
