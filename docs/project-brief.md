@@ -1,16 +1,16 @@
 ---
 project_id: P-001
-version: 5.0-draft
-status: draft
+version: 5.1
+status: approved
 ---
 
 # 企画書(事業意図): Filetto(P-001)
 
-**v5.0 の起案(2026-12-22 起案、2026-12-23 に検出の指摘を受けて改めた)。未承認。** 最新の様式(`templates/06-project-brief.md`)へ移したものです。旧版 v4.1(2026-08-14 改訂)は旧リポジトリの [`docs/project-brief.md`](https://github.com/Takenori-Kusaka/Filetto-legacy/blob/main/docs/project-brief.md) にあります。旧版の承認は、この版へ引き継がれません。
+**v5.1(2026-12-26)。v5.0 は 2026-12-23 に G-1 を通過した(記録: `records` ブランチの `records/gates/g1-P-001-2026-12-23.md`)。v5.1 は価値仮説の裏づけ 4・5 だけを改めた版で、事業決裁者 Takenori Kusaka が 2026-12-26 に「反映する。G-1 の通過は改訂後にも及ぶ」と回答した(目標・スコープ・中止条件は変えていない)。** 最新の様式(`templates/06-project-brief.md`)へ移したものです。旧版 v4.1(2026-08-14 改訂)は旧リポジトリの [`docs/project-brief.md`](https://github.com/Takenori-Kusaka/Filetto-legacy/blob/main/docs/project-brief.md) にあります。旧版の承認は、この版へ引き継がれません。
 
 旧版の承認の範囲(旧版の記載による): v1.0〜v3.0 と v4.0 の内容は G-1 で承認済み(v4.0 は 2026-08-14 の再判定)。2026-10-08 の追記(投資対効果の追加欄、総費用の内訳、品質の約束と保証範囲、壊してはならない品質条件)は「価値責任者の代理記入であり、本人の確認を要する」と書かれており、その後の G-1 の再判定の記録は旧リポジトリに無い。
 
-**前提条件**: D-0(体制図)が承認済みであること。`docs/D-0-governance.md`(版 1.1)は記入済みで、節11 は承認の記録の所在を「PR #1 の承認レビュー」としている。PR #1 はマージ済みだが、承認レビューの記録は確かめられていない。
+**前提条件**: D-0(体制図)が承認済みであること。`docs/D-0-governance.md`(版 1.1)は記入済みで、版 1.1 は 2026-12-26 に事業決裁者が承認した(記録: `records` ブランチの `records/gates/d0-P-001-v1.1-2026-12-26.md`)。
 
 この版の印の読み方:
 
@@ -74,8 +74,10 @@ status: draft
 | 1. AI の利用の障壁のうち「誤った回答を信じて業務に利用してしまう」は、日本 40.5% 対 米独 19.6% で、10 項目の中で国際差が最大(IPA。日本で最も多い項目は「理解が不足している」48.6%。旧版は「障壁の一位」と書いていたが、調査記録の表と合わない) | 二次資料 | なし。調査の記録は [S0-010](spikes/S0-010-barrier-decomposition.md) |
 | 2. 自治体の調査で、「どの業務で使えるか不明」は 3 年で減り、「正確性への懸念」は増えた(総務省) | 二次資料 | なし。[S0-010](spikes/S0-010-barrier-decomposition.md) |
 | 3. 引用元へのクリックは訪問の約 1%(Chapekis et al., IC2S2 2026)。確かめる手間を下げた設計だけが判断を改善する(Vasconcelos et al., CSCW 2023) | 二次資料 | なし。[S0-012](spikes/S0-012-trust-by-design.md) |
-| 4. 外部 API なしで、日本語の文書に対する検索と RAG が成立する(15 問中 15 問。誤答 0・回答不能 0)。起案者による実測で、利用者の観測ではない | 二次資料 | なし。実測の記録は [S0-004](spikes/S0-004-rag-fitness.md) |
-| 5. 比較した製品のうち、フォルダ階層とリネームの両方を満たすのは 2 件(Open WebUI・RAGFlow)で、移動まで満たすのは Open WebUI のみ。ファイル監視を実装している製品は 12 製品の実測で 0 件。起案者による実測で、利用者の観測ではない | 二次資料 | なし。実測の記録は [S0-007](spikes/S0-007-value-hypothesis.md)・[S0-013](spikes/S0-013-competitor-matrix.md) |
+| 4. 小型のローカル埋め込みモデルは、日本語の検索ベンチマーク(JMTEB・JQaRA・JaCWIR)で API の小型モデルを上回る。JMTEB の検索の平均(nDCG@10): multilingual-e5-small 67.27 / text-embedding-3-small 66.39(Ruri の論文 arXiv:2409.07737)。JQaRA(nDCG@10): 0.4917 / 0.3881。JaCWIR(MAP@10): 0.869 / 0.8168(各公式 README。2026-12-23 に原典で確認)。API の大型モデル(text-embedding-3-large、JMTEB 74.48)は上回らない。検索に限った裏づけで、生成までは含まない | 二次資料 | なし。出所は左の論文と公式 README |
+| 5. ローカルだけの処理・利用者のフォルダの操作への追従・取り消しつきの AI のファイル操作の 3 つを併せ持つ製品は、調べた主要製品の公式文書に見つからなかった(2026-12-23 時点。無いことの証明ではない)。個別の追従には反例がある(Open WebUI の公式 CLI `oikb watch`、Msty Studio の Folder Sync Mode、RAGFlow のデータソース同期など)。旧版の「ファイル監視を実装している製品は 12 製品の実測で 0 件」は 2026-08-14 の実測([S0-013](spikes/S0-013-competitor-matrix.md))で、その後の製品の更新と合わないため外した | 二次資料 | なし。2026-08 の実測の記録は [S0-007](spikes/S0-007-value-hypothesis.md)・[S0-013](spikes/S0-013-competitor-matrix.md) |
+
+起案者による技術的な実測(利用者の観測ではない。裏づけの表には数えない): 外部 API なしで、日本語の文書に対する検索と RAG が 15 問中 15 問で成立した(誤答 0・回答不能 0)。記録は [S0-004](spikes/S0-004-rag-fitness.md)。
 
 ## 投資対効果(任意)
 
