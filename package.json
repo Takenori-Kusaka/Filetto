@@ -10,13 +10,17 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "test": "vitest run --passWithNoTests --dir tests",
-    "coverage": "vitest run --passWithNoTests --dir tests --coverage.enabled --coverage.provider=istanbul --coverage.include=src/**/*.ts --coverage.reporter=text-summary --coverage.reporter=json-summary --coverage.reporter=json --coverage.reportsDirectory=coverage"
+    "test": "vitest run --dir tests",
+    "coverage": "vitest run --dir tests --coverage.enabled --coverage.provider=istanbul --coverage.include=src/**/*.ts --coverage.reporter=text-summary --coverage.reporter=json-summary --coverage.reporter=json --coverage.reportsDirectory=coverage",
+    "lint": "tsc --noEmit"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
     "@vitest/coverage-istanbul": "^5.1.2",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@lore-vcs/sdk": "0.16.0"
   }
 }
