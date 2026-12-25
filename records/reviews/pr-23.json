@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 23,
+  "title": "feat: バージョン保管の境界 VersionStore と Lore の実装を置く(F-001 Task-1)",
+  "body": "## 対応タスク\n\nF-001 / Task-1(`specs/F-001/plan.md`)。対応する受入基準: 7(バージョンの側)・15・17・18・19・23。\n\n## 変更の概要\n\nバージョン保管の境界 `VersionStore` と、Lore(JavaScript の SDK、オフライン)による実装を置く。新しいリポジトリの最初の製品のコード。\n\n- `src/version/version-store.ts`: 境界(`save`・`list`・`read`・`deleteAll`・`close`)と、境界の外へ出る唯一の失敗の型 `VersionStoreError`\n- `src/version/lore/lore-version-store.ts`: Lore の実装。保管パスの下に Lore のリポジトリ(`repo/`)と Filetto の台帳(`ledger.jsonl`。追記だけ)を置く。内容が変わるたびにリポジトリへ写してコミットし、内容の SHA-256・バイト数・時刻・Lore の中の所在を台帳へ書く\n- `src/config/index.ts`: 環境変数 `FILETTO_LORE_PATH` の読み取りと、起動時の設定の検査(足りなければ標準エラー出力へ書き、終了コード 78 を返す)\n- `package.json`: 依存に `@lore-vcs/sdk` 0.16.0(版を固定)。`--passWithNoTests` を外し、型検査 `lint`(`tsc --noEmit`)を足した(PR #22 で残した 2 点)\n\n**前提5(Lore から、指定したファイルの全バージョンを消す手段がある)は成り立った**。版ごとの内容の所在(`<hash>-<context>`)を `fileObliterate` に渡すと消え、取り出せなくなる。テスト `F-001/AC-7` が、2 つのファイルの片方だけを消し、開き直した後も同じであることを確かめている。S0-023 の「版は消えていない」は、最初の版だけを読んで確かめたための誤りで(パスの指定は最新の版の内容だけを消す)、調査記録は別の変更で訂正する。\n\n### 実装の方針(コア機能の段階1)\n\n価値責任者・技術判断者の席の責任者(Takenori Kusaka)が、2026-12-25 に質問への回答で決めた。**人が自分の言葉で書いたものではなく、AI の担い手が書いた 2 つの案から選んだもの**。\n\n- 選ばれた回答(原文): 「Lore に最新を写してコミット、台帳はファイル (Recommended)」 — 説明: 「保管パスに Lore のリポジトリを 1 つ置く。ファイルの内容が変わるたびに、その内容をリポジトリへ写してコミットする(初回もコミットするので、上書きの前の内容が必ず版として残る)。版の一覧と内容のハッシュ(SHA-256)は、Filetto の台帳(追記だけのテキストファイル)に持つ。全版の削除は、台帳の各版のアドレスを Lore に渡して消す。Lore の型とエラーは境界の内側で Filetto のものへ置き換える。台帳をデータベースへ移すかは、ゴミ箱と履歴を作る前に別の判断記録で決める。」\n- 選ばれなかった案: 「同じ形で、台帳は最初から SQLite」\n\n### 作業上の選択(受入基準の内側。AI の担い手が決めた)\n\n| 選択 | 理由 |\n| --- | --- |\n| `fileKey` を `[A-Za-z0-9_-]` の 1〜128 文字に限る | 保管領域の中のパスに使う値で、原本ディレクトリの外を指す文字(`/`・`..`)を入り口で断つ |\n| リポジトリの中のファイル名は `fileKey` の SHA-256 にする | 大文字と小文字を区別しないファイルシステム(Windows)で、別の `fileKey` が同じファイルになるのを避ける(テストが検出した) |\n| 直前のバージョンと同じ内容の `save` は、新しいバージョンを作らず直前の記録を返す | 内容が変わっていなければ保管するものが無い。Lore も変更の無いコミットを作らない |\n| `versionId` は、ファイルごとの通し番号(`v1`…)。全バージョンを消した後も番号を戻さない | 消した後に保管したバージョンが、消したバージョンと同じ識別子にならないようにする |\n| 取り出し(`read`)でのハッシュの照合は入れていない | 基準 25 は Task-9 の範囲 |\n| 操作を 1 つずつ順に実行する(待ち行列) | Lore の同じリポジトリへの同時の呼び出しを避ける。非機能の要求は「同一ファイルへの同時の操作は扱わない」 |\n\n### テストの生成\n\nテストは、受入基準 6 件と呼び出しの約束(型の定義)だけを渡した別の文脈(サブエージェント)が、実装より先に書いた。実装のコード・実装計画・この会話の経緯は渡していない。93 件。自己修正のロックの記録は `docs/self-heal/F-001-Task-1.tsv`(失敗の反復 0 回)。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `node scripts/gate/self-heal.mjs iterate`: テスト 3 ファイル・93 件が通過(1 回目)\n> - `node scripts/gate/g5-local.mjs --no-install`: 通過(実施しない 2 件: sast はコマンドが未設定、pr-rules は手元では起点なし)\n> - 最初の実装は、大文字と小文字だけが違う `fileKey` を同じファイルにしていた(テストの報告で分かり、ロックを始める前に直した)\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-001 / Task-1\nADR: ADR-0004\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "feature/F-001-task-1",
+  "merge_commit_sha": "d7523d1cf128509842d1693394e435b9a457d5a8",
+  "head_sha": "436cc263420fe688afd8c7c9a33c6b061a3b5ba1",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-25T10:26:13Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-25T10:26:28Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 160044278568,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-25T10:22:42Z",
+      "head_sha": "436cc263420fe688afd8c7c9a33c6b061a3b5ba1",
+      "runs": [
+        {
+          "id": 51769740773,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
