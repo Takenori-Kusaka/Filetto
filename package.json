@@ -10,9 +10,8 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "test": "vitest run --passWithNoTests",
-    "coverage": "vitest run --passWithNoTests --coverage",
-    "lint": "tsc --noEmit"
+    "test": "vitest run --passWithNoTests --dir tests",
+    "coverage": "vitest run --passWithNoTests --dir tests --coverage.enabled --coverage.provider=istanbul --coverage.include=src/**/*.ts --coverage.reporter=text-summary --coverage.reporter=json-summary --coverage.reporter=json --coverage.reportsDirectory=coverage"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
