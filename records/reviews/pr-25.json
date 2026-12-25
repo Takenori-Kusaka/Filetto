@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 25,
+  "title": "feat: 保管領域の検証(ハッシュの照合と .~loretemp の削除)を置く(F-001 Task-2)",
+  "body": "## 対応タスク\n\nF-001 / Task-2(`specs/F-001/plan.md`)。対応する受入基準: 20・21・24。\n\n## 変更の概要\n\n保管領域の検証を置く。Lore の検証(`repositoryVerifyState`)は内容の破損を検出しない(S0-023)ため、保管済みの各バージョンを取り出して SHA-256 を計算し、保存時に台帳へ記録したハッシュと照合する。\n\n- `VersionStore.verify()`: 保管済みの各バージョンを取り出して照合し、一致しないバージョン(`hash-mismatch`)と取り出せないバージョン(`unreadable`)の識別子を、結果として返し、記録(`verification.jsonl`。追記だけ)へ書く。壊れたバージョンがあっても例外を投げない(基準 20・24)\n- 同じ検証の中で、保管パスの下の、名前が `.~loretemp` で終わるファイルとディレクトリを消す(基準 21)\n- `VersionStore.verificationLog()`: これまでの検証の記録(開き直しても残る)\n- `startPeriodicVerification()`: 間隔ごとに `verify()` を呼ぶ。間隔は呼ぶ側が渡す(値をソースに持たない)。前の検証が終わっていない間に来た回は飛ばす\n\n### 作業上の選択(受入基準の内側。AI の担い手が決めた)\n\n| 選択 | 理由 |\n| --- | --- |\n| 「記録する」の置き場は、保管パスの下の `verification.jsonl`(台帳と同じ形) | Task-1 の方針(台帳はファイル。データベースへ移すかは別の判断記録)に揃える |\n| `.~loretemp` は、名前の末尾で判定し、ファイルとディレクトリの両方を消す | 基準の文は「ディレクトリ」だが、S0-005 が見た残りはファイル(`big.pdf.~loretemp`)だった。両方を受ける |\n| 定期検証の間隔を環境変数から読む結線は入れていない | 起動の組み立て(`src/config` と入口)はこのタスクの対象パスの外。間隔を引数で受ける形にとどめた |\n| 検証は、ほかの操作と同じ待ち行列で 1 つずつ実行する | 検証の途中で保管や削除が割り込まないようにする |\n\n### テストの生成\n\nテストは、受入基準 3 件・呼び出しの約束・壊し方(S0-023)だけを渡した別の文脈(サブエージェント)が書いた。20 件。**Task-1 と違い、テストを書いた文脈が実行した時点で、実装が作業ツリーに既にあった**(実装のコードは読ませていないが、テストは最初から通った)。そのため、テストが違反で失敗することは、この変更では確かめられていない。自己修正のロックの記録は `docs/self-heal/F-001-Task-2.tsv`(失敗の反復 0 回)。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `node scripts/gate/self-heal.mjs iterate`: テスト 4 ファイル・113 件が通過(1 回目)\n> - `node scripts/gate/g5-local.mjs --no-install`: 通過(実施しない 2 件: sast はコマンドが未設定、pr-rules は手元では起点なし)\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-001 / Task-2\nADR: ADR-0004\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "feature/F-001-task-2",
+  "merge_commit_sha": "f0204f175a4e69d4b32d7e3fe25c9ff274ee7cad",
+  "head_sha": "163a4c85f917a40b6d5f48c0be75447a95a4b775",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-25T10:40:12Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-25T10:40:26Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 160050712449,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-25T10:38:47Z",
+      "head_sha": "163a4c85f917a40b6d5f48c0be75447a95a4b775",
+      "runs": [
+        {
+          "id": 51771693213,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
