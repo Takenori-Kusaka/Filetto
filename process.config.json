@@ -4,7 +4,7 @@
   "configured": true,
   "profileName": null,
   "projectId": "P-001",
-  "generatedAt": "2026-12-23T19:55:10+09:00",
+  "generatedAt": "2026-12-25T08:22:41+09:00",
   "answers": {
     "q-team-size": "size-1-2",
     "q-biz-phase": "poc",
@@ -28,7 +28,7 @@
     "q-f2-q1": "ない"
   },
   "adapters": {
-    "stack": "undetermined"
+    "stack": "node"
   },
   "platform": {
     "host": "local-markdown",
@@ -1140,6 +1140,38 @@
       "notice": null,
       "prevHash": "e673c00dd4ef3aa50c1bc96f72fd96c50ea06c3d1946adff7e061758e9df85b1",
       "stateHash": "5f10880960aea72f74bb801ea275378e453e55350a430e87eccb1dffe32278e1"
+    },
+    {
+      "date": "2026-12-25",
+      "at": "2026-12-25T08:22:41+09:00",
+      "kind": "settings",
+      "changePoint": null,
+      "summary": "技術スタックを Node.js / TypeScript に確定した(ADR-0004。2026-12-23 の G-3 の判定)",
+      "result": "changed",
+      "direction": "none",
+      "d0Before": "1.1",
+      "d0After": "1.1",
+      "diff": [
+        "アダプタ(実装スタック): undetermined → node"
+      ],
+      "rowKinds": [
+        "none"
+      ],
+      "arising": [],
+      "separationRecheck": "兼務禁止への抵触 0 件 / 代償措置つきの例外 0 件 / 記録した成立しない兼務禁止(逸脱の閉じた列挙に無い) 2 件 / 同一人物のため独立が成立しない組 1 件 / 責任者が未記入の席 0 席",
+      "invalidatedChecks": [],
+      "expired": [],
+      "recheckDue": null,
+      "decidedBy": "Takenori Kusaka",
+      "reason": "ADR-0004(実装の言語を TypeScript / Node.js とする)を技術判断者が G-3 で採用した(PR #17 のレビュー。2026-12-23)",
+      "ruleApprovedBy": null,
+      "ruleApproval": null,
+      "nameOverrides": [],
+      "sgRecord": null,
+      "outage": null,
+      "notice": null,
+      "prevHash": "62ff482586b28319e966d207ba49262e928d48f4a2d7f7b3551f65f718ff9b0e",
+      "stateHash": "d50f210b4d71e172bffa61aa4e5d663d9d955348fe4fbf307fe6cd6ddddb44c9"
     }
   ],
   "guard": {

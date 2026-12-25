@@ -1,0 +1,22 @@
+{
+  "name": "filetto",
+  "version": "0.0.0",
+  "private": true,
+  "description": "ファイルを置いた瞬間から、人にも AI にも検索できるファイル倉庫",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "vitest run --passWithNoTests --dir tests",
+    "coverage": "vitest run --passWithNoTests --dir tests --coverage.enabled --coverage.provider=istanbul --coverage.include=src/**/*.ts --coverage.reporter=text-summary --coverage.reporter=json-summary --coverage.reporter=json --coverage.reportsDirectory=coverage"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@vitest/coverage-istanbul": "^5.1.2",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}
