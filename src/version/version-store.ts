@@ -15,6 +15,25 @@ export interface VersionRecord {
   readonly savedAt: string;
 }
 
+export interface CorruptedVersion {
+  readonly fileKey: string;
+  readonly versionId: string;
+  /** hash-mismatch: 取り出せたが、内容のハッシュが保存時の記録と一致しない / unreadable: 取り出せない */
+  readonly reason: 'hash-mismatch' | 'unreadable';
+}
+
+/** 保管領域の検証 1 回の結果(F-001 基準20・21・24) */
+export interface VerificationReport {
+  /** ISO 8601(UTC) */
+  readonly startedAt: string;
+  /** 照合したバージョンの数(保管済みで、消していないものの全数) */
+  readonly checked: number;
+  /** 検出したバージョン。無ければ空 */
+  readonly corrupted: readonly CorruptedVersion[];
+  /** 消した `.~loretemp` の、保管パスからの相対パス(区切りは `/`)。無ければ空 */
+  readonly removedTemporary: readonly string[];
+}
+
 export type VersionStoreErrorCode = 'not-found' | 'invalid-key' | 'unavailable' | 'failed';
 
 export class VersionStoreError extends Error {
@@ -36,6 +55,14 @@ export interface VersionStore {
   read(fileKey: string, versionId: string): Promise<Uint8Array>;
   /** そのファイルの保管済みのすべてのバージョンを消す。消した数を返す。ほかのファイルのバージョンには触れない */
   deleteAll(fileKey: string): Promise<number>;
+  /**
+   * 保管領域を 1 回検証する。保管済みの各バージョンを取り出して SHA-256 を計算し、保存時に記録したハッシュと照合する。
+   * 名前が `.~loretemp` で終わるファイルとディレクトリを、保管パスの下から消す。結果を記録に追記して返す。
+   * 壊れたバージョンがあっても例外を投げない
+   */
+  verify(): Promise<VerificationReport>;
+  /** これまでの検証の記録(古い順)。保管領域を開き直しても残る */
+  verificationLog(): Promise<readonly VerificationReport[]>;
   close(): Promise<void>;
 }
 
