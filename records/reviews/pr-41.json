@@ -1,0 +1,58 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 41,
+  "title": "docs: F-004 の実装計画を置く",
+  "body": "## 対応タスク\n\n機能仕様 F-004「利用者のアプリへ組み込める UI」の実装計画の草案を置く(G-4 の判定対象)。\n\n## 変更の概要\n\n- `specs/F-004/plan.md`: 8 タスク。Task-1(OpenAPI の文書からコアの型を生成。サーバーの側の基準は F-001 Task-14 のテストで満たす)、Task-2(コアの土台)、Task-3(属性の組とキー操作)、Task-4(削除・ゴミ箱・復元)、Task-5(アダプタ 4 つとブラウザの試験の土台)、Task-6(React の見本でカスタマイズの 6 要求)、Task-7(参照実装の土台と一覧)、Task-8(参照実装のゴミ箱)\n- 計画の外で先に要る変更: npm の workspaces 化と Playwright の導入(`Spec: setup`)\n- Task-7 の前に、参照実装の枠組みの判定(G-3)が要る\n- **草案は AI の担い手が書いた**。この PR は G-4 の判定の後に取り込む\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `spec-lint --gate G-4`: 未確定事項 0 件、どのタスクにも現れない受入基準なし(29 件 / 8 タスク)\n> - `/pit` は F-004 を「判定できない(残りのタスクの依存が取り込まれていない)」と出す。Task-1 の依存が別の機能のタスク(F-001 Task-14)であるため\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nADR: 0007\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "docs/f004-plan",
+  "merge_commit_sha": "8354b4a5b755eeda063f1b28cce34a9010676e0b",
+  "head_sha": "11a937a7a73590c0626a57e3de1f8d0bc9f63765",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-26T23:43:22Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-26T23:43:37Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 160849724229,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-26T23:06:25Z",
+      "head_sha": "11a937a7a73590c0626a57e3de1f8d0bc9f63765",
+      "runs": [
+        {
+          "id": 52022385645,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [
+    {
+      "author_association": "OWNER",
+      "body": "G-4: 通過\n確認した項目: 判定者が基準の項目ごとに書いた確認は無い(下の写しのとおり、質問への回答で判定した)\n\n---\n\n**この判定は、判定者(価値責任者の席の責任者 Takenori Kusaka)が質問のツール(AskUserQuestion)への回答で行ったものです。AI の担い手(Claude Code のセッション)が、質問の文と選ばれた回答を写しています。** AI の判断ではありません。写すことは、構成の `guard.performerRecord: true` に基づきます。\n\n- 回答の日: 2026-12-27。対象: F-004 の機能仕様(PR #40。G-2 は 2026-12-26 に通過)と、この PR の実装計画(草案は AI の担い手が書いた)\n- 質問は、8 タスクの内容・置き場・実行の順を要約して示し、計画の本文は PR へのリンクで示した。判定者が本文を読んだかは、AI の担い手には分からない\n- 質問(要旨): 「【G-4 機能仕様承認: F-004 の実装計画】草案を PR #41 に置きました…8 タスク: Task-1 OpenAPI の文書からコアの型を生成(サーバー側の基準 14・16・17・18・20 は F-001 Task-14 が実装とテストを置く)/ Task-2 コアの土台 / Task-3 role・aria・キー操作の属性 / Task-4 削除・ゴミ箱・復元・409 / Task-5 アダプタ 4 つとブラウザ試験の土台 / Task-6 React の見本アプリで 6 つのカスタマイズ / Task-7 参照実装の土台と一覧 / Task-8 参照実装のゴミ箱。受入基準 29 件はすべていずれかのタスクに対応…計画の外で先に要る変更: npm の workspaces 化と Playwright の導入。Task-7 の前に、参照実装の枠組みの判定(G-3)をあらためてお聞きします。」\n- 回答(原文): 「G-4: 通過」 — 選択肢の説明: 「F-004 の機能仕様と実装計画(8 タスク)を承認する。この回答を PR #41 のレビューへ写して取り込み、F-001 Task-14 から着手する。」\n",
+      "commit_id": "11a937a7a73590c0626a57e3de1f8d0bc9f63765",
+      "id": 6517999231,
+      "state": "COMMENTED",
+      "submitted_at": "2026-12-26T23:43:04Z",
+      "user": {
+        "id": 22556919,
+        "login": "Takenori-Kusaka",
+        "type": "User"
+      },
+      "edited_by": null
+    }
+  ],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
