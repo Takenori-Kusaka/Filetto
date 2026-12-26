@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 37,
+  "title": "feat: 版の台帳と検証の記録を node:sqlite のデータベースへ移す(F-001 Task-13)",
+  "body": "## 対応タスク\n\nF-001 Task-13: 版の台帳(`ledger.jsonl`)と検証の記録(`verification.jsonl`)を `node:sqlite` のデータベースへ移す(ADR-0006 決定2・決定4)。受入基準 15・20・21 の実装の置き場を替える。`VersionStore` の境界(型と約束)は変えない。\n\n## 変更の概要\n\n**実装の方針(コア機能の段階1)**: 人が自分の言葉で書いた方針の文は無い。方針は、Takenori Kusaka が G-3 で採用した ADR-0006(台帳は `node:sqlite`、WAL、busy timeout 5000 ms、既存の JSONL は移す)と、2026-12-26 の実装計画の改訂の回答(Task-13 の内容: 「既存の JSONL があれば取り込む。境界は変えない」)による。\n\n- `src/ledger/`(新設): `openLedger({ path })` が `Ledger`(`migrate`・`run`・`all`・`get`・`transaction`・`close`)を返す。WAL、busy timeout 5000 ms。`transaction` は例外で全部を戻し、入れ子を拒む。`migrate` は部品(component)ごとに、未適用の段だけを 1 つのトランザクションで当てる。`node:sqlite` の型とエラーは外へ出さない(`LedgerError`)\n- `src/version/lore/lore-version-store.ts`: 台帳の読み書きを `<保管パス>/filetto.db` へ替えた。`deleteAll` は版の行を実際に消す(振った番号は残す)\n- **以前の形式の取り込み**: 開くときに `ledger.jsonl`・`verification.jsonl` が在れば、1 つのトランザクションで取り込み、確定の後で元のファイルの名前の末尾へ `.imported` を付ける。読めない行があれば何も取り込まず、開くのを中止する。取り込み済みの名前は台帳が覚え、二重には取り込まない\n- `package.json`: `engines.node` を `>=26`、`@types/node` を 26 系へ(PR #33 で外した分。ADR-0006 決定3)\n- 整数の `number` は INTEGER として渡す(`node:sqlite` は `number` を REAL で渡すため、型の無い列で 42 が 42.0 になった。テストが検出)\n\n**この PR に無いもの・決めたこと**:\n\n- 取り込みの後の元のファイル(`*.imported`)は消していない。中には、消したバージョンの内容のハッシュと所在の記録が残る(取り込み前の形式でも残っていたもの)。消すかどうかは決めていない\n- `.imported` を手で元の名前へ戻して開き直した場合、取り込まず、名前も変えない(ファイルはそのまま残る)\n- SQLite の `secure_delete` は設定していない。消した行の内容が、データベースのファイルの空き領域に残りうる\n- 複数のプロセスが同じ保管パスを同時に開く使い方は、台帳の側では開けるが、版の保管(メモリ上の一覧)の側は想定していない(以前から)\n\n**テストと実装の分離**: テスト(2 ファイル、53 件)は、公開の形と約束 17 項目だけを渡した別のエージェントが、実装を置く前に書いた(実装のファイルは読ませていない)。実装はその後にこのセッションが書いた。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `npm test`: 9 ファイル、342 件が通過、1 件が skip(Windows でファイルへのシンボリックリンクを作れないもの)。既存のテスト(境界の約束)は変えていない\n> - 自己修正(`self-heal`): 失敗の反復 1 回(初回に 2 件が失敗。整数の束縛と、取り込みが時刻の注入を 1 回消費していた件。どちらも実装の側を直した)\n> - 作業中に、既存のテストが間欠的に失敗した(`Lore error 79` / `80`)。この変更が原因ではなく、main にも在った不具合で、PR #36(コミットの直後の履歴の読み出しのやり直し)で回避した。この PR はその上に載っている。載せた後は `npm test` 10 回中 10 回通過(載せる前は 6 回中 3 回失敗)\n> - 通しの確認: 取り込み前の版(main の実装)で作った保管領域(2 版 + 全消去 1 件 + 検証 1 件)を、この変更の実装で開き、`list`・`read`(内容まで一致)・番号の続き・`verificationLog`・`verify`(破損 0)を確かめた\n> - `g5-local.mjs --no-install`: 1 回目は上の間欠の失敗で落ち、2 回目で通過(sast と pr-rules は実施しない)\n> - カバレッジ: 全体 lines 94.96% / branches 89%。`ledger/ledger.ts` 90.78% / 86.36%、`version/lore/lore-version-store.ts` 95.13% / 83.63%\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-001 / Task-13\nADR: ADR-0006\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "feature/F-001-task-13",
+  "merge_commit_sha": "e31a14c8e44c0682bc11d7c398124a58285f3bb0",
+  "head_sha": "ebc8efa6e01429edb400652bdce6a44ad87e71f1",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-26T11:13:40Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-26T11:13:56Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 160586468846,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-26T11:12:35Z",
+      "head_sha": "ebc8efa6e01429edb400652bdce6a44ad87e71f1",
+      "runs": [
+        {
+          "id": 51939367228,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
