@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 42,
+  "title": "docs: Lore の書き込みの直後の読み出しの間欠的な失敗の原因の調査(S0-026)を置く",
+  "body": "## 対応タスク\n\nLore の書き込みの直後の読み出しが間欠的に失敗する事象の原因の調査記録(S0-026)を置く。2026-12-26 の「原因を先に調べる」の回答を受けたもの。\n\n## 変更の概要\n\n- `docs/spikes/S0-026-lore-read-after-write.md`: 原因(命令後のフラッシュが裏で走り、読むだけの命令がそれを待たない。Lore 0.16.0 のソースと実測)、失敗の条件、内容が壊れないこと、ほかの読み出しでも起きること、Linux(WSL2)で 0 回だったこと、製品側の呼び方として取りうる 9 つの形(推奨なし)\n- 索引へ 1 行\n- 製品のコードは変えていない。呼び方をどう改めるかは、この記録を材料に判定を受ける\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - 調査は、このセッションが起こした別のエージェントが行った。このセッションが自分で流したのは最初の切り分けだけで、記録の数値は流し直していない\n> - **分かっていないこと**(記録の 4 節): 読む命令が「無い」と判断する内側の仕組み、Windows に固有かどうか、履歴の読み出しが誤りにならずに古い内容を返すことがあるか(`fileInfo` では 21 回起きた。`fileHistory` では 28,972 回で 0 回)\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR3\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "docs/s0026-lore-flush",
+  "merge_commit_sha": "61a111cafdd3b203d59bc22c542b73380e68a65f",
+  "head_sha": "dab0637c6d6e67ff9b3e7694a1498377d6def12d",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-26T23:43:28Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-26T23:43:51Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 160850035585,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-26T23:07:15Z",
+      "head_sha": "dab0637c6d6e67ff9b3e7694a1498377d6def12d",
+      "runs": [
+        {
+          "id": 52022487796,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
