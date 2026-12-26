@@ -1,0 +1,58 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 28,
+  "title": "ci: 検査の実行の範囲と頻度を見直す(文書だけの PR の絞り込み、自己試験の週次化、pre-push フック)",
+  "body": "## 対応タスク\n\nCI の実行の範囲と頻度の見直し(2026-12-26、Takenori Kusaka の指示「ciは費用対効果のある実行頻度でなければならない。毎回実行しているスコープの妥当性を評価しgit prehookや週一定期実行を検討する」)。本家への起票: process-compass #502。\n\n## 変更の概要\n\n5 日間(PR 27 件)の実測では、PR 1 件で 8 ワークフロー・24 ジョブが起動し、実行は計 674 回だった。AI維持管理者 Takenori Kusaka が、質問への回答(2026-12-26)で次の 4 点を選んだ。いずれもテンプレートのワークフローを採用者の側で変えるもので、変更の箇所に「採用者(Filetto)の変更」と書いた。\n\n1. **pre-push フック**(`.githooks/pre-push`): push の前に `g5-local.mjs` を流す。入れ方は `cp .githooks/pre-push .git/hooks/pre-push`。統制は緩めない(足すだけ)\n2. **文書・記録だけの PR で、製品を対象とする検査を飛ばす**: `scripts/gate/change-scope.mjs` が、PR の変更の全ファイルが `docs/`・`context/`・`specs/`・直下の `.md` に当たるときだけ `product=false` を出す。そのとき test・static-analysis・ip-clearance・mutation・regulatory・dependency-diff を起動せず、集約の `gate-g5` はこの 5 ジョブの skipped を正当と扱う。1 件でも外れれば(`src/`・`tests/`・`package.json`・`scripts/`・`.github/`・構成など)全部走る。push・定期・手動では常に全部走る\n3. **テンプレート自身の試験を、週 1 回の定期の実行と手動の起動に限る**: PR と push では走らせない。`gate-g5.yml` に定期の契機(日曜 19:00 UTC)を足し、既定ブランチで全検査と自己試験を走らせる。別のワークフローには分けていない(事前点検が、テンプレートに無いワークフローを既存の統制の資産として止めるため。手元の自己試験 `test-edition-end.mjs` がこの誤りを検出した)\n4. **毎時・委任の起動を止める**: `review-queue-control` の定期の起動を毎時から日次へ。`delegation` の `workflow_run`(gate-g5 の完了ごと)を外した(委任の範囲が「なし」の間)\n\nPR ごとに残る検査: config・gate-contract(契約の整合)・spec-lint・context-format・secret-scan・pr-rules・gate-entry・基底側の 6 本。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `node scripts/gate/test-change-scope.mjs`: 13 場面が一致\n> - `node scripts/gate/verify-gate-contract.mjs`: エラー 0 件\n> - テンプレートの自己試験(`scripts/gate/test-*.mjs`)を手元で全件流した結果: 85 本のうち 84 本が通過。残る 1 本(`test-results.mjs`)は試験ではなく、引数つきで呼ぶ道具(引数なしでは失敗する)。最初の実装(週次を別のワークフローに置いた形)では `test-edition-end.mjs` が失敗し、契機を `gate-g5.yml` へ移して通過した\n> - **確かめていないこと**: 定期の起動(`gate-g5.yml` の週次・日次の review-queue-control)が実際に GitHub の上で動くこと。取り込みの後に手動で起動して確かめる\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n## 統制の設定の陰性の確認(統制の設定を変えるときだけ書く)\n\n通した違反の場面: 文書の置き場の外(src/・tests/・package.json・scripts/・.github/・構成・NOTICE)に 1 件でも触れる変更を判定に掛け、13 場面で「全検査を走らせる」と出ることを確かめた(自己試験 `test-change-scope.mjs`)\n結果: 外した\n確かめた者: Takenori Kusaka\n\n外した検査: (a) 文書・記録だけの PR(変更がすべて docs/・context/・specs/・直下の .md)での test・静的解析・ライセンス・mutation・規制・依存の差分 (b) PR と push でのテンプレート自身の試験 (c) review-queue-control の毎時の起動(日次へ)(d) delegation の gate-g5 完了ごとの起動\n止めていた場面: 文書だけの PR でも 6 ジョブが起動し、統制のファイル・検査の道具に触れる PR と main への push のたびに自己試験が流れていた\n外した後に止めるもの: 文書の置き場の外に触れる PR と、main への push では全検査が走る。自己試験は週 1 回(日曜 19:00 UTC)と手動で走る\n外したことで止まらなくなるもの: 検査の道具やワークフローを変えた PR が自己試験を壊しても、PR の上では検出されず、最長 1 週間遅れる。その PR では手元で流した結果を本文に書く\n受け入れた者: Takenori Kusaka\n\n> 上の欄は、Takenori Kusaka(AI維持管理者の席の責任者)が、2026-12-26 に質問のツール(AskUserQuestion)への回答「この内容で記入して取り込む」で確認し、受け入れた内容を、AI の担い手がそのまま写したものです(構成の `guard.performerRecord`)。4 点の採否は、同じ日の先の質問への回答(4 点とも選択)によります。\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "ci/scope-and-frequency",
+  "merge_commit_sha": "a0dc4f4725bd560c4db67289ad780b8d2be386d2",
+  "head_sha": "8a8beec2639ab692c2533050114f292cabf50943",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-26T01:08:41Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-26T01:09:20Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 160380392767,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-26T01:04:17Z",
+      "head_sha": "8a8beec2639ab692c2533050114f292cabf50943",
+      "runs": [
+        {
+          "id": 51874788464,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [
+    {
+      "author_association": "OWNER",
+      "body": "統制の設定の変更の承認(AI維持管理者の席の責任者 Takenori Kusaka の自己申告の写し)\n\nこのレビューは、AI の担い手(Claude Code のセッション)が、Takenori Kusaka の質問のツール(AskUserQuestion)への回答を写して出したものです(構成の `guard.performerRecord: true`)。AI の判断による承認ではありません。対象は PR の先頭 8a8beec。\n\n- 質問 1(2026-12-26。要旨): 「【AI維持管理者の決定: CI の実行の範囲と頻度】…Filetto でどれを行いますか(複数選択可)」\n  - 選ばれた回答(原文): 「pre-push フックで手元検査, 文書だけの PR で 6 ジョブを止める, 自己試験を週 1 回へ移す, 毎時・委任の起動を止める」\n- 質問 2(2026-12-26。要旨): 「【AI維持管理者の確認: CI 見直しの PR の「陰性の確認」欄】ご決定の 4 点を実装しました。…次の内容を Takenori さんの確認・受け入れとして記入してよいですか。」(内容は PR 本文の「統制の設定の陰性の確認」の節のとおり)\n  - 選ばれた回答(原文): 「この内容で記入して取り込む」\n",
+      "commit_id": "8a8beec2639ab692c2533050114f292cabf50943",
+      "id": 6511441047,
+      "state": "COMMENTED",
+      "submitted_at": "2026-12-26T01:04:13Z",
+      "user": {
+        "id": 22556919,
+        "login": "Takenori-Kusaka",
+        "type": "User"
+      },
+      "edited_by": null
+    }
+  ],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
