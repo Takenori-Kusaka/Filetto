@@ -1,0 +1,58 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 31,
+  "title": "docs: REST API・MCP・台帳の置き場の実測(S0-024)と判断記録(ADR-0005・ADR-0006)を置く",
+  "body": "## 対応タスク\n\nADR-0004 決定4(REST API の枠組みと MCP サーバーの組み方は、実測のうえ別の判断記録で決める)と、F-001 Task-1 の方針(台帳の置き場は、ゴミ箱と履歴を作る前に別の判断記録で決める)。F-001 Task-3 以降の着手の前提。\n\n## 変更の概要\n\n- **調査記録 S0-024**: REST の枠組み(Hono・Fastify・node:http)、MCP の公式の SDK、台帳の置き場(node:sqlite・better-sqlite3・JSONL)の実測。Windows 11・Node.js v26.13.0・TypeScript 7.1.2、単一の試行。実測は別のエージェントが行い、結論と推奨を含めない形で報告させた。スクリプトと出力はリポジトリに入れていない\n- **ADR-0005**: REST API を Hono で作り、MCP サーバーを公式の SDK で同じポートの `/mcp`(ステートレス)と stdio の両方から返す。Host・Origin の検査は Filetto のコードとして書き、既定で 127.0.0.1 だけを待ち受ける\n- **ADR-0006**: 台帳(版の一覧・ゴミ箱・操作履歴・監査ログ)を Node.js 組み込みの `node:sqlite` に置き、対象の Node.js を 26 以上とする\n- 索引(`docs/spikes/README.md`、`context/projects/P-001.md`)へ行を足した\n\n**判定の順序について**: G-3 の判定は、判断記録の本文を起こす前に、実測の要点と選択肢を示した質問への回答で受けた。2 つの判断記録は、その回答の内容を書き起こしたものである。判定者が判断記録の本文を読んで判定したのではない。回答に無い細部(決定3 の検査を REST API にも掛けること、ADR-0006 決定2 の WAL と busy timeout、決定4 の既存の台帳の移し替え)は、質問の選択肢の説明に書いた範囲と、実測から導いた起案である。\n\n機能仕様 F-001 の実装計画(G-4 通過済み)は変えていない。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `node scripts/gate/check-decisions.mjs`: 採用 4 件、不一致 0 件\n> - `node scripts/gate/check-context-refs.mjs`: 参照切れ 0 件\n> - 実測の数値は、エージェントの報告をそのまま載せた。このセッションでスクリプトを流し直してはいない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nADR: 0005, 0006\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "docs/adr-0005-0006",
+  "merge_commit_sha": "3257ae7e1670cc69e190c99eba8d80c042f2a131",
+  "head_sha": "ba2fc279438b14ccd5ae8e8b1df863379d55ea6c",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-26T03:10:28Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-26T03:10:46Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 160423801492,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-26T03:09:31Z",
+      "head_sha": "ba2fc279438b14ccd5ae8e8b1df863379d55ea6c",
+      "runs": [
+        {
+          "id": 51888313684,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [
+    {
+      "author_association": "OWNER",
+      "body": "G-3: 通過\n確認した項目: 判定者が基準の項目ごとに書いた確認は無い(下の写しのとおり、質問への回答で判定した)\n判定した判断記録: ADR-0005, ADR-0006\n\n---\n\n**この判定は、判定者(技術判断者の席の責任者 Takenori Kusaka)が質問のツール(AskUserQuestion)への回答で行ったものです。AI の担い手(Claude Code のセッション)が、質問の文と選ばれた回答を写しています。** AI の判断ではありません。写すことは、構成の `guard.performerRecord: true` に基づきます。\n\n- 回答の日: 2026-12-26\n- **判定は、判断記録の本文を起こす前に受けた。** 質問は実測(S0-024)の要点と選択肢を示したもので、判定者は判断記録の本文を読んで判定したのではない。判断記録は回答の内容を書き起こしたもの\n- 質問 1(要旨): 「【G-3 技術設計判断: REST API の枠組み(ADR-0005 決定1)】…Hono 5 = 依存 2 個・1.5MB、MIT のみ、起動約 130ms…Fastify 5 = 静的配信込みで依存 70 個・22MB、BlueOak-1.0.0 の依存が 6 個入る…枠組みなし(node:http)= 依存 0…リスク区分は R2 と見ています。」\n  - 1 回目の回答(原文): 「パフォーマンスと将来性、拡張性、セキュリティに優れるものを選ぶとhonoですか?」\n  - AI の担い手は、同じ質問のツールで 4 つの観点ごとに実測の事実と測っていない点(負荷時の処理量、将来性)を示して、もう一度聞いた\n  - 2 回目の回答(原文): 「Hono を採用(G-3: 通過・R2)」 — 選択肢の説明: 「REST API を Hono 5 + @hono/node-server で作り、WebUI の静的出力も同じプロセスで配る。入力の検査は zod で組む。負荷時の処理量が未測定であることは、判断記録に「解決しないこと」として書く。」\n- 質問 2(要旨): 「【G-3: MCP サーバーの組み方(ADR-0005 決定2)】…ツール定義を 1 モジュールに置き、stdio と HTTP の両方から同じ結果…注意点: (a) Host・Origin の検査は既定で無効…(b) セッションなしは要求ごとにサーバーを作り直す…(c) hono が 2 つ入る。」\n  - 回答(原文): 「ステートレスで採用(G-3: 通過・R2)」 — 選択肢の説明: 「公式 SDK を使い、ツール定義は 1 モジュール。stdio と、REST と同じポートの /mcp(ステートレス)の両方で返す。Host・Origin の検査は Filetto のコードとして書き、既定で 127.0.0.1 だけを待ち受ける。hono が 2 つ入ることは受け入れる。」\n- 質問 3(要旨): 「【G-3: 台帳の置き場(ADR-0006)】…SQLite は複数の表にまたがる更新が原子的…JSONL は 20 回中 18 回で半端な操作が残り…node:sqlite は v26 では警告なし、v22 では実験的の警告…」\n  - 回答(原文): 「node:sqlite・Node 26 以上(G-3: 通過・R2)」 — 選択肢の説明: 「台帳を Node 組み込みの node:sqlite(WAL、timeout 5000)に置き、既存の JSONL の版の一覧も移す。対象の Node.js を 22 以上から 26 以上へ上げる(配布はコンテナで Node の版を固定する。ADR-0004 の「Node.js 22 以上」の記述はこの判断記録で改める)。」\n- リスク区分: R2。確定した者: Takenori Kusaka(上の回答による)\n\n判定者が質問の文のほかに何を読んだかは、この記録からは分からない。\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+      "commit_id": "ba2fc279438b14ccd5ae8e8b1df863379d55ea6c",
+      "id": 6512032805,
+      "state": "COMMENTED",
+      "submitted_at": "2026-12-26T03:08:37Z",
+      "user": {
+        "id": 22556919,
+        "login": "Takenori-Kusaka",
+        "type": "User"
+      },
+      "edited_by": null
+    }
+  ],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
