@@ -2,7 +2,7 @@
   "id": "node",
   "name": "Node.js / TypeScript",
   "runtime": "node",
-  "runtimeVersion": "22",
+  "runtimeVersion": "26",
   "commands": {
     "install": "npm ci",
     "test": "npm test",
