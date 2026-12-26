@@ -1,6 +1,6 @@
 # S0 探索記録 索引
 
-Issue [#114](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/114) を起点とする調査記録 S0-007〜S0-013(製品判断系)と、S0-001〜S0-006・S0-014〜S0-024(技術検証系)の索引です。
+Issue [#114](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/114) を起点とする調査記録 S0-007〜S0-013(製品判断系)と、S0-001〜S0-006・S0-014〜S0-025(技術検証系)の索引です。
 
 ## 1. S0-007〜S0-012 一覧
 
@@ -104,6 +104,7 @@ Issue [#114](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/114) を�
 | **S0-022** | [S0-022-lore-cli.md](./S0-022-lore-cli.md) | **Lore の CLI を、通信を切ったコンテナの中で呼び、作成・保存 2 回・履歴・過去の版の取り出しが成功。** CLI を別のプロセスとして呼ぶ形は、実装の言語に依らず使える。Rust のクレートや C API を直接呼ぶ形は試していない |
 | **S0-023** | [S0-023-lore-verify.md](./S0-023-lore-verify.md) | **Lore 0.16.0 の JavaScript の SDK(オフライン)では、保管の実体の一部を 0 で上書きしても、保管領域の検証は成功を返し、過去の版の取り出しはエラーなしに違う内容を返した。** `.~loretemp` は 3 つの場面のどれでも残らなかった。版の削除(`fileObliterate`)は、版ごとの内容の所在(`<hash>-<context>`)を指定すれば消せる(2026-12-25 の追記で訂正)。壊し方は 1 通りで、単一の試行 |
 | **S0-024** | [S0-024-rest-mcp-ledger.md](./S0-024-rest-mcp-ledger.md) | **Hono・Fastify・node:http のどれでも REST の要件は満たせた。公式の MCP の SDK は 1 つのツール定義を stdio と Streamable HTTP の両方から同じ結果で返す。SQLite は複数の表にまたがる更新が原子的で、JSONL は 1 操作を複数行に分けると半端な操作が残った**(ADR-0005・ADR-0006 の材料) |
+| **S0-025** | [S0-025-embed-ui.md](./S0-025-embed-ui.md) | **UI を利用者のアプリへ組み込む方式を机上で 21 並べ、Web Components・ヘッドレスのコア+アダプタ・iframe と逆プロキシを見本で測った。6 つのカスタマイズの要求を全部満たしたのはヘッドレスのコア+アダプタだけ。https のページから http://localhost への接続は webkit で遮断された** |
 
 **S0-014 は S1 の途中で生じた技術検証です。** 標準は技術検証を S0 探索ステージに置いており、**S1 で生じた検証の置き場を定義していません**([process-compass#250](https://github.com/Takenori-Kusaka/process-compass/issues/250))。**標準の改訂を待たず、S0 の記録形式を踏襲しています**([#146](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/146) の指示)。
 
