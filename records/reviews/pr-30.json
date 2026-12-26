@@ -1,0 +1,58 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 30,
+  "title": "fix(ci): 定期の実行で mutation の段が落ちるのと、pre-push フックが push を止めるのを直す",
+  "body": "## 対応タスク\n\nPR #28(CI の実行の範囲と頻度の見直し)の実地確認で見つかった 2 点を直す。\n\n## 変更の概要\n\n1. **定期の実行で mutation の段が落ちる**: PR #28 の取り込みの後、`gate-g5` を手動で起動した(実行 51875406673)。テンプレート自身の試験(gate-contract)は成功したが、mutation の段が「アダプタ node の mutation が空です」で失敗した。PR・push 以外の契機ではリスク区分を判定できず、段が必須の側に倒れるためで、このままだと週次の実行が毎回落ちる。定期の実行(schedule)では mutation の段を起動せず、集約はその skipped を正当と扱う。PR・push・手動の起動は変えていない\n2. **pre-push フック**: 最初の形は `g5-local.mjs --base origin/main` を呼び、PR の本文がまだ無い最初の push を PR の規則の検査で止めた。`--base` を外しても、テンプレート自身の試験を含むため Windows の手元で約 10 分かかった。速い検査だけ(契約検査・spec-lint・参照切れ・型検査・テスト)に改めた。実測 14 秒\n\n最初に試した直し方(mutation の段へ週次の型の環境変数を渡す)は、テンプレートの自己試験 `test-adapter.mjs` の「gate-g5 の集約に週次を入れない」に反したため取りやめた。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - 手元で `test-adapter`・`test-push-trigger`・`test-g5-aggregate`・`test-g5-missing`・`test-edition-end` が通過\n> - フックの所要時間: 14 秒(Windows 11、`sh .git/hooks/pre-push`)\n> - **確かめていないこと**: 定期の起動(schedule)が実際に GitHub の上で動き、mutation の段を飛ばして集約が通ること。最初の定期の実行(2026-12-27 19:00 UTC)の結果で確かめる\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n## 統制の設定の陰性の確認(統制の設定を変えるときだけ書く)\n\n通した違反の場面: 変異試験のコマンドが空のまま、gate-g5 を手動で起動した(実行 51875406673。mutation の段が失敗)\n結果: 外した\n確かめた者: Takenori Kusaka\n\n外した検査: 定期の実行(schedule)での gate-g5 の mutation の段\n止めていた場面: 変異試験のコマンドが空のままの定期の実行\n外した後に止めるもの: PR と push では mutation の段が従来どおり走り、R1 の変更でコマンドが空なら失敗する。手動の起動でも従来どおり失敗する。定期の変異試験は mutation-weekly が受け持つ(コマンドが空の間は注意を出して終わる)\n受け入れた者: Takenori Kusaka\n\n> 上の欄は、Takenori Kusaka(AI維持管理者の席の責任者)が、2026-12-26 に質問のツール(AskUserQuestion)への回答「この内容で記入して取り込む」で確認し、受け入れた内容を、AI の担い手がそのまま写したものです(構成の `guard.performerRecord`)。\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "ci/fix-weekly-and-prepush",
+  "merge_commit_sha": "a310341c82882fa00e606cc4e7b45b524cbd7508",
+  "head_sha": "654c6c57903e50fd74ecbf6ee7b892a8ace7508c",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-26T02:42:45Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-26T02:43:02Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 160403237250,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-26T02:09:51Z",
+      "head_sha": "654c6c57903e50fd74ecbf6ee7b892a8ace7508c",
+      "runs": [
+        {
+          "id": 51881883151,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [
+    {
+      "author_association": "OWNER",
+      "body": "統制の設定の変更の承認(AI維持管理者の席の責任者 Takenori Kusaka の自己申告の写し)\n\nこのレビューは、AI の担い手(Claude Code のセッション)が、Takenori Kusaka の質問のツール(AskUserQuestion)への回答を写して出したものです(構成の `guard.performerRecord: true`)。AI の判断による承認ではありません。対象は PR の先頭 654c6c5。\n\n- 質問(2026-12-26。要旨): 「【AI維持管理者の確認: CI 見直しの修正 PR】…修正案: (1) 定期の実行では mutation の段を起動しない…(2) フックは速い検査だけ…にする。「陰性の確認」欄へ次を記入してよいですか。」(内容は PR 本文の「統制の設定の陰性の確認」の節のとおり)\n- 選ばれた回答(原文): 「この内容で記入して取り込む」\n",
+      "commit_id": "654c6c57903e50fd74ecbf6ee7b892a8ace7508c",
+      "id": 6511779073,
+      "state": "COMMENTED",
+      "submitted_at": "2026-12-26T02:08:42Z",
+      "user": {
+        "id": 22556919,
+        "login": "Takenori-Kusaka",
+        "type": "User"
+      },
+      "edited_by": null
+    }
+  ],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
