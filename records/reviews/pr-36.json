@@ -1,0 +1,55 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 36,
+  "title": "fix: コミットの直後の履歴の読み出しが間欠的に失敗するのを、やり直しで回避する(F-001 Task-1)",
+  "body": "## 対応タスク\n\nF-001 Task-1 の実装(版の保管)の不具合の修正。バージョンの保管(`save`)が、まれに `Lore error 79: Not found` / `Lore error 80: Address not found` で失敗する。\n\n## 変更の概要\n\n- **見つけた経緯**: Task-13 の作業中、既存のテストが全体の実行で間欠的に失敗した。main でも 6 回中 1 回、テストファイルを直列で流しても 8 回中 2 回失敗した(並行は原因でない)\n- **切り分け**: Lore の SDK を直接呼ぶスクリプトで、1 MiB の内容を「書く → ステージ → コミット → 履歴を読む」と繰り返すと、**コミットの直後の履歴の読み出し(`fileHistory`)だけ**が失敗した(約 1260 回の保管で 3 回)。10 バイトの内容では 180 回で 0 回。失敗の直後に 20 ms 置いて読み直すと、観測した 2 回とも読めた\n- **直し方**: `latestStored`(保管したリビジョンの番号と所在を読む。読むだけの操作)を、間を置いて最大 5 回やり直す。**古い履歴が誤りなく返る場合(失敗せずに 1 つ前のリビジョンが返る)は観測しておらず、備えていない**。最初の版では「直前のバージョンより新しくないリビジョンはやり直す」検査を入れたが、台帳のリビジョンの値に前提を置くことになり、Task-13 の取り込みのテストと合わなかったため外した。その場合が起きると、台帳に 1 つ前のリビジョンが記録され、取り出しのときのハッシュの照合(基準 16・23)で検出される\n- **原因は分かっていない**。Lore の側の事象か、呼び方の問題かも確かめていない。回避であって、根本の修正ではない\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - 修正の後(いまの版)、main の上で `npm test` を 6 回流して 6 回とも 289 件通過。Lore を使うテストが増える Task-13 のブランチでは、修正の前は 6 回中 3 回失敗し、修正の上へ載せた後は 10 回中 10 回通過(342 件)\n> - **この不具合を再現するテストは足していない**(間欠的で、決まった手順で起こせないため)。やり直しの分岐そのものを通すテストも無い\n> - Linux(CI)で同じ事象が起きるかは確かめていない(これまでの CI の実行では出ていない)\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-001 / Task-1\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "fix/lore-history-retry",
+  "merge_commit_sha": "6803daf33f4632266ea0a0868217a8d98273230e",
+  "head_sha": "e54897d96fa64ecfa3610adc7465c97cd8debcb5",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-26T11:11:02Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-26T11:11:14Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 160554101536,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-26T09:37:18Z",
+      "head_sha": "e54897d96fa64ecfa3610adc7465c97cd8debcb5",
+      "runs": [
+        {
+          "id": 51929117519,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51928846218,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51928844691,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
