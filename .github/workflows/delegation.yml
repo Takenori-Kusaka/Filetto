@@ -35,9 +35,11 @@ on:
   pull_request_target:
     types: [opened, synchronize, reopened, ready_for_review, edited]
   # G-5 の完了後に判定し直す。workflow_run は既定ブランチの定義で動く
-  workflow_run:
-    workflows: [gate-g5]
-    types: [completed]
+  # 採用者(Filetto)の変更(2026-12-26、AI維持管理者 Takenori Kusaka の決定): gate-g5 の完了ごとの起動(workflow_run)を外した。
+  # 構成の委任の範囲が「なし」で、マージする対象が無い。委任の範囲を置くときは、下の 3 行を戻す
+  #   workflow_run:
+  #     workflows: [gate-g5]
+  #     types: [completed]
   # 開発者の席の責任者が承認した後などに、判定し直す。
   # workflow_dispatch は、起動するときに選んだブランチ(ref)のワークフローの定義で動く。既定ブランチの定義とは限らない。
   # このため、マージのトークンは、配備のブランチを既定ブランチに限った Environment delegated-merge の秘密情報にだけ置く。
