@@ -1,0 +1,58 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 34,
+  "title": "docs: F-001 の実装計画へ Task-13(台帳を node:sqlite へ移す)を足す",
+  "body": "## 対応タスク\n\nF-001 の実装計画へ、ADR-0006 決定4(版の台帳と検証の記録を SQLite へ移す)を受けるタスクを足す。\n\n## 変更の概要\n\n- `specs/F-001/plan.md` に **Task-13**(台帳を `node:sqlite` へ移す。既存の JSONL があれば取り込む。`VersionStore` の境界は変えない)を足し、Task-4 の依存へ Task-13 を加えた\n- 受入基準は変えていない。Task-13 は既存の基準 15・20・21 の実装の置き場を替える\n- **質問の選択肢の見出しは「Task-3b を足す」、その説明は「Task-13」だった**(AI の担い手の書き誤り)。機械(`/pit`)がタスクを `Task-<数字>` で数えるため、説明のとおり Task-13 とした。実行の順は依存の列に従う(Task-4 の前)\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `spec-lint` 0 件検出、参照切れ 0 件、`/pit` が F-001 を 13 タスクとして数えた\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR3\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nADR: 0006\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "docs/f001-plan-task-13",
+  "merge_commit_sha": "0a674df5d94f265a124fc4038069dab2c48d011d",
+  "head_sha": "1ea0c8217786c62a9c66ebb4da5edc46f1dcb645",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-26T08:43:00Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-26T08:43:16Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 160534099313,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-26T08:38:19Z",
+      "head_sha": "1ea0c8217786c62a9c66ebb4da5edc46f1dcb645",
+      "runs": [
+        {
+          "id": 51922825144,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [
+    {
+      "author_association": "OWNER",
+      "body": "G-4: 通過\n確認した項目: 判定者が基準の項目ごとに書いた確認は無い(下の写しのとおり、質問への回答で判定した)\n\n---\n\n**この判定は、判定者(価値責任者・技術判断者の席の責任者 Takenori Kusaka)が質問のツール(AskUserQuestion)への回答で行ったものです。AI の担い手(Claude Code のセッション)が、質問の文と選ばれた回答を写しています。** AI の判断ではありません。写すことは、構成の `guard.performerRecord: true` に基づきます。\n\n- 回答の日: 2026-12-26\n- 判定は、実装計画の差分を起こす前に受けた。対象は F-001 の実装計画の改訂(タスクを 1 つ足す)だけで、機能仕様と受入基準は変えていない\n- 質問(原文の要旨): 「【価値責任者・技術判断者の判定: F-001 の実装計画へタスクを 1 つ足す(G-4 の対象の改訂)】ADR-0006 決定4(版の台帳 ledger.jsonl と検証の記録 verification.jsonl を SQLite へ移す)を受けるタスクが、いまの実装計画(12 タスク)にありません。ゴミ箱(Task-4)は台帳の最初の利用者になるので、その前に要ります。受入基準は変えません(対象は既存の基準 15・20・21 の実装の置き換えで、VersionStore の境界の型と約束は変えない)。どうしますか。」\n- 選ばれた回答(原文): 「Task-3b を足す(G-4: 通過)」 — 選択肢の説明: 「Task-4 の前に「Task-13: 台帳を node:sqlite へ移す(既存の JSONL があれば取り込む。境界は変えない)」を足す。依存は Task-2・Task-3、Task-4 はこれに依存。既存のテスト(境界の約束)はそのまま通ることを完了の条件にする。この回答を実装計画の改訂の判定として PR に記録する。」\n- 見出しの「Task-3b」と説明の「Task-13」の食い違いは AI の担い手の書き誤りで、説明のとおり Task-13 とした\n",
+      "commit_id": "1ea0c8217786c62a9c66ebb4da5edc46f1dcb645",
+      "id": 6513410748,
+      "state": "COMMENTED",
+      "submitted_at": "2026-12-26T08:37:36Z",
+      "user": {
+        "id": 22556919,
+        "login": "Takenori-Kusaka",
+        "type": "User"
+      },
+      "edited_by": null
+    }
+  ],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
