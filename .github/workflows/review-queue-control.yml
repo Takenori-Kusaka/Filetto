@@ -18,7 +18,8 @@ name: review-queue-control
 
 on:
   schedule:
-    - cron: '17 * * * *'
+    # 採用者(Filetto)の変更(2026-12-26、AI維持管理者 Takenori Kusaka の決定): 毎時から日次へ。1 名の体制で、再配分する待ち行列が無い
+    - cron: '17 0 * * *'
   # pull_request_target は、ワークフローの定義を基底ブランチから読む。PR の側の定義では動かない
   pull_request_target:
     types: [opened, synchronize, edited, reopened, ready_for_review]

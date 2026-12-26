@@ -34,6 +34,11 @@ on:
   # push のワークフローには名が gate-g5 のジョブを置かない。契約検査と事前点検が形を確かめる(scripts/gate/push-trigger.mjs)
   workflow_call:
   workflow_dispatch:
+  # 採用者(Filetto)の追加(2026-12-26、AI維持管理者 Takenori Kusaka の決定。本家 process-compass #502)。
+  # 週 1 回、既定ブランチで全検査とテンプレート自身の試験を走らせる。PR では、文書・記録だけの変更で製品を対象とする検査を飛ばし、
+  # 自己試験を走らせないため、その分をここで拾う。別のワークフローに分けない(事前点検が、テンプレートに無いワークフローを既存の統制の資産として止めるため)
+  schedule:
+    - cron: '0 19 * * 0'
 
 permissions:
   contents: read
@@ -48,8 +53,12 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       configured: ${{ steps.read.outputs.configured }}
+      # 採用者(Filetto)の追加: 文書・記録だけの PR では false。製品を対象とする検査を飛ばす(scripts/gate/change-scope.mjs)
+      product: ${{ steps.change.outputs.product }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
       # 検査の道具(scripts/gate/)を動かす Node の版を固定する(.github/gate-node-version)。
       # 製品の実行環境(アダプタの runtimeVersion)は、後の setup-stack が別に用意する
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -62,6 +71,11 @@ jobs:
           if [ "$v" = "false" ]; then
             echo "::notice::プロセス構成が未設定です。/process-init を実行するまで G-5 の検査は実施しません"
           fi
+      - id: change
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+        run: node scripts/gate/change-scope.mjs
 
   # 構成と設定の整合。ここが落ちたら以降の合格に意味がない
   contract:
@@ -101,7 +115,16 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
-        run: node scripts/gate/self-test-scope.mjs
+        # 採用者(Filetto)の変更(2026-12-26、AI維持管理者 Takenori Kusaka の決定。本家 process-compass #502):
+        # テンプレート自身の試験は、週 1 回の定期の実行(gate-g5-weekly.yml)と手動の起動に限る。PR と push では走らせない。
+        # 検査の道具(scripts/gate/)を変える PR では、手元で試験を流した結果を PR に書く
+        run: |
+          if [ "$EVENT" = "schedule" ] || [ "$EVENT" = "workflow_dispatch" ]; then
+            node scripts/gate/self-test-scope.mjs
+          else
+            echo "::notice::自己試験: 省略。週 1 回の定期の実行と手動の起動に限っています(採用者の決定)"
+            echo "selftest=false" >> "$GITHUB_OUTPUT"
+          fi
       # 委任した変更のマージの経路の判定を、フィクスチャで試験する。
       # ワークフロー(delegation.yml)が PR の先頭を checkout していないこと、承認を付けていないことも確かめる
       - if: steps.scope.outputs.selftest == 'true'
@@ -362,7 +385,7 @@ jobs:
   test:
     name: test
     needs: config
-    if: needs.config.outputs.configured == 'true'
+    if: needs.config.outputs.configured == 'true' && needs.config.outputs.product == 'true'
     runs-on: ubuntu-latest
     steps:
       # 変更の範囲のカバレッジは、比較の起点との差分を読む(全履歴を取得する)
@@ -416,7 +439,7 @@ jobs:
   static-analysis:
     name: static-analysis
     needs: config
-    if: needs.config.outputs.configured == 'true'
+    if: needs.config.outputs.configured == 'true' && needs.config.outputs.product == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -471,7 +494,7 @@ jobs:
   ip-clearance:
     name: ip-clearance
     needs: config
-    if: needs.config.outputs.configured == 'true'
+    if: needs.config.outputs.configured == 'true' && needs.config.outputs.product == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -522,7 +545,7 @@ jobs:
   mutation:
     name: mutation
     needs: config
-    if: needs.config.outputs.configured == 'true'
+    if: needs.config.outputs.configured == 'true' && needs.config.outputs.product == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -590,7 +613,7 @@ jobs:
   regulatory:
     name: regulatory
     needs: config
-    if: needs.config.outputs.configured == 'true'
+    if: needs.config.outputs.configured == 'true' && needs.config.outputs.product == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -607,7 +630,8 @@ jobs:
   dependency-diff:
     name: dependency-diff
     # 基底ブランチとの差分を出す。基底を持たない push では実行しない
-    if: github.event_name == 'pull_request'
+    needs: config
+    if: github.event_name == 'pull_request' && needs.config.outputs.product == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -741,6 +765,7 @@ jobs:
       - name: 全検査の結果を突合する
         env:
           CONFIGURED: ${{ needs.config.outputs.configured }}
+          PRODUCT: ${{ needs.config.outputs.product }}
           EVENT: ${{ github.event_name }}
           R_CONTRACT: ${{ needs.contract.result }}
           R_TEST: ${{ needs.test.result }}
@@ -779,6 +804,10 @@ jobs:
             [ "$res" = "success" ] && continue
             # pr-rules は PR のときだけ走る。PR 以外の契機の skipped は正当
             if [ "$job" = "pr-rules" ] && [ "$EVENT" != "pull_request" ] && [ "$res" = "skipped" ]; then continue; fi
+            # 採用者(Filetto)の追加: 文書・記録だけの PR(config の product が false)では、製品を対象とする検査の skipped は正当
+            if [ "$PRODUCT" = "false" ] && [ "$EVENT" = "pull_request" ] && [ "$res" = "skipped" ]; then
+              case "$job" in test|static-analysis|ip-clearance|mutation|regulatory) echo "::notice::検査 $job は、文書・記録だけの PR のため実施していません"; continue;; esac
+            fi
             echo "::error::構成が設定済みなのに、検査 $job の結果が $res です(success でない)"
             bad=1
           done

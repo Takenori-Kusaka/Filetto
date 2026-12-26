@@ -1,0 +1,10 @@
+#!/bin/sh
+# pre-push: push の前に、G-5 の検査を手元で流す(採用者 Filetto の追加。2026-12-26、AI維持管理者 Takenori Kusaka の決定)。
+# CI で初めて落ちる回数を減らすためのもので、CI の代わりではない。入れ方: cp .githooks/pre-push .git/hooks/pre-push
+# 記録用ブランチ records への push と、削除の push では流さない。
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case "$remote_ref" in refs/heads/records) exit 0;; esac
+  [ "$local_sha" = "0000000000000000000000000000000000000000" ] && exit 0
+done
+[ -f scripts/gate/g5-local.mjs ] || exit 0
+exec node scripts/gate/g5-local.mjs --no-install --base origin/main
