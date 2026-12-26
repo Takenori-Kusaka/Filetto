@@ -116,7 +116,7 @@ jobs:
           EVENT: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
         # 採用者(Filetto)の変更(2026-12-26、AI維持管理者 Takenori Kusaka の決定。本家 process-compass #502):
-        # テンプレート自身の試験は、週 1 回の定期の実行(gate-g5-weekly.yml)と手動の起動に限る。PR と push では走らせない。
+        # テンプレート自身の試験は、週 1 回の定期の実行(このファイルの schedule)と手動の起動に限る。PR と push では走らせない。
         # 検査の道具(scripts/gate/)を変える PR では、手元で試験を流した結果を PR に書く
         run: |
           if [ "$EVENT" = "schedule" ] || [ "$EVENT" = "workflow_dispatch" ]; then
@@ -545,7 +545,9 @@ jobs:
   mutation:
     name: mutation
     needs: config
-    if: needs.config.outputs.configured == 'true' && needs.config.outputs.product == 'true'
+    # 採用者(Filetto)の追加: 定期の実行(schedule)では走らせない。区分を判定できない契機ではこの段が必須になり、コマンドが空だと落ちる。
+    # 定期の変異試験は、別のワークフロー(.github/workflows の mutation の定期のもの)が受け持つ
+    if: needs.config.outputs.configured == 'true' && needs.config.outputs.product == 'true' && github.event_name != 'schedule'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -808,6 +810,8 @@ jobs:
             if [ "$PRODUCT" = "false" ] && [ "$EVENT" = "pull_request" ] && [ "$res" = "skipped" ]; then
               case "$job" in test|static-analysis|ip-clearance|mutation|regulatory) echo "::notice::検査 $job は、文書・記録だけの PR のため実施していません"; continue;; esac
             fi
+            # 採用者(Filetto)の追加: 定期の実行では、mutation の段の skipped は正当(定期の変異試験は別のワークフローが受け持つ)
+            if [ "$job" = "mutation" ] && [ "$EVENT" = "schedule" ] && [ "$res" = "skipped" ]; then continue; fi
             echo "::error::構成が設定済みなのに、検査 $job の結果が $res です(success でない)"
             bad=1
           done
