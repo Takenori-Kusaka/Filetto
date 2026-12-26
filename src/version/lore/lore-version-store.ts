@@ -62,6 +62,10 @@ const TAG_NAMES = new Map<number, string>(
 /** Lore が取り出しの途中で残すことがある一時のファイルの名前の末尾(S0-005) */
 const TEMPORARY_SUFFIX = '.~loretemp';
 
+/** コミットの直後の履歴の読み出しをやり直す回数と、間隔の単位(回を重ねるごとに延ばす) */
+const HISTORY_ATTEMPTS = 5;
+const HISTORY_RETRY_MS = 20;
+
 function sha256(content: Uint8Array): string {
   return createHash('sha256').update(content).digest('hex');
 }
@@ -314,8 +318,26 @@ export class LoreVersionStore implements VersionStore {
     return events;
   }
 
-  /** いま保管したリビジョンの番号と、その内容の所在(<hash>-<context>) */
+  /**
+   * いま保管したリビジョンの番号と、その内容の所在(<hash>-<context>)。
+   *
+   * コミットの直後の履歴の読み出しは、まれに「Not found」「Address not found」で失敗する(1 MiB の内容で 1260 回中 3 回。
+   * 20 ms 後のやり直しで、観測した 2 回とも読めた。原因は分かっていない)。読むだけの操作なので、間を置いてやり直す。
+   */
   private async latestStored(workingFile: string): Promise<{ revision: string; address: string }> {
+    let lastError: unknown;
+    for (let attempt = 0; attempt < HISTORY_ATTEMPTS; attempt += 1) {
+      if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, HISTORY_RETRY_MS * attempt));
+      try {
+        return await this.readLatest(workingFile);
+      } catch (error) {
+        lastError = error;
+      }
+    }
+    throw lastError;
+  }
+
+  private async readLatest(workingFile: string): Promise<{ revision: string; address: string }> {
     const events = await this.call(lore.fileHistory(this.globals(), { path: workingFile, length: 1 }) as unknown as LoreCall);
     const latest = events
       .filter(([tag]) => tag === 'FILE_HISTORY')
