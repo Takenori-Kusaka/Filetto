@@ -1,0 +1,38 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 27,
+  "title": "docs: 前提の台帳の 6 行を新しいリポジトリの観測へ書き直す",
+  "body": "## 対応タスク\n\nD-0 対応のセッションからの引き継ぎ(未解決の項目「前提の台帳の 6 行は旧リポジトリの PR を指したまま」)。\n\n## 変更の概要\n\n前提の台帳 `docs/assumptions.md` の 6 行(A-T3・A-T4・A-O1・A-O2・A-O3・A-K3)を、新しいリポジトリ(PR #1〜#26)の観測へ書き直した。\n\n- 「観測した事象」と「最終観測日」は AI の担い手の起案(`gh run list`・`gh pr view`・検査スクリプトの出力から)\n- **充足状態は、Takenori Kusaka が 2026-12-26 の質問へ答えた値の写し**(6 行とも AC-0)。回答の原文は台帳の冒頭に載せた\n- 旧リポジトリで AC-1 だった A-T3・A-O3 の「劣化時の進め方」と「受容の記録」は、AC-0 になったため外した\n\n回答に添えられた 2 つの指示は、この PR では扱わない(別に進める): 「400行制限は不要として本家にもフィードバック」、「CI の毎回実行しているスコープの妥当性を評価し、git の pre hook や週一の定期実行を検討する」。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `node scripts/gate/check-context-refs.mjs`: 参照切れ 0 件\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR3\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "docs/assumptions-reobserve",
+  "merge_commit_sha": "d8806329ab264866d8c4b78bc8c2d80abb83921a",
+  "head_sha": "a594a893675621aebf2c8aaf5ec4e3aabcfb5a99",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-26T00:07:14Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-26T00:07:31Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": false,
+      "runs": [
+        {
+          "id": 51867925968,
+          "event": "pull_request",
+          "status": "in_progress",
+          "conclusion": null
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
