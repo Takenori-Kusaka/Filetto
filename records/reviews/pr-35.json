@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 35,
+  "title": "docs: UI を利用者のアプリへ組み込む方式の調査と実測(S0-025)を置く",
+  "body": "## 対応タスク\n\n「利用者が自分の Web アプリへ Filetto の UI を組み込み、カスタマイズできる」方式を選ぶための調査記録(S0-025)を置く。ADR-0003(SvelteKit の静的出力)を見直す判断の材料。\n\n## 変更の概要\n\n- `docs/spikes/S0-025-embed-ui.md`: 机上で並べた 21 方式、3 系統(Web Components / ヘッドレスのコア+アダプタ / iframe・埋め込みスクリプト・逆プロキシ)の実測の横並び、別オリジンの接続の制約、測っていないこと\n- `docs/spikes/S0-025/`: 机上調査の 5 部(出所の URL つき)と、実測の 3 件の詳細\n- 索引へ 1 行\n- 結論・推奨は書いていない。方式の採否は、この記録を材料に G-3 で判定を受ける\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - 机上調査と実測は、このセッションが起こした別のエージェントが行った。このセッションが自分で流し直して同じ結果を得たのは、混在コンテンツの 1 件(4.4 節)だけ\n> - 参照切れ 0 件、`spec-lint` 0 件検出\n> - **測っていないこと**: Safari の実機、スクリーンリーダー、公開アドレスの https のページからの接続(許可プロンプト)、SSR、ゴミ箱・履歴・検索を含む UI での量(記録の 5 節)\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR3\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "docs/s0025-embed",
+  "merge_commit_sha": "05e1d5f24a59d9a560a65881ade373c4434ac2f5",
+  "head_sha": "290b6b8e653f09138dd9d0d100cfcd256039184e",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-26T08:58:27Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-26T08:58:41Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 160537678958,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-26T08:49:04Z",
+      "head_sha": "290b6b8e653f09138dd9d0d100cfcd256039184e",
+      "runs": [
+        {
+          "id": 51923905403,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
