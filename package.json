@@ -21,6 +21,8 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@lore-vcs/sdk": "0.16.0"
+    "@hono/node-server": "2.2.0",
+    "@lore-vcs/sdk": "0.16.0",
+    "hono": "5.0.5"
   }
 }
