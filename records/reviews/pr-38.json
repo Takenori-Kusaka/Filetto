@@ -1,0 +1,58 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 38,
+  "title": "docs: UI の組み込みの方式と REST API の契約の判断記録(ADR-0007)を置く",
+  "body": "## 対応タスク\n\nUI の組み込みの方式・REST API の契約・別オリジンの接続の構成についての G-3 の判定を、判断記録 ADR-0007 として置く。ADR-0003(WebUI を SvelteKit の静的出力で作る)の一部を置き換える。\n\n## 変更の概要\n\n- `context/decisions/0007-embed-headless-core-openapi.md`: 決定1(見た目を持たないコア + アダプタで配る。同梱の画面は参照実装)、決定2(REST API の契約は OpenAPI 文書)、決定3(逆プロキシで同一オリジンを本線、CORS の直結は localhost の開発用)、決定4(ADR-0003 の位置づけの置き換え。参照実装の枠組みは決めない)\n- `context/decisions/0003-webui-sveltekit-static.md`: 状態を「一部置き換え(→ ADR-0007 の決定 4)」へ\n- 材料は調査記録 S0-025(PR #35)\n- **R1 の決定なので、AI の担い手は採否の推奨と理由を書いていない**。「検討した選択肢」は観測した事実と判定の結果だけ。決定4 は、判定者の 3 つの回答から AI の担い手が導いた整理(既存の決定を変えない向き)で、判定者が直接選んだ文ではない\n- **判定は本文を起こす前に受けた**(質問への回答)\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `check-decisions`: 採用 4 件 / 一部置き換え 1 件、不一致 0 件。参照切れ 0 件\n> - **解決していないこと**(判断記録の末尾): 配る部品のライセンス(AGPL-3.0 のまま配ったときに利用者のアプリへ何が及ぶか)、アダプタの対象、参照実装の枠組み、npm での配り方、認証、Safari の実機・スクリーンリーダー・SSR\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR1\n\n確定した者: Takenori Kusaka(2026-12-26、質問への回答の選択肢「(G-3: 通過・R1)」による。名簿に、作成を指示した者以外の人はいない)\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nADR: 0007\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "docs/adr-0007-embed",
+  "merge_commit_sha": "30ec115691715fb6db194a54b15fcb67642a40a2",
+  "head_sha": "6dcaf32a3ddafee2a4692bc94c138c3c7bf3632f",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-26T13:00:23Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-26T13:00:37Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 160586989237,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-26T11:14:24Z",
+      "head_sha": "6dcaf32a3ddafee2a4692bc94c138c3c7bf3632f",
+      "runs": [
+        {
+          "id": 51939570696,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [
+    {
+      "author_association": "OWNER",
+      "body": "G-3: 通過\n確認した項目: 判定者が基準の項目ごとに書いた確認は無い(下の写しのとおり、質問への回答で判定した)\n判定した判断記録: ADR-0007\n\n---\n\n**この判定は、判定者(技術判断者の席の責任者 Takenori Kusaka)が質問のツール(AskUserQuestion)への回答で行ったものです。AI の担い手(Claude Code のセッション)が、質問の文と選ばれた回答を写しています。** AI の判断ではありません。写すことは、構成の `guard.performerRecord: true` に基づきます。\n\n- 回答の日: 2026-12-26\n- **判定は、判断記録の本文を起こす前に受けた。** 質問は調査記録 S0-025 の要点と選択肢を示したもので、判定者は判断記録の本文を読んで判定したのではない。公開インタフェースの決定(R1)として聞き、質問に AI の推奨は書いていない\n- 質問 1(要旨): 「【G-3 技術設計判断: UI の組み込みの方式(ADR-0003 を置き換える判断記録)】机上で 21 方式を並べ、3 系統を見本で実測しました…【ヘッドレスのコア+アダプタ】6 つのカスタマイズの要求を全部満たした唯一の方式。利用者が書く量は一覧 1 つで 31〜38 行…【カスタム要素(Shadow DOM)】置くだけなら 1〜2 行。利用者の CSS から完全に隔離…【iframe(別オリジン)】行の差し替えと利用者の CSS の適用はできない…未測定: Safari 実機、スクリーンリーダー、SSR、ゴミ箱・履歴・検索を含む UI での量。」\n  - 回答(原文): 「コア+アダプタ(UI は参照実装)」 — 選択肢の説明: 「コアとアダプタだけを製品として配る(G-3: 通過・R1)。出来合いの UI は配らず、同梱の画面は「コア+アダプタで作った参照実装」(利用者は写して直す)。利用者が書く量が最も多く、カスタマイズの自由は最大。」\n- 質問 2(要旨): 「【G-3: API の契約と型つきクライアントの配り方(同じ判断記録の決定2)】…【OpenAPI】@hono/zod-openapi 1.7.0 は Hono 5 で動き…利用者に hono も zod も要らない…誤りの応答の形が、いまの Filetto の形と別だったので、合わせる作業が要る…【Hono の hc】…利用者の側にも hono の型が要り、無いと誤りにならず any になった。」\n  - 回答(原文): 「OpenAPI 文書を契約にする」 — 選択肢の説明: 「サーバーが OpenAPI 文書を出し、それを公開の契約とする(G-3: 通過・R1)。コアはその型から作る。経路の定義を @hono/zod-openapi へ移し、誤りの応答の形を Filetto の形へそろえる。Task-4 以降の API はこの形で書く(Task-3 の 2 経路は書き直す)。」\n- 質問 3(要旨): 「【G-3: 別オリジンの接続で、公式に支える構成(同じ判断記録の決定3)】…(a) 逆プロキシで同一オリジンにすると、CORS・混在コンテンツ・ブラウザの許可プロンプト・Cookie の関門が全部消える…(b) CORS の直結は、http://localhost の開発中のページからは通る。https の公開ページからは、Chrome/Firefox は許可で通り(許可プロンプトの表示は未測定)、webkit は全部遮断した。」\n  - 回答(原文): 「逆プロキシを本線、CORS は開発用」 — 選択肢の説明: 「(G-3: 通過・R1)文書と試験で支える本線を「逆プロキシで同一オリジン」とし、ベースパスの設定を足す。CORS の直結は「localhost の開発中のページから」に限って支える(いまの許可 Origin の仕組みのまま)。https の公開ページからの直結は支えないと明記する。」\n- 決定4(ADR-0003 の一部の置き換え。参照実装の枠組みは決めない)は、上の 3 つの回答から AI の担い手が導いた整理で、判定者が直接選んだ文ではない\n- リスク区分: R1。確定した者: Takenori Kusaka(上の回答による)\n",
+      "commit_id": "6dcaf32a3ddafee2a4692bc94c138c3c7bf3632f",
+      "id": 6514046738,
+      "state": "COMMENTED",
+      "submitted_at": "2026-12-26T11:13:21Z",
+      "user": {
+        "id": 22556919,
+        "login": "Takenori-Kusaka",
+        "type": "User"
+      },
+      "edited_by": null
+    }
+  ],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
