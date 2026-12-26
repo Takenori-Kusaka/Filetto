@@ -6,6 +6,8 @@
 
 2026-12-25 に、実装の言語の決定([ADR-0004](../../context/decisions/0004-implementation-language-typescript.md)。TypeScript / Node.js、Lore の JavaScript の SDK をオフラインで使う)に合わせて書き直しました。旧リポジトリ(Filetto-legacy)の実装計画(Python。13 タスク中 12 まで実装済み)は持ち込んでいません。**新しいリポジトリに製品のコードはまだありません。**
 
+2026-12-26 に、Task-13(台帳を `node:sqlite` へ移す)を足しました([ADR-0006](../../context/decisions/0006-ledger-node-sqlite.md) 決定4 を受けるタスクが無かったため)。受入基準は変えていません。Task-13 は既存の基準 15・20・21 の実装の置き場を替えるもので、基準とタスクの対応の表(最初に満たしたタスク)は変えません。番号は足した順で、実行の順は依存の列に従います(Task-13 は Task-4 の前)。
+
 ## 前提となる事実
 
 - 製品のコードの置き場は、サーバーが `src/`、テストが `tests/`、WebUI が `web/`(ADR-0003。SvelteKit の静的出力)。パッケージはリポジトリの直下の 1 つ(`package.json`)
@@ -20,7 +22,7 @@
 | Task-1 | `VersionStore` の境界と Lore の実装を置く。上書き更新の前の内容をバージョンとして保管し、内容のハッシュを記録する。保管パスを環境変数から読み、未設定なら起動を中止する。ファイルの全バージョンを消す操作を境界に持つ(前提5 を確かめる) | 7, 15, 17, 18, 19, 23 | `src/version/**` / `src/config/**` / `tests/version/**` / `tests/config/**` / `package.json` | — | 不可 | 未着手 |
 | Task-2 | 保管領域の定期検証を置く。保管済みの各バージョンを取り出してハッシュを照合し、一致しない・取り出せないバージョンの識別子を記録する。`.~loretemp` が残っていれば消す | 20, 21, 24 | `src/version/**` / `tests/version/**` | Task-1 | 不可 | 未着手 |
 | Task-3 | 原本ディレクトリへのアクセス層(読み取りだけ。原本ディレクトリの外を指すパスを拒む)と、REST API の土台を置く | 1, 31 | `src/storage/**` / `src/api/**` / `tests/storage/**` / `tests/api/**` / `package.json` | REST API の枠組みの判断記録 | 不可 | 未着手 |
-| Task-4 | REST API からの削除を、ゴミ箱への移動にする。存在しないファイルの削除に 404 を返す | 2, 27 | `src/trash/**` / `src/api/**` / `tests/trash/**` / `tests/api/**` | Task-3 | 不可 | 未着手 |
+| Task-4 | REST API からの削除を、ゴミ箱への移動にする。存在しないファイルの削除に 404 を返す | 2, 27 | `src/trash/**` / `src/api/**` / `tests/trash/**` / `tests/api/**` | Task-3 / Task-13 | 不可 | 未着手 |
 | Task-5 | ゴミ箱からの復元を置く。復元先に同名があれば 409、ゴミ箱に無い項目なら 404 | 5, 6, 26 | `src/trash/**` / `src/api/**` / `tests/trash/**` / `tests/api/**` | Task-4 | 可 | 未着手 |
 | Task-6 | 保持期間の設定(環境変数。既定 30 日。無期限を受け付ける。解釈できない値なら起動を中止)と、経過後の削除(ゴミ箱内の実体と、保管済みの全バージョン)を置く | 7, 8, 9, 10, 30 | `src/trash/**` / `src/config/**` / `tests/trash/**` / `tests/config/**` | Task-1、Task-4 | 可 | 未着手 |
 | Task-7 | ゴミ箱の一覧の API に、残日数(無期限のときは「無期限」)を出す。完全削除の予告を通知する仕組みを持たない | 11, 12, 32 | `src/trash/**` / `src/api/**` / `tests/api/**` | Task-6 | 不可 | 未着手 |
@@ -29,6 +31,7 @@
 | Task-10 | MCP からの削除・リネーム・移動を置く。削除はゴミ箱への移動にする。物理削除の操作が REST API と MCP のどちらにも無いことを、公開している操作の一覧に対して検査する | 3, 4, 13, 14 | `src/mcp/**` / `tests/mcp/**` / `tests/api/**` / `package.json` | Task-4、Task-8、MCP サーバーの組み方の判断記録 | 不可 | 未着手 |
 | Task-11 | WebUI(SvelteKit の静的出力)の土台を置き、ゴミ箱の一覧の画面に残日数(無期限のときは「無期限」)を表示する。予告の表示を持たない | 11, 12, 32 | `web/**` / `src/api/**` | Task-7 | 不可 | 未着手 |
 | Task-12 | ゴミ箱の画面から削除と復元を行い、同名の衝突(409)を画面に示す | 2, 5, 6 | `web/**` | Task-11 | 不可 | 未着手 |
+| Task-13 | 版の台帳(`ledger.jsonl`)と検証の記録(`verification.jsonl`)を `node:sqlite` のデータベースへ移す(ADR-0006 決定2・決定4。WAL、busy timeout 5000 ms)。既存の JSONL があれば起動時に取り込む。`VersionStore` の境界(型と約束)は変えない。Task-4 より前に行う | 15, 20, 21 | `src/version/**` / `src/ledger/**` / `tests/version/**` / `tests/ledger/**` | Task-2 / Task-3 | 不可 | 未着手 |
 
 範囲の層は SC-M です(2026-12-25、G-4 の判定者 Takenori Kusaka の判定。それまでの割り当ては SC-P)。個別のタスクを調整枠(SC-B)や範囲外へ動かしていません。
 
@@ -78,6 +81,7 @@
 | Task-10 | 250 | 6 |
 | Task-11 | 320 | 12 |
 | Task-12 | 150 | 4 |
+| Task-13 | 200 | 5 |
 
 見込みは実測ではありません。基準値を超える見込みになったら、行数に合わせて細切れにせず、関心事が 1 つであることを確かめたうえで、PR の「規模の確認」の欄を人が書きます。
 
