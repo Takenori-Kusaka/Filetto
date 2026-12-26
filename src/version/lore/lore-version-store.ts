@@ -4,6 +4,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { lore } from '@lore-vcs/sdk';
 import { LoreEventTag } from '@lore-vcs/sdk/types/enums';
+import { openLedger } from '../../ledger/index.js';
+import type { Ledger } from '../../ledger/index.js';
 import { assertFileKey, VersionStoreError } from '../version-store.js';
 import type { CorruptedVersion, VerificationReport, VersionRecord, VersionStore } from '../version-store.js';
 
@@ -12,8 +14,11 @@ import type { CorruptedVersion, VerificationReport, VersionRecord, VersionStore 
  *
  * 置き方:
  *   <storagePath>/repo/           Lore のリポジトリ。files/<fileKey> に、ファイルごとの最新の内容を写してコミットする
- *   <storagePath>/ledger.jsonl    Filetto の台帳(追記だけ)。バージョンの一覧・内容のハッシュ・Lore の中の所在を持つ
- *   <storagePath>/verification.jsonl  保管領域の検証の記録(追記だけ)
+ *   <storagePath>/filetto.db      Filetto の台帳(ADR-0006。node:sqlite)。バージョンの一覧・内容のハッシュ・Lore の中の所在と、
+ *                                 保管領域の検証の記録を持つ
+ *
+ * 以前の形式(<storagePath>/ledger.jsonl と verification.jsonl。追記だけの JSONL)が在れば、開くときに台帳へ取り込み、
+ * 元のファイルの名前の末尾へ `.imported` を付ける。取り込み済みであることは台帳が覚える。
  *
  * Lore の型・イベント・エラーは、このファイルの外へ出さない(F-001 基準17)。
  * Lore の検証は内容の破損を検出しない(S0-023)ため、内容のハッシュは保存のときに Filetto の側で計算して台帳に持つ(基準23)。
@@ -46,6 +51,30 @@ interface FileState {
   /** これまでに振った versionId の数(消した後も戻さない) */
   issued: number;
 }
+
+interface VersionRow {
+  file_key: string;
+  version_id: string;
+  content_hash: string;
+  size: number;
+  saved_at: string;
+  revision: string;
+  address: string;
+}
+
+const SCHEMA: readonly string[] = [
+  'CREATE TABLE version_files(file_key TEXT PRIMARY KEY, issued INTEGER NOT NULL)',
+  `CREATE TABLE versions(
+    file_key TEXT NOT NULL, seq INTEGER NOT NULL, version_id TEXT NOT NULL, content_hash TEXT NOT NULL,
+    size INTEGER NOT NULL, saved_at TEXT NOT NULL, revision TEXT NOT NULL, address TEXT NOT NULL,
+    PRIMARY KEY(file_key, seq))`,
+  'CREATE TABLE verification_reports(id INTEGER PRIMARY KEY AUTOINCREMENT, report TEXT NOT NULL)',
+  'CREATE TABLE version_imports(name TEXT PRIMARY KEY, imported_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)',
+];
+
+const LEGACY_LEDGER = 'ledger.jsonl';
+const LEGACY_VERIFICATION = 'verification.jsonl';
+const IMPORTED_SUFFIX = '.imported';
 
 type LoreEvent = readonly [tag: string, data: Record<string, unknown>];
 
@@ -89,23 +118,28 @@ export class LoreVersionStore implements VersionStore {
   private constructor(
     private readonly storagePath: string,
     private readonly repoPath: string,
-    private readonly ledgerPath: string,
+    private readonly ledger: Ledger,
     private readonly clock: () => Date,
   ) {}
 
   static async open(storagePath: string, clock: () => Date): Promise<VersionStore> {
     const repoPath = path.join(storagePath, 'repo');
-    const store = new LoreVersionStore(storagePath, repoPath, path.join(storagePath, 'ledger.jsonl'), clock);
+    let ledger: Ledger | undefined;
     try {
       fs.mkdirSync(path.join(repoPath, 'files'), { recursive: true });
+      ledger = openLedger({ path: path.join(storagePath, 'filetto.db') });
+      const store = new LoreVersionStore(storagePath, repoPath, ledger, clock);
       if (!fs.existsSync(path.join(repoPath, '.lore'))) {
         await store.call(lore.repositoryCreate(store.globals(), { repositoryUrl: 'filetto' }) as unknown as LoreCall);
       }
+      ledger.migrate('version', SCHEMA);
+      store.importLegacy();
       store.loadLedger();
+      return store;
     } catch (error) {
+      ledger?.close();
       throw new VersionStoreError('unavailable', `保管領域を開けません: ${reasonOf(error)}`);
     }
-    return store;
   }
 
   save(fileKey: string, content: Uint8Array): Promise<VersionRecord> {
@@ -128,18 +162,22 @@ export class LoreVersionStore implements VersionStore {
       } catch (error) {
         throw new VersionStoreError('failed', `バージョンを保管できません: ${reasonOf(error)}`);
       }
-      state.issued += 1;
       const entry: LedgerSave = {
         op: 'save',
         fileKey,
-        versionId: `v${state.issued}`,
+        versionId: `v${state.issued + 1}`,
         contentHash,
         size: content.byteLength,
         savedAt: this.clock().toISOString(),
         revision,
         address,
       };
-      this.append(entry);
+      try {
+        this.ledger.transaction(() => this.insertVersion(entry, state.issued + 1));
+      } catch (error) {
+        throw new VersionStoreError('failed', `バージョンを記録できません: ${reasonOf(error)}`);
+      }
+      state.issued += 1;
       state.versions.push(entry);
       return toRecord(entry);
     });
@@ -183,19 +221,24 @@ export class LoreVersionStore implements VersionStore {
         }
       }
       const report: VerificationReport = { startedAt, checked, corrupted, removedTemporary: this.removeTemporary() };
-      fs.appendFileSync(this.verificationPath(), `${JSON.stringify(report)}\n`);
+      try {
+        this.ledger.run('INSERT INTO verification_reports(report) VALUES(?)', JSON.stringify(report));
+      } catch (error) {
+        throw new VersionStoreError('failed', `検証の結果を記録できません: ${reasonOf(error)}`);
+      }
       return report;
     });
   }
 
   verificationLog(): Promise<readonly VerificationReport[]> {
     return this.enqueue(async () => {
-      if (!fs.existsSync(this.verificationPath())) return [];
-      return fs
-        .readFileSync(this.verificationPath(), 'utf8')
-        .split('\n')
-        .filter((line) => line.trim() !== '')
-        .map((line) => JSON.parse(line) as VerificationReport);
+      try {
+        return this.ledger
+          .all<{ report: string }>('SELECT report FROM verification_reports ORDER BY id')
+          .map((row) => JSON.parse(row.report) as VerificationReport);
+      } catch (error) {
+        throw new VersionStoreError('failed', `検証の記録を読めません: ${reasonOf(error)}`);
+      }
     });
   }
 
@@ -220,7 +263,12 @@ export class LoreVersionStore implements VersionStore {
       } catch (error) {
         throw new VersionStoreError('failed', `バージョンを消せません: ${reasonOf(error)}`);
       }
-      this.append({ op: 'delete', fileKey, deletedAt: this.clock().toISOString() });
+      try {
+        // 版の行を台帳から実際に消す。振った番号(version_files.issued)は残し、同じ fileKey の次の版は続きの番号になる
+        this.ledger.run('DELETE FROM versions WHERE file_key = ?', fileKey);
+      } catch (error) {
+        throw new VersionStoreError('failed', `バージョンの記録を消せません: ${reasonOf(error)}`);
+      }
       state.versions = [];
       return count;
     });
@@ -232,7 +280,7 @@ export class LoreVersionStore implements VersionStore {
       () => undefined,
     );
     this.closed = true;
-    return done;
+    return done.then(() => this.ledger.close());
   }
 
   /** バージョンの内容を取り出す。取り出せなければ VersionStoreError(failed) */
@@ -249,10 +297,6 @@ export class LoreVersionStore implements VersionStore {
     } finally {
       fs.rmSync(outDir, { recursive: true, force: true });
     }
-  }
-
-  private verificationPath(): string {
-    return path.join(this.storagePath, 'verification.jsonl');
   }
 
   /** 名前が `.~loretemp` で終わるファイルとディレクトリを、保管パスの下から消す(F-001 基準21)。消したものの相対パスを返す */
@@ -351,23 +395,89 @@ export class LoreVersionStore implements VersionStore {
     return { revision: String(number), address: `${address.hash}-${address.context}` };
   }
 
+  /** 台帳から、ファイルごとの保管済みのバージョンと、振った番号の数を読む */
   private loadLedger(): void {
-    if (!fs.existsSync(this.ledgerPath)) return;
-    for (const line of fs.readFileSync(this.ledgerPath, 'utf8').split('\n')) {
-      if (line.trim() === '') continue;
-      const entry = JSON.parse(line) as LedgerEntry;
-      const state = this.stateOf(entry.fileKey);
-      if (entry.op === 'save') {
-        state.versions.push(entry);
-        state.issued += 1;
-      } else {
-        state.versions = [];
-      }
+    for (const row of this.ledger.all<{ file_key: string; issued: number }>('SELECT file_key, issued FROM version_files ORDER BY rowid')) {
+      this.stateOf(row.file_key).issued = row.issued;
+    }
+    for (const row of this.ledger.all<VersionRow>(
+      'SELECT file_key, version_id, content_hash, size, saved_at, revision, address FROM versions ORDER BY file_key, seq',
+    )) {
+      this.stateOf(row.file_key).versions.push({
+        op: 'save',
+        fileKey: row.file_key,
+        versionId: row.version_id,
+        contentHash: row.content_hash,
+        size: row.size,
+        savedAt: row.saved_at,
+        revision: row.revision,
+        address: row.address,
+      });
     }
   }
 
-  private append(entry: LedgerEntry): void {
-    fs.appendFileSync(this.ledgerPath, `${JSON.stringify(entry)}\n`);
+  /** バージョンを 1 件、台帳へ足す。seq は、その fileKey に振った番号(消した後も戻さない)。トランザクションの中で呼ぶ */
+  private insertVersion(entry: LedgerSave, seq: number): void {
+    this.ledger.run(
+      'INSERT INTO version_files(file_key, issued) VALUES(?, ?) ON CONFLICT(file_key) DO UPDATE SET issued = excluded.issued',
+      entry.fileKey,
+      seq,
+    );
+    this.ledger.run(
+      'INSERT INTO versions(file_key, seq, version_id, content_hash, size, saved_at, revision, address) VALUES(?, ?, ?, ?, ?, ?, ?, ?)',
+      entry.fileKey,
+      seq,
+      entry.versionId,
+      entry.contentHash,
+      entry.size,
+      entry.savedAt,
+      entry.revision,
+      entry.address,
+    );
+  }
+
+  /**
+   * 以前の形式(JSONL)を台帳へ取り込む(ADR-0006 決定4)。取り込みは 1 つのトランザクションで、読めない行があれば何も取り込まない。
+   * 確定した後で、元のファイルの名前の末尾へ `.imported` を付ける。取り込み済みの名前は台帳が覚え、二重には取り込まない。
+   */
+  private importLegacy(): void {
+    const pending = [LEGACY_LEDGER, LEGACY_VERIFICATION].filter(
+      (name) =>
+        fs.existsSync(path.join(this.storagePath, name)) &&
+        this.ledger.get('SELECT name FROM version_imports WHERE name = ?', name) === undefined,
+    );
+    if (pending.length === 0) return;
+    const linesOf = (name: string): string[] =>
+      fs
+        .readFileSync(path.join(this.storagePath, name), 'utf8')
+        .split('\n')
+        .filter((line) => line.trim() !== '');
+    this.ledger.transaction(() => {
+      if (pending.includes(LEGACY_LEDGER)) {
+        const issued = new Map<string, number>();
+        for (const line of linesOf(LEGACY_LEDGER)) {
+          const entry = JSON.parse(line) as LedgerEntry;
+          if (entry.op === 'save') {
+            const seq = (issued.get(entry.fileKey) ?? 0) + 1;
+            issued.set(entry.fileKey, seq);
+            this.insertVersion(entry, seq);
+          } else {
+            this.ledger.run('DELETE FROM versions WHERE file_key = ?', entry.fileKey);
+          }
+        }
+      }
+      if (pending.includes(LEGACY_VERIFICATION)) {
+        for (const line of linesOf(LEGACY_VERIFICATION)) {
+          this.ledger.run('INSERT INTO verification_reports(report) VALUES(?)', JSON.stringify(JSON.parse(line)));
+        }
+      }
+      for (const name of pending) {
+        this.ledger.run('INSERT INTO version_imports(name) VALUES(?)', name);
+      }
+    });
+    for (const name of pending) {
+      fs.renameSync(path.join(this.storagePath, name), path.join(this.storagePath, name + IMPORTED_SUFFIX));
+    }
   }
 }
 

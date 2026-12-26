@@ -1,0 +1,4 @@
+日時	操作	機能	タスク	反復	内容
+2026-12-26T08:58:29.300Z	start	F-001	Task-13	0	
+2026-12-26T09:00:21.779Z	iterate	F-001	Task-13	1	[13] delete の行は、それより前のその fileKey の保管の行を無効にし、番号は戻さない | [7] string・number・bigint・null・Uint8Array をパラメータに渡せる | tests/ledger/ledger.test.ts > Ledger > run・all・get > [7] string・number・bigint・null・Uint8Array をパラメータに渡せる ⟨a664acb8⟩ | tests/version/ledger-migration.test.ts > 台帳のデータベースへの移行(VersionStore) > 以前の形式の取り込み > [13] delete の行は、それより前のその fileKey の保管の行を無効にし、番号は戻さない ⟨003f9a92⟩(理由を読めず識別だけで比べた: [13] delete の行は、それより前のその fileKey の保管の行を無効にし、番号は戻さない, [7] string・number・bigint・null・Uint8Array をパラメータに渡せる)
+2026-12-26T09:01:19.005Z	stop	F-001	Task-13	1	pass(iterate でテストが通った)
