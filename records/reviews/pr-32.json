@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 32,
+  "title": "feat: 原本ディレクトリの読み取りのアクセス層と REST API の土台を置く(F-001 Task-3)",
+  "body": "## 対応タスク\n\nF-001 Task-3: 原本ディレクトリへのアクセス層(読み取りだけ。原本ディレクトリの外を指すパスを拒む)と、REST API の土台を置く。受入基準 1・31。\n\n## 変更の概要\n\n**実装の方針(コア機能の段階1)**: Takenori Kusaka が 2026-12-26 に、質問への回答「この案で進める」で選んだ。**方針の文は AI の担い手の案で、本人の言葉ではない。** 案の内容: (1) 原本ディレクトリは `FILETTO_SOURCE_PATH` で受け、アクセス層は一覧・情報・読み取りだけを公開する (2) パスは相対パスで受け、絶対パス・`..`・ドライブ文字・リンクによる外への脱出を拒み、HTTP 400 を返す (3) `GET /api/health` と、読み取りだけの `GET /api/files` を置き、エラーの応答を `{error:{code,message}}` に統一して、500 で内部の例外の文言を返さない (4) Host・Origin の検査を全経路に掛け、既定で 127.0.0.1 を待ち受ける(ADR-0005 決定3)\n\n- `src/storage/source-root.ts`: `openSourceRoot(rootPath)` が `SourceRoot`(`rootPath`・`resolve`・`list`・`stat`・`openRead` の 5 つだけ)を返す。書き込む操作を持たない(基準1)。文字列の検査(`..`・絶対パス・ドライブ文字・UNC・NUL)をディスクに触れる前に行い、リンクをたどった先が外なら拒む(基準31)。外へ出るリンクと切れたリンクは一覧に載せない\n- `src/api/app.ts`: Hono の `createApp(deps)`。外を指すパスは 400(`outside-root`)、無いものは 404、想定外の例外は 500(文言を返さない)。Host は 127.0.0.1・localhost・[::1] と設定で足したものだけ、Origin は localhost と設定で許したものだけを通し、許した Origin には CORS のヘッダーを返す(利用者が自分のアプリへ組み込むため)\n- `src/config/server.ts`: `loadServerConfig(env)`。`FILETTO_SOURCE_PATH`(必須)、`FILETTO_HOST`(既定 127.0.0.1)、`FILETTO_PORT`(既定 8787)、`FILETTO_ALLOWED_ORIGINS`・`FILETTO_ALLOWED_HOSTS`(カンマ区切り)\n- 依存: `hono` 5.0.5、`@hono/node-server` 2.2.0(ADR-0005 決定1)\n\n**この PR に無いもの**:\n\n- サーバーを起動して待ち受ける組み立て(`@hono/node-server` の `serve` を呼ぶ入口)。`createApp` と設定の読み取りまでで、プロセスとしてはまだ起動しない\n- 基準 31 の「変更後のパス」。移動・リネームの操作が無いため、操作の対象のパスだけを確かめている(Task-8 で確かめる)\n- `package.json` の `engines` と構成のアダプタの Node.js の版(ADR-0006 決定3 の 26 以上)。別の変更で上げる\n\n**テストと実装の分離**: テスト(3 ファイル。表を展開して 177 件)は、受入基準と公開の形の約束だけを渡した別のエージェントが、実装を置く前に書いた。実装はその後にこのセッションが書いた。テストを書いた側が約束の曖昧な点を 16 件、自分で解釈して決めている(`requestedPath` は渡した文字列そのまま、公開のメンバーはプロトタイプ連鎖まで数える、`\\` や `//` で始まるパスは絶対パスとして拒む、Host・Origin の検査は定義の無い経路にも掛かる、など)。実装はその解釈に合わせた。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `npm test`: 7 ファイル、289 件が通過、1 件が skip(Windows でファイルへのシンボリックリンクを作れず、テストが自分で skip した。ジャンクションのテストは通過。CI の Linux では両方走る見込みだが、確かめていない)\n> - 1 回目の実行では全件が通過したが、テストの後に「ファイルが無い」の未処理のエラーが 1 件出た(`openRead` が、開く前のストリームを返していた)。先に開く形へ直して消えた\n> - 自己修正(`self-heal`): 失敗の反復 0 回で通過\n> - `g5-local.mjs --no-install`: 通過(sast と pr-rules は実施しない)\n> - カバレッジ: 全体 lines 96.44% / branches 89.09%。`api/app.ts` 100% / 93.75%、`storage/source-root.ts` 94.91% / 86.04%、`config/server.ts` 100% / 100%\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-001 / Task-3\nADR: ADR-0005\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "feature/F-001-task-3",
+  "merge_commit_sha": "50889a1650c5a4fbec35b923e99e0f4fc67ccc01",
+  "head_sha": "74ebb6a8fa683af2a9177e8ddf0774a2a1fcfbdc",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-26T03:45:35Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-26T03:45:48Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 160431659844,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-26T03:32:02Z",
+      "head_sha": "74ebb6a8fa683af2a9177e8ddf0774a2a1fcfbdc",
+      "runs": [
+        {
+          "id": 51890728720,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
