@@ -1,0 +1,78 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 33,
+  "title": "chore: CI が製品のテストを動かす Node.js を 26 へ上げる(ADR-0006 決定3)",
+  "body": "## 対応タスク\n\nADR-0006 決定3(台帳に `node:sqlite` を使うため、対象の Node.js を 26 以上にする)を、実行環境の設定へ反映する。\n\n## 変更の概要\n\n- `adapters/node.json` の `runtimeVersion` を 22 → 26(CI が製品のテストを動かす Node の版)\n- `package.json` の `engines` と `@types/node` の引き上げは、この PR から外した(閾値・除外設定のファイルと製品のコードを同じ PR で変えない規則のため。最初の版では同じ PR に入れて G-5 が止めた)。`node:sqlite` を最初に使う Task-13 の PR で上げる\n- 検査は外していない。検査の道具を動かす Node の版(`.github/gate-node-version` = 22)は変えていない\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - 手元(Windows 11、Node v26.13.0): `npm run lint` 通過、`npm test` 289 件通過・1 件 skip、契約検査「整合しています」、`test-adapter` 246 件一致\n> - **確かめていないこと**: GitHub の実行環境で Node 26 が用意され、テストが通ること(この PR の CI で確かめる)\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n## 統制の設定の陰性の確認(統制の設定を変えるときだけ書く)\n\n通した違反の場面: 必ず失敗するテスト(expect(1).toBe(2))を 1 件置き、runtimeVersion 26 のアダプタ経由でテストの段(node scripts/gate/adapter.mjs run test)を走らせた\n結果: 止まった\n確かめた者: Takenori Kusaka\n\n> 上の欄は、Takenori Kusaka(AI維持管理者の席の責任者)が、2026-12-26 に質問のツール(AskUserQuestion)への回答「この内容で記入して取り込む」で確認した内容を、AI の担い手がそのまま写したものです(構成の `guard.performerRecord`)。場面を実際に流したのは AI の担い手で、結果は終了コード 1(1 failed | 289 passed)でした。置いたテストは消してあり、この PR には含まれません。\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nADR: 0006\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "chore/node-26",
+  "merge_commit_sha": "a8b1c2aaa5db91b383a7b8e5a4a01f61c9890fe0",
+  "head_sha": "4e0c9c9d39092ea308cb839d0bcfdf2d95f4525b",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-26T08:42:54Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-26T08:43:08Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 160534517728,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-26T08:39:41Z",
+      "head_sha": "4e0c9c9d39092ea308cb839d0bcfdf2d95f4525b",
+      "runs": [
+        {
+          "id": 51922899098,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51922896975,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [
+    {
+      "author_association": "OWNER",
+      "body": "統制の設定の変更の承認(AI維持管理者の席の責任者 Takenori Kusaka の自己申告の写し)\n\nこのレビューは、AI の担い手(Claude Code のセッション)が、Takenori Kusaka の質問のツール(AskUserQuestion)への回答を写して出したものです(構成の `guard.performerRecord: true`)。AI の判断による承認ではありません。対象は PR の先頭 434f1f4。\n\n- 質問(2026-12-26。要旨): 「【AI維持管理者の確認: Node.js の版を 22 → 26 へ上げる PR の「陰性の確認」欄】ADR-0006 決定3 を反映する変更です。変えるのは adapters/node.json の runtimeVersion、package.json の engines と @types/node の 3 点で、検査は外しません。…次を Takenori さんの確認として記入してよいですか。」(内容は PR 本文の「統制の設定の陰性の確認」の節のとおり)\n- 選ばれた回答(原文): 「この内容で記入して取り込む」\n",
+      "commit_id": "434f1f4af2e9cb0bb2711263fa794f5b947fb461",
+      "id": 6513406792,
+      "state": "COMMENTED",
+      "submitted_at": "2026-12-26T08:36:34Z",
+      "user": {
+        "id": 22556919,
+        "login": "Takenori-Kusaka",
+        "type": "User"
+      },
+      "edited_by": null
+    },
+    {
+      "author_association": "OWNER",
+      "body": "統制の設定の変更の承認(AI維持管理者の席の責任者 Takenori Kusaka の自己申告の写し)\n\nこのレビューは、AI の担い手(Claude Code のセッション)が、Takenori Kusaka の質問のツール(AskUserQuestion)への回答を写して出したものです(構成の `guard.performerRecord: true`)。AI の判断による承認ではありません。対象は PR の先頭 4e0c9c9(package.json の変更を外した後)。\n\n- 質問(2026-12-26。要旨): 「【AI維持管理者の確認: Node.js の版を 22 → 26 へ上げる PR の「陰性の確認」欄】ADR-0006 決定3 を反映する変更です。変えるのは adapters/node.json の runtimeVersion、package.json の engines と @types/node の 3 点で、検査は外しません。…次を Takenori さんの確認として記入してよいですか。」(内容は PR 本文の「統制の設定の陰性の確認」の節のとおり)\n- 選ばれた回答(原文): 「この内容で記入して取り込む」\n",
+      "commit_id": "4e0c9c9d39092ea308cb839d0bcfdf2d95f4525b",
+      "id": 6513413422,
+      "state": "COMMENTED",
+      "submitted_at": "2026-12-26T08:38:17Z",
+      "user": {
+        "id": 22556919,
+        "login": "Takenori-Kusaka",
+        "type": "User"
+      },
+      "edited_by": null
+    }
+  ],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
