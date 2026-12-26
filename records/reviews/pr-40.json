@@ -1,0 +1,58 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 40,
+  "title": "docs: 機能仕様 F-004(利用者のアプリへ組み込める UI)を置く",
+  "body": "## 対応タスク\n\n機能仕様 F-004「利用者のアプリへ組み込める UI」の草案を置く(企画書 5.2、ADR-0007)。\n\n## 変更の概要\n\n- `specs/F-004/spec.md`: 受入基準 29 件(コア 1〜11、アダプタ 12・13、OpenAPI の文書と入力の検証 14〜16、ベースパスと接続 17〜20、参照実装 21〜27、カスタマイズの 6 要求 28、ブラウザでの自動の試験 29)、スコープ外、前提 4 件、非機能の要求\n- `context/projects/P-001.md`: F-004 の行、ADR-0007 の行、前提 12〜15 を登録\n- **草案は AI の担い手が書いた。受入基準は確定していない**。この PR は、G-2 の判定の後に取り込む\n- `scope: SC-M` とコア指定(コア)、非機能の「大きさ」の値(コア 10 KB、アダプタ 2 KB)は草案の値\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `spec-lint` 0 件検出、未確定事項 0 件、参照切れ 0 件\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nADR: 0007\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "docs/f004-spec",
+  "merge_commit_sha": "6698dd17c541f82d9f896a355ff9568b83a82953",
+  "head_sha": "f3bf8a18b711a9c5a6e13c0128146d7350e03fde",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-26T23:03:10Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-26T23:03:24Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 160627059120,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-26T13:10:57Z",
+      "head_sha": "f3bf8a18b711a9c5a6e13c0128146d7350e03fde",
+      "runs": [
+        {
+          "id": 51952343938,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [
+    {
+      "author_association": "OWNER",
+      "body": "G-2: 通過\n確認した項目: 判定者が基準の項目ごとに書いた確認は無い(下の写しのとおり、質問への回答で判定した)\n引き受けた前提: P-001 前提12, P-001 前提13, P-001 前提14, P-001 前提15\n\n---\n\n**この判定は、判定者(価値責任者の席の責任者 Takenori Kusaka)が質問のツール(AskUserQuestion)への回答で行ったものです。AI の担い手(Claude Code のセッション)が、質問の文と選ばれた回答を写しています。** AI の判断ではありません。写すことは、構成の `guard.performerRecord: true` に基づきます。\n\n- 回答の日: 2026-12-26。対象: この PR の `specs/F-004/spec.md`(草案は AI の担い手が書いた)\n- 質問は、受入基準 29 件の骨子・スコープ外・前提 4 件を要約して示し、仕様の本文は PR へのリンクで示した。判定者が本文を読んだかは、AI の担い手には分からない\n- 質問 1(要旨): 「【G-2 要件合意: 機能仕様 F-004「利用者のアプリへ組み込める UI」】草案を PR #40 に置きました…受入基準 29 件の骨子: 【コア 1〜11】…【アダプタ 12・13】…【API の契約 14〜16】…【接続 17〜20】…【参照実装 21〜27】…【カスタマイズ 28】…【29】chromium・firefox・webkit で自動の試験。スコープ外: 出来合いの UI 部品、iframe、npm への公開(ライセンス未決のため)、SSR、検索・履歴・プレビュー・リネーム・移動の画面、認証、Safari 実機とスクリーンリーダー、見た目の作り込み。前提 4 件を未検証のまま引き受けます…確かめていただきたい 1 問: この基準をすべて満たしても、作りたかったものにならない場合はありませんか。」\n  - 回答(原文): 「G-2: 通過」 — 選択肢の説明: 「受入基準 29 件・スコープ外・前提 4 件(未検証のまま引き受ける)で要件を合意する。この回答を PR #40 のレビューへ写して取り込み、実装計画(タスクへの分解)を起こして G-4 をあらためて聞く。」\n- 質問 2(要旨): 「【F-004 の範囲の層とコア指定】草案では scope を SC-M、コア指定を「コア機能である」と置いています(草案の値で、決めるのは価値責任者です)…」\n  - 回答(原文): 「SC-M・コア機能」 — 選択肢の説明: 「確約範囲に置き、コア機能とする(草案のまま)。」\n- G-4(機能仕様承認)は、実装計画を起こした後に別に受ける。この判定は G-2 だけ\n",
+      "commit_id": "f3bf8a18b711a9c5a6e13c0128146d7350e03fde",
+      "id": 6517744747,
+      "state": "COMMENTED",
+      "submitted_at": "2026-12-26T23:03:01Z",
+      "user": {
+        "id": 22556919,
+        "login": "Takenori-Kusaka",
+        "type": "User"
+      },
+      "edited_by": null
+    }
+  ],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
