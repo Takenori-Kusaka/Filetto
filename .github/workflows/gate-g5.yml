@@ -607,6 +607,9 @@ jobs:
       - name: 変異試験
         env:
           PIT_IN_PR_BODY: ${{ github.event.pull_request.body }}
+          # 採用者(Filetto)の追加: 週次の型は、定期の実行(schedule)と手動の起動でだけ効く(mutation-stage.mjs の weeklyModeOf)。
+          # pull_request・push では無視され、通常の判定に戻る。これが無いと、区分を判定できない契機で段が必須になり、コマンドが空のため週次の実行が毎回落ちる
+          PIT_IN_MUTATION_MODE: weekly
         run: node scripts/gate/adapter.mjs run mutation
 
   # 段 regulatory(規制要件の検査。構成の回答 q-quality が quality-regulated のとき必須)

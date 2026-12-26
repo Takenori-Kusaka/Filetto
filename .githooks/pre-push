@@ -7,4 +7,5 @@ while read -r local_ref local_sha remote_ref remote_sha; do
   [ "$local_sha" = "0000000000000000000000000000000000000000" ] && exit 0
 done
 [ -f scripts/gate/g5-local.mjs ] || exit 0
-exec node scripts/gate/g5-local.mjs --no-install --base origin/main
+# --base を渡さない: PR の規則の検査(pr-rules)は PR の本文が要り、push の時点では本文が無い。CI で判定する
+exec node scripts/gate/g5-local.mjs --no-install
