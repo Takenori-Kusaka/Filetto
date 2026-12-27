@@ -41,6 +41,8 @@ export interface Stack {
   readonly origin: string;
   /** REST API のベースパス(利用者のアプリから見た Filetto の場所) */
   readonly basePath: '/filetto';
+  /** Filetto のサーバーそのもののオリジン(逆プロキシを挟まずに、サーバーが配る画面を直接開くとき) */
+  readonly apiOrigin: string;
   /** 原本ディレクトリ(試験がファイルを置く・確かめる) */
   readonly sourceDir: string;
   readonly trashDir: string;
@@ -116,6 +118,7 @@ export async function startStack(options: { siteDir: string; files?: Readonly<Re
   return {
     origin: `http://127.0.0.1:${sitePort}`,
     basePath: '/filetto',
+    apiOrigin: `http://127.0.0.1:${apiPort}`,
     sourceDir,
     trashDir,
     stderr,
