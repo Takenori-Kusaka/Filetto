@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 43,
+  "title": "fix: 書き込みの後に店の書き出しを済ませ、読み出しをやり直す(F-001 Task-1。S0-026)",
+  "body": "## 対応タスク\n\nF-001 Task-1 の実装(版の保管)の修正。Lore の書き込みの直後の読み出しが一過性に失敗する事象(調査記録 S0-026)への対処を、保管の直後の履歴の読み出しだけ(PR #36)から、取り出しと検証を含む形へ広げる。\n\n## 変更の概要\n\n**方針**: 技術判断者 Takenori Kusaka が 2026-12-27 に、質問への回答「書き込みの後に flush + 読みのやり直し (Recommended)」で選んだ(R2。AI の担い手の推奨つきの選択肢から選んだもの)。\n\n- 保管(コミット)と全バージョンの削除の後に `repositoryFlush` を呼ぶ(店の書き出しを済ませ、直後の読み出しと重ならないようにする。S0-026 の実測で 0 / 372、3 プロセスの負荷で 0 / 1,737)。flush 自体が失敗しても、保管は済んでいるので続ける\n- 読むだけの命令(履歴の読み出し、取り出し)を、間を置いて最大 5 回やり直す。取り出しのやり直しは、検証(`verify`)にも効く(一過性の失敗で、読めない版を「破損」と記録しないため)\n- 履歴の先頭のリビジョンの番号を、コミットのイベント(`REVISION_COMMIT_REVISION`)が知らせた番号と照らし、違えばやり直す(古い履歴を台帳へ書かない)\n\n**この変更で変わる振る舞い**: 本当に取り出せない版(保管の実体が壊れている)の取り出しと検証は、やり直しの分(最大で約 200 ms)遅く失敗する。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `npm test`: 342 件が通過、1 件が skip\n> - **この事象を再現するテストは足していない**(間欠的で、決まった手順で起こせないため)。やり直しと照合の不一致の分岐を通すテストも無い\n> - 製品の `VersionStore` を通した負荷(8 MiB の保管の直後に取り出し、最後に検証。12 プロセス同時、各 12 巡を 2 回): 修正の後は 288 回の保管で失敗 0。修正の前(PR #36 のやり直しだけの版)は 287 回で保管の失敗 1(文言は `Lore error -1: Failed to find subno…`。全文は取っておらず、S0-026 の事象と同じものかは分からない)。**回数が少なく、この負荷では修正の前でもほとんど失敗しなかったので、効果の証明としては弱い**。効果の根拠は S0-026 の実測(SDK を直接呼ぶ試行)に依る\n> - `repositoryFlush` がなぜ効くのかの裏付けは無い(S0-026 の未確認の項)。Linux・複数のプロセスが同じ保管領域を使う形では確かめていない\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-001 / Task-1\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "fix/lore-flush-after-write",
+  "merge_commit_sha": "4e10645270013fb556c20c4bb17fb19bea5c642c",
+  "head_sha": "ce05723b3a7c97fbf29fe01fc81205e7e3e4c5dc",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-27T00:33:16Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-27T00:33:32Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 160865419952,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-26T23:50:15Z",
+      "head_sha": "ce05723b3a7c97fbf29fe01fc81205e7e3e4c5dc",
+      "runs": [
+        {
+          "id": 52027284841,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
