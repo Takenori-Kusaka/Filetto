@@ -5,7 +5,7 @@
   "runtimeVersion": "26",
   "commands": {
     "install": "npm ci",
-    "test": "npm test",
+    "test": "npm test && npx playwright install --with-deps chromium firefox webkit && npm run test:e2e",
     "coverage": "npm run coverage --if-present",
     "lint": "npm run lint --if-present",
     "sast": "",
