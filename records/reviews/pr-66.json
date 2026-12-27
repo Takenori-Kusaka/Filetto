@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 66,
+  "title": "feat: React でのカスタマイズの見本のアプリを置く(F-004 Task-6)",
+  "body": "## 対応タスク\n\nF-004 Task-6: React の見本のアプリを置き、6 つのカスタマイズを、コアとアダプタを変更せずに行えることを 3 つのブラウザで試験する。受入基準 28・29。\n\n## 変更の概要\n\n**実装の方針(コア機能の段階1)**: Takenori Kusaka が 2026-12-28 に、質問への回答「この案で進める」で選んだ。**方針の文は AI の担い手の案で、本人の言葉ではない。** 案の内容: (1) `examples/react-customize` に、React 19 + Vite + Tailwind 4 の小さなアプリを置く。コアと React のアダプタの公開の API だけを使う (2) 6 つのカスタマイズを、1 つの画面の中で切り替えて示す: (a) 色・余白・フォント (b) 偶数番目の行と最後の行だけの見た目 (c) 行の描画を、アプリの独自のコンポーネントへ差し替え (d) パンくずを消す・ツールバーへアプリのボタンを足す (e) 文言の日本語と英語の切り替え (f) Tailwind のクラスを行・パンくず・ボタンへ当てる (3) 試験は、切り替えの後に、計算後のスタイルや要素の有無・文言をブラウザで読んで確かめる。「コアとアダプタを変更せずに」は、見本のアプリが `packages/` の中を直接 import していないことの検査で確かめる。\n\n- `examples/react-customize/`(新設): `index.html`・`src/App.tsx`・`src/rows.tsx`・`src/messages.ts`・`src/app.css`・`README.md`(どのカスタマイズがどこに書いてあるかの表)\n- **この PR は `packages/` を変更していない**(6 つとも、コアとアダプタに手を入れずに書けた)\n- `package.json`: 開発時だけの依存に `tailwindcss`・`@tailwindcss/vite` 4.3.5。`lint` に、見本のアプリの型検査(`tsc -p examples/react-customize`)を足した(検査を足す向き)\n- 切り替えのボタンは 7 つ((d) を「パンくずを消す」と「ボタンを足す」の 2 つに分けた)\n\n**この PR に無いもの**:\n\n- 見本のアプリを単独で起動する手順(開発用のサーバー・逆プロキシの設定)。いまは、ブラウザの試験の土台がまとめて配る形でだけ動く\n- 配色・レイアウトの作り込み(見本は、カスタマイズできることを示す最小の見た目)\n\n**テストと実装の分離**: ブラウザの試験(34 件)と import の検査(4 件)は、見本のアプリの約束(要素の `data-testid` と、切り替えごとの期待する値)だけを渡した別のエージェントが、アプリを置く前に書いた。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `npm test`: 1129 件が通過、1 件が skip。`npm run test:e2e`: 101 件が通過、9 件が skip(うち、この PR の試験は 34 件。chromium・firefox・webkit。手元の Windows)\n> - 自己修正(`self-heal`): 失敗の反復 0 回で通過\n> - 変異試験: 対象なし(`src/` と `packages/` を変更していない)\n> - `g5-local.mjs --no-install`: 通過。`npm ci` が通ることを確かめた\n> - テストを書いた側は、約束を破ったアプリで試験が落ちることまでは確かめていない\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n確定した者: 区分は、公開インタフェースを変えない見本の追加として AI の担い手が R2 と書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-004 / Task-6\nADR: ADR-0007\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "feature/F-004-task-6",
+  "merge_commit_sha": "75bb138c81b47bfcb03c327c69a839e7883135ae",
+  "head_sha": "d4f35676eada688c52c69130be61334b4516b8a5",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-27T22:43:24Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-27T22:43:48Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 161362191856,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-27T22:37:01Z",
+      "head_sha": "d4f35676eada688c52c69130be61334b4516b8a5",
+      "runs": [
+        {
+          "id": 52181971003,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
