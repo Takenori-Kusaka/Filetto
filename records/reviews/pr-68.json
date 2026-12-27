@@ -1,0 +1,72 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 68,
+  "title": "docs: F-004 へ受入基準 31〜33(アダプタがストアを包む入口)と Task-10 を足す",
+  "body": "## 対応タスク\n\nF-004 の機能仕様と実装計画の改訂(受入基準 31〜33 と Task-10 を足す)。製品のコードは変えない。\n\n## 変更の概要\n\nTask-9(PR #67)で読み替えの関数を配っても、次の 2 つが残った: (1) 利用者が関数で包み忘れると、誤りも出ずにハンドラが働かない (2) Svelte では、属性の組を取り直させるために、式の中で状態を読ませる書き方が要る。\n\nアダプタがコアのストアを包んで返す形を Vue と Svelte で試作し、利用者が React と同じ書き方(展開するだけ)で動くことを、chromium・firefox・webkit で確かめた(一覧・矢印キーでの選択・ダブルクリックでの移動・パンくず・「上へ」。削除とゴミ箱は試していない。試作はリポジトリに入れていない)。\n\nTakenori Kusaka が 2026-12-28 に、質問への回答「包む形を足す」で決めた(選択肢は 3 つ: 包む形を足す / 足さず、いまの形で出荷へ進む / Vue だけ足す。AI の担い手は推奨を書いていない)。\n\n- `specs/F-004/spec.md`: **基準 31・32・33 を足した**(文は AI の担い手の起案)。基準 29 の一覧へ 31・32 を足した。基準 1〜28・30 の文言は変えていない\n- `specs/F-004/plan.md`: **Task-10 を足した**(基準 31・32・33・29。依存は Task-9)\n\n足した基準:\n\n> 31(常時): Vue と Svelte のアダプタは、コアのストアを受け取り、次の 3 つを満たすオブジェクトを返す関数を提供しなければならない: (i) 受け取ったストアが公開する操作のすべてを、同じ名前で呼べる、(ii) 属性の組を返す関数の戻り値を、基準 30 の関数を通さずにその枠組みの要素へ展開したとき、クリック・ダブルクリック・キーボード操作のハンドラが呼ばれる、(iii) いまの状態を読める\n>\n> 32(イベント駆動): コアの状態が変わったとき、基準 31 のオブジェクトの状態、属性の組を返す関数の戻り値、またはパンくずを返す関数の戻り値を読んでいる Vue・Svelte のテンプレートは、利用者のコードが状態を式へ引数として渡していなくても、再描画されなければならない\n>\n> 33(常時): コアのストアが公開する関数のうち、属性の組を返すものの名前は `get` で始まり `Props` で終わらなければならず、その形の名前の関数は属性の組だけを返さなければならない\n\n**手放すもの・未確認のこと**:\n\n- Svelte のアダプタは、この入口のために Svelte 5 へ依存する(いまは依存なし)。配る形にしたときに、利用者のビルドがアダプタのファイルを Svelte のコンパイラへ通せるかは未確認\n- いまの入口(`useFilettoStore`・`toReadable`・`toVueProps`・`toSvelteProps`)は残す\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `spec-lint`・`check-context-refs`: 通過\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n確定した者: 区分は、受入基準(公開の形)を足す文書の変更として AI の担い手が R2 と書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-004 / Task-10\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "docs/f004-criteria-31-33",
+  "merge_commit_sha": "c27b393ae517270bf1caaa10a155f75b1a9ba08f",
+  "head_sha": "6a0fb7d56f63c813b1008a5459f24a3ac3aad61e",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-27T23:21:10Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-27T23:21:24Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 161371956946,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-27T23:03:24Z",
+      "head_sha": "6a0fb7d56f63c813b1008a5459f24a3ac3aad61e",
+      "runs": [
+        {
+          "id": 52185162362,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [
+    {
+      "author_association": "OWNER",
+      "body": "G-2: 通過\n確認した項目: 判定者が基準の項目ごとに書いた確認は無い(下の写しのとおり、質問への回答で判定した)\n引き受けた前提: なし\n\n---\n\n**この判定は、判定者(価値責任者の席の責任者 Takenori Kusaka)が質問のツール(AskUserQuestion)への回答で行ったものです。AI の担い手(Claude Code のセッション)が、質問の文と選ばれた回答を写しています。** AI の判断ではありません(構成の `guard.performerRecord: true`)。G-2 と G-4 を 1 つの回答で受けたので、同じ写しを 2 つのレビューに分けて出しています。\n\n- 回答の日: 2026-12-28。対象: この PR の `specs/F-004/spec.md` の基準 31〜33 と、`specs/F-004/plan.md` の Task-10(文は AI の担い手の起案)\n- 質問(要旨): 「【G-2・G-4: F-004 の受入基準 31〜33 と Task-10 の追加(Vue・Svelte のアダプタがストアを包む入口)】…足す基準:【31】…【32】…【33】…(3 件の全文を質問に示した。この PR の本文の引用と同じ文)。基準 1〜28・30 の文言は変えず、3 つのブラウザで試験する基準の一覧(基準 29)へ 31・32 を足しました。計画には Task-10(依存は Task-9)を足しました。いまの入口(useFilettoStore・toReadable・toVueProps・toSvelteProps)は残します。Svelte のアダプタはこの入口のために Svelte 5 へ依存します(配る形で成り立つかは未確認)。確かめていただきたい 1 問: この 3 件を満たしても、作りたかったもの(Vue と Svelte の利用者が、React と同じく展開するだけで動く)にならない場合はありませんか。」\n- 回答(原文): 「G-2・G-4: 通過」 — 選択肢の説明: 「基準 31〜33 と Task-10 を承認する。この回答を PR #68 のレビューへ写して取り込み、Task-10 を実装する(入口の名前は Vue・Svelte とも useFiletto。状態は .state で読む。作業上の選択として AI が決め、PR に記録する)。」\n- 基準を足すきっかけ: 2026-12-28 の質問「【価値責任者・技術判断者の決定: Vue と Svelte のアダプタがストアを包む形を足すか(公開の形の追加。AI は推奨を書きません)】」への回答(原文)「包む形を足す」(選択肢は 3 つ: 包む形を足す / 足さず、いまの形で出荷へ進む / Vue だけ足す)\n",
+      "commit_id": "6a0fb7d56f63c813b1008a5459f24a3ac3aad61e",
+      "id": 6524370267,
+      "state": "COMMENTED",
+      "submitted_at": "2026-12-27T23:20:22Z",
+      "user": {
+        "id": 22556919,
+        "login": "Takenori-Kusaka",
+        "type": "User"
+      },
+      "edited_by": null
+    },
+    {
+      "author_association": "OWNER",
+      "body": "G-4: 通過\n確認した項目: 判定者が基準の項目ごとに書いた確認は無い(下の写しのとおり、質問への回答で判定した)\n\n---\n\n**この判定は、判定者(価値責任者の席の責任者 Takenori Kusaka)が質問のツール(AskUserQuestion)への回答で行ったものです。AI の担い手(Claude Code のセッション)が、質問の文と選ばれた回答を写しています。** AI の判断ではありません(構成の `guard.performerRecord: true`)。G-2 と G-4 を 1 つの回答で受けたので、同じ写しを 2 つのレビューに分けて出しています。\n\n- 回答の日: 2026-12-28。対象: この PR の `specs/F-004/spec.md` の基準 31〜33 と、`specs/F-004/plan.md` の Task-10(文は AI の担い手の起案)\n- 質問(要旨): 「【G-2・G-4: F-004 の受入基準 31〜33 と Task-10 の追加(Vue・Svelte のアダプタがストアを包む入口)】…足す基準:【31】…【32】…【33】…(3 件の全文を質問に示した。この PR の本文の引用と同じ文)。基準 1〜28・30 の文言は変えず、3 つのブラウザで試験する基準の一覧(基準 29)へ 31・32 を足しました。計画には Task-10(依存は Task-9)を足しました。いまの入口(useFilettoStore・toReadable・toVueProps・toSvelteProps)は残します。Svelte のアダプタはこの入口のために Svelte 5 へ依存します(配る形で成り立つかは未確認)。確かめていただきたい 1 問: この 3 件を満たしても、作りたかったもの(Vue と Svelte の利用者が、React と同じく展開するだけで動く)にならない場合はありませんか。」\n- 回答(原文): 「G-2・G-4: 通過」 — 選択肢の説明: 「基準 31〜33 と Task-10 を承認する。この回答を PR #68 のレビューへ写して取り込み、Task-10 を実装する(入口の名前は Vue・Svelte とも useFiletto。状態は .state で読む。作業上の選択として AI が決め、PR に記録する)。」\n- 基準を足すきっかけ: 2026-12-28 の質問「【価値責任者・技術判断者の決定: Vue と Svelte のアダプタがストアを包む形を足すか(公開の形の追加。AI は推奨を書きません)】」への回答(原文)「包む形を足す」(選択肢は 3 つ: 包む形を足す / 足さず、いまの形で出荷へ進む / Vue だけ足す)\n",
+      "commit_id": "6a0fb7d56f63c813b1008a5459f24a3ac3aad61e",
+      "id": 6524370729,
+      "state": "COMMENTED",
+      "submitted_at": "2026-12-27T23:20:26Z",
+      "user": {
+        "id": 22556919,
+        "login": "Takenori-Kusaka",
+        "type": "User"
+      },
+      "edited_by": null
+    }
+  ],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
