@@ -1,8 +1,8 @@
 <script>
-  // 利用者のアプリに当たる最小のページ(Svelte)。アダプタの公開の形(toReadable)だけを使い、
-  // 操作と属性の組は、コアのストアを直接呼ぶ。
+  // 利用者のアプリに当たる最小のページ(Svelte)。アダプタの公開の形(toReadable・toSvelteProps)だけを使い、
+  // 操作と属性の組は、コアのストアを直接呼ぶ。コアの属性の組は、アダプタの toSvelteProps を通してから要素へ展開する。
   import { createFilettoClient } from '@filetto/core';
-  import { toReadable } from '@filetto/svelte';
+  import { toReadable, toSvelteProps } from '@filetto/svelte';
 
   const client = createFilettoClient({ baseUrl: '/filetto' });
   const browser = client.createFileBrowser();
@@ -11,22 +11,15 @@
   const browserState = toReadable(browser);
   const trashState = toReadable(trash);
 
-  // Svelte は、展開した属性のキー onxxx の xxx を、そのままの大文字・小文字で出来事の名前にする。
-  // コアの属性の組のキー(onClick・onKeyDown・onDoubleClick)を、DOM の出来事の名前へ読み替える。
-  const LISTENERS = { onClick: 'onclick', onKeyDown: 'onkeydown', onDoubleClick: 'ondblclick' };
-  function forSvelte(props) {
-    return Object.fromEntries(Object.entries(props).map(([key, value]) => [LISTENERS[key] ?? key, value]));
-  }
-
   // 第 1 引数の状態は使わない。式の中で $browserState・$trashState を読ませ、状態が変わるたびに
   // 属性の組を取り直させるために受け取る(Svelte は、式が読んだ値が変わったときだけ、その式を評価し直す)。
   const crumbs = (_state) => browser.getBreadcrumbs();
-  const crumbProps = (_state, index) => forSvelte(browser.getBreadcrumbProps(index));
-  const actionProps = (_state, action) => forSvelte(browser.getActionProps(action));
-  const listProps = (_state) => forSvelte(browser.getListProps());
-  const rowProps = (_state, entry) => forSvelte(browser.getRowProps(entry));
-  const removeProps = (_state, entry) => forSvelte(browser.getRemoveProps(entry));
-  const restoreProps = (_state, item) => forSvelte(trash.getRestoreProps(item));
+  const crumbProps = (_state, index) => toSvelteProps(browser.getBreadcrumbProps(index));
+  const actionProps = (_state, action) => toSvelteProps(browser.getActionProps(action));
+  const listProps = (_state) => toSvelteProps(browser.getListProps());
+  const rowProps = (_state, entry) => toSvelteProps(browser.getRowProps(entry));
+  const removeProps = (_state, entry) => toSvelteProps(browser.getRemoveProps(entry));
+  const restoreProps = (_state, item) => toSvelteProps(trash.getRestoreProps(item));
 
   void browser.navigate('docs');
 </script>
