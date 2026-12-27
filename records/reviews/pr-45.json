@@ -1,0 +1,49 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 45,
+  "title": "chore: 変異試験の道具(Stryker)と起動スクリプトを入れる",
+  "body": "## 対応タスク\n\n変異試験(G-5 の段 mutation)の道具を入れる。R1 の変更(公開インタフェースに触れる変更)で段が必須になり、コマンドが未設定のため PR #44(F-001 Task-14)が止まった。2026-12-27 の回答「導入する。閾値 60」による。\n\n## 変更の概要\n\n- 開発時だけの依存: `@stryker-mutator/core` 10.2.0、`@stryker-mutator/vitest-runner` 10.2.0(Apache-2.0)\n- `scripts/mutation/run.mjs`: 比較の起点からの差分のうち `src/**/*.ts` を対象に Stryker を流し、段の約束の 1 行(`mutation-result: score=… survivors=…`)を出す。対象が無ければ `score=none`\n- `stryker.config.json`、`.gitignore`(作業用と出力)\n- トレーラは `Spec: F-001 / Task-14`。最初は `Spec: setup` で出したが、`scripts/mutation/run.mjs` と `stryker.config.json` が開発の基盤のファイルの一覧に無く、製品のコードとして数えられて PR の規則の検査が止めた。この道具は Task-14(R1 の変更)を G-5 に通すために要るものなので、Task-14 を指す\n- **この PR では、まだ段は働かない**。アダプタの `commands.mutation` と構成の閾値(60)は、統制の設定なので別の PR で入れる\n- **対象から外したもの**: `src/version/lore/**`(Lore の実物を動かすテストが遅く、変異体ごとの実行が現実の時間に収まらない)。外したファイルは実行のたびに「対象外」と出力する。**版の保管の実装は、変異試験で確かめられない**\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - main の上(src/ の差分なし): `mutation-result: score=none survivors=対象なし`\n> - Task-14 のブランチの上で試した: 対象 3 ファイル、検出 226 / 生き残り・未被覆 74、`score=75.33`、所要 29 秒(Windows、手元)\n> - 先に測った値(4 ファイルを全部): 設定の読み取り 92.3% / 原本アクセス層 80.4% / API の経路 67.9% / 台帳 62.1%\n> - Linux(CI)での所要時間は測っていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-001 / Task-14\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "chore/mutation-stryker",
+  "merge_commit_sha": "05a079431b6dda3c65002da6b065ccf326a2c2ab",
+  "head_sha": "ad67dd1d507d12a79c3869c4afc059e455723124",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-27T02:53:14Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-27T02:53:31Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 160908007153,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-27T01:51:42Z",
+      "head_sha": "ad67dd1d507d12a79c3869c4afc059e455723124",
+      "runs": [
+        {
+          "id": 52040444369,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 52039329650,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "failure"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
