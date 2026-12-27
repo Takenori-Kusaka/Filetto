@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 54,
+  "title": "feat: REST API からの過去のバージョンの取得を置く(F-001 Task-9)",
+  "body": "## 対応タスク\n\nF-001 Task-9: REST API からの過去のバージョンの取得を置く。ハッシュが一致しなければ内容を返さず 500、存在しないバージョンなら 404、保管領域を開けなければ 503(閲覧は継続)。受入基準 16・22・25・29。\n\n## 変更の概要\n\n**実装の方針(コア機能の段階1)**: Takenori Kusaka が 2026-12-27 に、質問への回答「この案で進める」で選んだ。**方針の文は AI の担い手の案で、本人の言葉ではない。** 案の内容: (1) `GET /api/versions?path=` がバージョンの一覧を返し、`GET /api/versions/{versionId}?path=` が内容をバイト列で返す (2) 返す前に、取り出した内容の SHA-256 を保存時のハッシュと照合する。一致しなければ内容を返さず 500(`version-corrupted`)とし、識別子と時刻を台帳へ記録する (3) バージョンが無い・ファイルにバージョンが 1 つも無い場合は 404 (4) 保管領域を開けていないときは、この 2 経路だけ 503(`versions-unavailable`)で、閲覧の経路は応答を続ける (5) バージョンを消す・巻き戻す操作は作らない。\n\n- `src/version/read-log.ts`(新設): `openVersionReadLog({ ledger, clock? })`。取得に失敗したバージョンの記録(表 `version_read_failures`。足すだけ)\n- `src/api/app.ts`: 2 つの経路(OpenAPI の文書に載る)。`createApp` の deps に `versions`・`fileKeys`・`versionReadLog` を足した。一覧の項目に fileKey(内部の識別子)は出さない\n- 取り出せなかったバージョン(`VersionStore.read` が `failed`)も、500(`version-corrupted`)として `unreadable` で記録する(方針の (2) は「ハッシュが一致しない」だけを挙げていた。取り出せない場合を同じ扱いにしたのは AI の担い手の判断)\n\n**この PR に無いもの・分かっていること**:\n\n- **バージョンを保管する呼び出し元が、まだ無い**(上書き更新の検知は F-002 の側になる見込み)。実際の運用では、どのファイルにもバージョンが無く、この経路は 404 を返す。基準 16 は、fileKey を割り当てて保管したテストで確かめている\n- ゴミ箱の中のファイルのバージョンは、パスから引けない(削除でパスの対応が外れるため)。404 になる\n- 大きな内容は、いったん全部をメモリへ読んでから返す(`VersionStore.read` の形による)\n- `VersionStore.read` が `unavailable` を投げた場合は 503 で、失敗の記録はしない\n\n**テストと実装の分離**: テスト(2 ファイル、46 件)は、公開の形と約束 20 項目だけを渡した別のエージェントが、実装を置く前に、別の作業ツリーで書いた(`src/api/app.ts` と `src/version/lore/` は読ませていない)。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `npm test`: 759 件が通過、1 件が skip。既存のテストは変えていない\n> - 自己修正(`self-heal`): 失敗の反復 0 回で通過\n> - `g5-local.mjs --no-install`: 通過。カバレッジ: 全体 lines 95.44% / branches 87.64%、`api/app.ts` 98.69% / 90.67%、`version/read-log.ts` 100% / 50%\n> - 変異試験(手元): 検出 411 / 生き残り・未被覆 199、スコア 67.38(閾値 60)。**所要が 10 分を超えた**(それまでは 1 分前後)。`src/version/` のファイルを変えたため、関連するテストとして Lore の実物を動かすテストが変異体ごとに走ったと見ている(原因は確かめていない)\n> - このコミットは `git commit --no-verify` で作った(AI の担い手の操作の誤り。コミットのフックは置かれておらず、飛ばした検査は無い。push のフックは通している)\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR1\n\n確定した者: 区分は、公開インタフェース(REST API の契約)へ経路を足し、台帳のデータ形式を足す変更として AI の担い手が R1 と書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-001 / Task-9\nADR: ADR-0006, ADR-0007\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "feature/F-001-task-9",
+  "merge_commit_sha": "8425c34f0c365037c47d20acae1b4262c494c296",
+  "head_sha": "7c304b4c93270c1c9ab9c8982248098f1aa22264",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-27T06:42:22Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-27T06:42:37Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 161003180137,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-27T06:41:06Z",
+      "head_sha": "7c304b4c93270c1c9ab9c8982248098f1aa22264",
+      "runs": [
+        {
+          "id": 52069623184,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
