@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 55,
+  "title": "feat: MCP からの削除・リネームと移動・復元・ゴミ箱の一覧を置く(F-001 Task-10)",
+  "body": "## 対応タスク\n\nF-001 Task-10: MCP からの削除・リネームと移動・復元・ゴミ箱の一覧を置く。削除はゴミ箱への移動にする。物理削除の操作が REST API と MCP のどちらにも無いことを、公開している操作の一覧に対して検査する。受入基準 3・4・13・14・33・34・35・36。\n\n## 変更の概要\n\n**実装の方針(コア機能の段階1)**: Takenori Kusaka が 2026-12-27 に、質問への回答「復元とゴミ箱の一覧もツールにする」で選んだ(基準 33〜36 は、その後の G-2・G-4 で確定。PR #52)。**方針の文は AI の担い手の案で、本人の言葉ではない。** 案の内容: (1) 公式の MCP の SDK で、ツールの定義を 1 モジュールに置き、REST と同じポートの `/mcp`(ステートレス)と stdio の両方から同じ結果を返す (2) REST と同じ層(ゴミ箱・リネームと移動・操作履歴)を呼び、呼び出し経路を MCP として記録する (3) `/mcp` にも Host・Origin の検査を掛ける (4) 公開している REST の経路と MCP のツールの一覧を機械で取り、物理削除に当たる操作が無いことを検査する (5) ツールは `delete_file`・`move_file`・`restore_file`・`list_trash` の 4 つ(選ばれた選択肢による)。\n\n- `src/mcp/`(新設): `createMcpServer(deps)`(ツールの定義はここ 1 か所)、`createMcpHttpHandler(deps)`(ステートレス。要求ごとにサーバーを作り、応答は JSON。`text/event-stream` を使わない)、`MCP_TOOL_NAMES`\n- 失敗は `isError: true` と `{ error: { code, message, path? } }`。層の例外の文言は返さない\n- `src/api/app.ts`: `deps.mcp` を渡すと `<ベースパス>/mcp` に載る。Host・Origin の検査は、ほかの経路と同じミドルウェアが掛ける。REST の経路の一覧と OpenAPI の文書には載せない\n- `src/trash/listing.ts`(新設): ゴミ箱の一覧の、残日数つきの形(`describeTrash`)。REST の `GET /api/trash` と MCP の `list_trash` が同じ関数を使う(それまで `app.ts` に在った計算を移した)\n- 依存: `@modelcontextprotocol/sdk` 1.32.3(本番の依存のライセンスは MIT 90・ISC 8・BSD-3-Clause 2・BSD-2-Clause 1)\n\n**この PR に無いもの・分かっていること**:\n\n- **stdio での起動**。`createMcpServer` は transport に依らないが、プロセスとして標準入出力で話す入口は Task-15(起動の入口)で置く。**stdio と HTTP の結果の一致は、この PR では確かめていない**(メモリ内の接続と HTTP の間で、結果のキーの集合が同じことまで)\n- MCP の認証。`/mcp` は Host・Origin の検査だけで、誰が呼べるかの制御は無い(ADR-0005 の「解決しないこと」)\n- ファイルの一覧・検索・バージョンの取得のツール(基準に無い)\n- サーバーの版(`McpServer` の `version`)は `0.0.0` の固定\n\n**テストと実装の分離**: テスト(2 ファイル。展開して 56 件)は、公開の形と約束 24 項目だけを渡した別のエージェントが、実装を置く前に書いた(`src/api/app.ts` と `src/trash/trash.ts` の中身は読ませていない)。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `npm test`: 816 件が通過、1 件が skip。既存のテストは変えていない\n> - 自己修正(`self-heal`): 失敗の反復 0 回で通過\n> - `g5-local.mjs --no-install`: 通過。カバレッジ: 全体 lines 95.47% / branches 87.73%、`mcp/server.ts` 95.55% / 88.46%、`trash/listing.ts` 100% / 100%、`api/app.ts` 98.67% / 90.51%\n> - 変異試験(手元): 検出 559 / 生き残り・未被覆 160、スコア 77.75(閾値 60)\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR1\n\n確定した者: 区分は、公開インタフェース(MCP のツール)を足す変更として AI の担い手が R1 と書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-001 / Task-10\nADR: ADR-0005\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "feature/F-001-task-10",
+  "merge_commit_sha": "1438e1952a7516cf8fd4304dde77f77cf80bb69a",
+  "head_sha": "de3abf05e01f1f17f60da4c95f5ae37f4f04dafe",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-27T07:13:38Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-27T07:13:51Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 161012484579,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-27T07:09:49Z",
+      "head_sha": "de3abf05e01f1f17f60da4c95f5ae37f4f04dafe",
+      "runs": [
+        {
+          "id": 52072065587,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
