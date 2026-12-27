@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 50,
+  "title": "feat: 保持期間の設定と、経過した項目の削除を置く(F-001 Task-6)",
+  "body": "## 対応タスク\n\nF-001 Task-6: 保持期間の設定(環境変数。既定 30 日。無期限を受け付ける。解釈できない値なら起動を中止)と、経過後の削除(ゴミ箱内の実体と、保管済みの全バージョン)を置く。受入基準 7・8・9・10・30。\n\n## 変更の概要\n\n**実装の方針(コア機能の段階1)**: Takenori Kusaka が 2026-12-27 に、質問への回答「この案で進める」で選んだ。**方針の文は AI の担い手の案で、本人の言葉ではない。** 案の内容: (1) 保持期間は `FILETTO_TRASH_RETENTION_DAYS`。1 以上の整数か `unlimited`。それ以外は起動を中止し、標準エラー出力へ記録 (2) 既定値 30 日は、ソースではなく同梱の `config/defaults.json` に置く (3) 経過後の削除は、起動時と一定の間隔の巡回で行う。REST API にも MCP にも公開しない。無期限の間は巡回しない (4) 消す順: 全バージョン → ゴミ箱内の実体 → 台帳の項目。途中で失敗した項目は残し、次の巡回でやり直す (5) ファイルごとに変わらない識別子(fileKey)を台帳で割り当て(パス → fileKey の表)、削除のときにゴミ箱の項目へ引き継ぐ。**(5) は台帳のデータ形式の決定で、この回答をその決定として写す。**\n\n- `config/defaults.json`(新設): 既定値のファイル。保持期間 `\"30\"`、巡回の間隔 `\"60\"`(分。間隔の既定値は AI の担い手が置いた値)\n- `src/config/retention.ts`: `loadRetentionConfig`・`checkRetentionStartup`。数字は ASCII の 1〜9 で始まる整数だけを日数として読む\n- `src/files/`(新設): `openFileKeys(ledger)`。パス → fileKey の表(`file_keys`)\n- `src/trash/trash.ts`: 項目へ fileKey を持たせた(表 `trash_items` に列 `file_key` を足す。既存の行は NULL)。`sweepExpired`(1 回の巡回)と `startRetentionSweep`(定期)。**ファイルの内容を実際に消すのは `sweepExpired` だけ**で、`Trash` のオブジェクトにも REST API にも出していない\n\n**この PR に無いもの・分かっていること**:\n\n- **巡回を起動する入口がまだ無い**。サーバーを起動する入口が無いため、`startRetentionSweep` はどこからも呼ばれていない。この PR の時点では、実際には何も消えない\n- **バージョンを保管する呼び出し元がまだ無い**(上書き更新の検知は F-002 の側になる見込み)。fileKey を割り当てる呼び出し元も無いので、いまは全項目の `file_key` が NULL で、消すバージョンが無い。基準 7 の「全バージョンを消す」は、fileKey を手で割り当てたテストで確かめている\n- バージョンを消した後、実体を消す前に止まった場合、次の巡回でやり直す(バージョンは既に無く、0 件として進む)\n- ゴミ箱の実体が既に無い項目は、項目だけを消す\n- 1 日は 24 時間ちょうどとして数える(夏時間などを考えない。時刻は UTC)\n- `deletedAt` を時刻として読めない項目は、消さずに残す(報告には出さない)\n\n**テストと実装の分離**: テスト(3 ファイル。展開して 85 件)は、公開の形と約束 32 項目だけを渡した別のエージェントが、実装を置く前に書いた(`src/trash/trash.ts` の中身は読ませていない)。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `npm test`: 591 件が通過、1 件が skip。既存のテストは変えていない\n> - 自己修正(`self-heal`): 失敗の反復 1 回。初回に 1 件が失敗した(「`src/config/retention.ts` に数値のリテラル 30 が無い」。コメントに書いた受入基準の番号「基準 30」が当たった)。コメントを言い換えた\n> - `g5-local.mjs --no-install`: 通過。カバレッジ: 全体 lines 95.05% / branches 88.2%、`trash/trash.ts` 93.22% / 84.9%、`config/retention.ts` 97.22% / 83.33%、`files/file-keys.ts` 100% / 90%\n> - 変異試験(手元): 検出 252 / 生き残り・未被覆 74、スコア 77.3(閾値 60)。最初は、ソースの文面を読むテストが Stryker の埋め込む印に当たって、変異試験が始まる前に異常終了した(PR #49 で、変異試験のときだけそのテストを外した)\n> - 本物の `VersionStore`(Lore)で、バージョン 2 つを保管したファイルを削除し、保持期間の経過後に巡回すると、バージョンが 0 件になることを確かめるテストが 1 件ある\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR1\n\n確定した者: 区分は、ファイルの内容を消す(取り消せない)処理と、台帳のデータ形式を足す変更として AI の担い手が R1 と書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-001 / Task-6\nADR: ADR-0006\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "feature/F-001-task-6",
+  "merge_commit_sha": "288119ebdf174365713785caea6f7c1bb6d97f5a",
+  "head_sha": "6a837d4d4ad6ea6d58826985da3861bf0e050b90",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-27T05:39:35Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-27T05:40:12Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 160982473239,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-27T05:37:10Z",
+      "head_sha": "6a837d4d4ad6ea6d58826985da3861bf0e050b90",
+      "runs": [
+        {
+          "id": 52063571198,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
