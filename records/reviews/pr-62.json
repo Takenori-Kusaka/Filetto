@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 62,
+  "title": "feat: コアに、削除・ゴミ箱の一覧・復元を置く(F-004 Task-4)",
+  "body": "## 対応タスク\n\nF-004 Task-4: コアに、削除・ゴミ箱の一覧(残日数。無期限を表す値)・復元・同名の衝突(409)を置く。物理削除の操作と予告を通知する操作を公開しないことを、公開している操作の一覧に対して検査する。受入基準 6・7・8・9・11。\n\n## 変更の概要\n\n**実装の方針(コア機能の段階1)**: Takenori Kusaka が 2026-12-27 に、質問への回答「この案で進める」で選んだ(コアの公開 API の形。Task-2・3・4 に共通。PR #60 に全文)。このタスクが受けるのは (2)「`client.createTrash()`(ゴミ箱の一覧・復元)」、(3)「操作は例外を投げず、誤りは `state.error` に `{ code }` で入る」、(5)「物理削除と予告の通知に当たる操作は持たない」。**方針の文は AI の担い手の案で、本人の言葉ではない。**\n\n- `FileBrowser.remove(path)`: REST の `DELETE /api/files` を呼び、**成功の応答を受けた後に**一覧から外す。誤りのときは一覧を変えない。`getRemoveProps(entry)`(削除のボタンの属性の組)\n- `packages/core/src/trash.ts`(新設): `client.createTrash()` → `load()`・`restore(id)`・`getRestoreProps(item)`。状態は `items`(各項目に `remainingDays`。無期限の間は `null`)・`retention`・`retentionDays`・`loading`・`error`・`errorItemId`\n- 復元が 409 のとき、`error` は `{ code: 'conflict' }`、`errorItemId` はその項目の id で、項目は一覧に残る。復元先のパスは、項目の `originalPath` から分かる(誤りに `path` や文言を写さない)\n- `packages/core/src/store.ts`(新設): 状態の入れ物(参照の同一性・購読・購読者の例外の扱い)を、ファイルの一覧とゴミ箱で共通にした\n- 項目の型は、OpenAPI の文書から生成した型から取っている\n\n**この PR に無いもの・決めたこと**:\n\n- 削除・復元の成功(200)の応答の本文は検査しない(状態コードだけを見る)\n- 削除・復元の後、一覧を取り直さない(手元の配列から外すだけ)。ほかの人や AI が同じ時に変えた分は、`refresh()`・`load()` を呼ぶまで映らない\n- ゴミ箱の一覧のキーボード操作(矢印での移動)。復元のボタンの属性の組だけを置いた\n- ゴミ箱の一覧を一定の間隔で取り直す仕組みは持たない(`setInterval` を使わない。基準 11 の検査に含めている)\n\n**テストと実装の分離**: テスト(1 ファイル、55 件)は、公開の形と約束 24 項目だけを渡した別のエージェントが、実装を置く前に、別の作業ツリーで書いた(`file-browser.ts`・`client.ts`・`src/api/app.ts`・`src/trash/trash.ts` の中身は読ませていない)。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `npm test`: 1067 件が通過、1 件が skip。既存のテストは変えていない\n> - 自己修正(`self-heal`): 失敗の反復 0 回で通過\n> - 実物のサーバー(`start` で起動)へつないだテストが 2 件ある: 削除 → ゴミ箱の一覧(残日数 30)→ 復元、同名の衝突\n> - `g5-local.mjs --no-install`: 通過。カバレッジ: `client.ts` 100% / 100%、`file-browser.ts` 100% / 98.36%、`store.ts` 100% / 100%、`trash.ts` 100% / 88.88%\n> - 変異試験(手元): 検出 310 / 生き残り・未被覆 27、スコア 91.99(閾値 60)\n> - **非機能の要求「コアは minify と gzip の後で 10 KB 以下」**: 4,389 バイト(minify)/ 1,724 バイト(gzip)。esbuild で 1 ファイルにまとめて測った\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR1\n\n確定した者: 区分は、公開インタフェース(コアの公開 API)へ操作を足す変更として AI の担い手が R1 と書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-004 / Task-4\nADR: ADR-0007\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "feature/F-004-task-4",
+  "merge_commit_sha": "28fd791c9be1426ae379e94b43e70a628e238378",
+  "head_sha": "ba047f54a73719e1905ca142a12ea804143d1703",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-27T13:10:21Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-27T13:10:37Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 161090905135,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-27T10:52:29Z",
+      "head_sha": "ba047f54a73719e1905ca142a12ea804143d1703",
+      "runs": [
+        {
+          "id": 52097453005,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
