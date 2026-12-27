@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 60,
+  "title": "feat: コアの土台(入口・ファイルの一覧の状態と操作)を置く(F-004 Task-2)",
+  "body": "## 対応タスク\n\nF-004 Task-2: コアの土台を置く。状態(現在のパス・エントリ・読み込み中・誤り)、購読、ディレクトリへの移動、REST API の場所(同一オリジンのパスと絶対 URL)、誤りのときに例外を投げず直前の一覧を保つこと。実行時の依存を持たず、DOM に触れず、文言を持たない。受入基準 1・2・3・10・19。\n\n## 変更の概要\n\n**実装の方針(コア機能の段階1)**: Takenori Kusaka が 2026-12-27 に、質問への回答「この案で進める」で選んだ(コアの公開 API の形。Task-2・3・4 に共通)。**方針の文は AI の担い手の案で、本人の言葉ではない。** 案の内容: (1) 入口は `createFilettoClient({ baseUrl, fetch? })`。`baseUrl` は同一オリジンのパスか絶対 URL (2) 画面のまとまりごとに「ストア」を作る(`client.createFileBrowser()`・`client.createTrash()`)。1 ページにいくつでも作れ、状態は共有しない (3) ストアは `getState()`・`subscribe(listener)`・操作の関数を持つ。操作は例外を投げず、誤りは `state.error` に `{ code }` で入る。誤りのときも直前の一覧を保つ (4) 属性の組を返す関数(Task-3) (5) 物理削除と予告の通知に当たる操作は持たない。\n\n- `packages/core/src/client.ts`: `createFilettoClient`。REST API の呼び出しを 1 か所にまとめ、接続の失敗は `network`、約束の形でない応答は `invalid-response`、それ以外はサーバーの `error.code` を返す。応答の `message` は写さない\n- `packages/core/src/file-browser.ts`: `createFileBrowser`(`navigate`・`up`・`refresh`・`select`・`getState`・`subscribe`)。遅れて届いた古い応答では上書きしない。状態は変わるたびに新しいオブジェクトにする(同じ間は同じ参照)\n- エントリの型は、OpenAPI の文書から生成した型(`api-types.ts`)から取っている(基準 15)\n- **検査の対象を `packages/` の下へ広げた**: 型検査(`tsconfig.json`)、カバレッジの計測(`package.json` の coverage)、変異試験(`scripts/mutation/run.mjs`)。それまでは `src/` だけが対象で、コアのコードは測られない状態だった。生成したファイル(`api-types.ts`)は、カバレッジと変異試験の対象から外している(型だけで、実行される文が無い)\n\n**この PR に無いもの**:\n\n- 属性の組とキーボード操作(Task-3)、削除・ゴミ箱・復元(Task-4)、アダプタ(Task-5)\n- コアのビルド(配る形の JS と型定義を出す設定)。いまは、テストがソースを直接読む\n- 非機能の要求の「大きさ(10 KB 以下)」の計測。コアが出そろう Task-4 で測る\n- 資格情報(Cookie・認証のヘッダー)の受け渡し。認証は F-004 のスコープ外\n\n**テストと実装の分離**: テスト(1 ファイル。展開して 59 件)は、公開の形と約束 21 項目だけを渡した別のエージェントが、実装を置く前に、別の作業ツリーで書いた(`src/api/app.ts` は読ませていない)。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `npm test`: 942 件が通過、1 件が skip。既存のテストは変えていない\n> - 自己修正(`self-heal`): 失敗の反復 0 回で通過(新しい 59 件は 1 回目で通った)\n> - `g5-local.mjs --no-install`: 通過。カバレッジ: 全体 lines 94.46% / branches 87.71%、`packages/core/src/client.ts` 100% / 100%、`file-browser.ts` 100% / 100%\n> - 変異試験(手元): 対象はコアの 3 ファイル。検出 89 / 生き残り・未被覆 8、スコア 91.75(閾値 60)\n> - 実物のサーバーのアプリ(ベースパスつきを含む)へつないだテストが 4 件ある\n> - **ブラウザの中では、まだ動かしていない**(Node の上のテストだけ)。ブラウザでの確認は Task-5 から\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR1\n\n確定した者: 区分は、公開インタフェース(コアの公開 API)を置く変更として AI の担い手が R1 と書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-004 / Task-2\nADR: ADR-0007\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "feature/F-004-task-2",
+  "merge_commit_sha": "c4f755c3e2c8c194faa1b05f892de91b82877600",
+  "head_sha": "5bb2fe57aaca1d9d0144db361d4bf294c4f42239",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-27T10:17:21Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-27T10:17:36Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 161072140474,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-27T10:01:22Z",
+      "head_sha": "5bb2fe57aaca1d9d0144db361d4bf294c4f42239",
+      "runs": [
+        {
+          "id": 52091424771,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
