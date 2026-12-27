@@ -57,3 +57,7 @@ CLAUDE.local.md
 # Python のテスト・静的解析の中間生成物
 .pytest_cache/
 .ruff_cache/
+
+# 変異試験(Stryker)の作業用と出力
+.stryker-tmp/
+reports/
