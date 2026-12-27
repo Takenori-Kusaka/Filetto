@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 57,
+  "title": "chore: ブラウザでの試験の道具を入れ、テストのスクリプトを分ける",
+  "body": "## 対応タスク\n\nF-004(利用者のアプリへ組み込める UI)の実装の前に要る基盤: ブラウザでの試験の道具と、テストのスクリプトの切り分け、npm の workspaces。2026-12-27 の回答「この案で導入する」による。\n\n## 変更の概要\n\n- 開発時だけの依存: `playwright` 1.66.1(Apache-2.0。S0-025 の実測で使った版)\n- `package.json` の `workspaces`: `packages/*`(コアとアダプタの置き場。まだ何も無い)\n- スクリプト: `npm test` と `npm run coverage` は `tests/e2e/` を除く(今までと同じ 869 件)。`npm run test:e2e` が `tests/e2e/` だけを流す(まだ 0 件。0 件でも失敗にしない)\n- **この PR では、ブラウザの試験はまだ CI で流れない**。アダプタの test のコマンドを変える(ブラウザを取得してから `test:e2e` を流す)のは統制の設定なので、別の PR にする\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `npm test`: 869 件が通過、1 件が skip(変更の前と同じ)。`tests/e2e/` に仮のテストを 1 件置いて、`npm test` の件数が増えないこと・`npm run test:e2e` がその 1 件だけを流すことを確かめた(仮のテストは消した)\n> - 除外の書き方 `tests/e2e/**` は効かなかった(件数が 1 増えた)。`**/e2e/**` で効いた\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR3\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "chore/e2e-setup",
+  "merge_commit_sha": "979d1e4b262fe591aea14c6ced82adeb4c42842f",
+  "head_sha": "d734a79bd1b04a08f1312e1c21a8d3c477201b4c",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-27T09:16:56Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-27T09:17:12Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 161032414335,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-27T08:09:56Z",
+      "head_sha": "d734a79bd1b04a08f1312e1c21a8d3c477201b4c",
+      "runs": [
+        {
+          "id": 52079324639,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
