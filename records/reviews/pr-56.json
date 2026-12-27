@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 56,
+  "title": "feat: 起動の入口を置く(F-001 Task-15)",
+  "body": "## 対応タスク\n\nF-001 Task-15: 起動の入口を置く。環境変数を読み、不足・解釈できない値なら標準エラー出力へ記録して起動を中止する。台帳・バージョンの保管・ゴミ箱を開き、保持期間の巡回と定期検証を始め、REST API と MCP を待ち受ける。受入基準 7・18・19・20・22・30。\n\n## 変更の概要\n\n**実装の方針(コア機能の段階1)**: Takenori Kusaka が 2026-12-27 に、質問への回答「この案で進める」で選んだ。**方針の文は AI の担い手の案で、本人の言葉ではない。** 案の内容: (1) 入口は `src/main.ts`(`npm start`)。既定は HTTP の待ち受け。引数 `--mcp-stdio` で、HTTP を開かずに MCP を標準入出力で話す (2) 起動時に、すべての設定を先に読み、不足・解釈できない値が 1 つでもあれば、何も開かずに標準エラー出力へ記録して終了コード 78 で中止する。ゴミ箱が原本と別のボリュームにある場合も中止する (3) バージョンの保管を開けなかったときは、中止せず、標準エラー出力へ記録して待ち受けを始める。台帳を開けなかったときも同じく、閲覧の経路だけで待ち受ける (4) 保持期間の巡回と定期検証を始める。定期検証の間隔も環境変数(既定値は `config/defaults.json` に 1440 分)。消した項目と壊れたバージョンは標準エラー出力へ記録する (5) 終了の合図で、巡回と検証を止め、待ち受けを閉じ、保管領域と台帳を閉じる (6) コンテナの定義は作らない。\n\n- `src/server/start.ts`(新設): `start(options)` が、設定の読み取り → ボリュームの確認 → 原本・台帳・バージョンの保管・ゴミ箱を開く → 巡回と検証を始める → REST API と MCP を載せたアプリを作る → 待ち受ける、までを行う。試験のために、ポートを開かない形(`listen: false`)と、時計・タイマー・標準入出力・ボリュームの識別の差し替えを受ける\n- `src/main.ts`(新設): `start` を、プロセスの環境変数・引数・標準エラー出力・終了の合図へつなぐだけ\n- `src/config/verification.ts`(新設): `FILETTO_VERIFY_INTERVAL_MINUTES`。`config/defaults.json` に `\"1440\"` を足した\n- `package.json`: `\"start\": \"node dist/main.js\"`\n\n**この PR で、実際の振る舞いが変わる点**: サーバーが起動できるようになり、**保持期間を過ぎたゴミ箱の項目が、起動時と巡回のたびに実際に消える**(Task-6 の処理が、初めて呼ばれる)。\n\n**この PR に無いもの・分かっていること**:\n\n- コンテナ(Docker)の定義と、Linux での起動の確認\n- `src/main.ts`(17 行)のテスト。終了の合図(SIGINT・SIGTERM)を受けて閉じる経路は通していない(`close()` はテストしている)\n- 台帳を開けなかった場合、同じファイルを開くバージョンの保管も開けない(両方が開けないものとして待ち受ける)\n- バージョンの保管を開けていない間、巡回は、バージョンを持つ項目を消さずに残す(バージョンを消せないため)。いまは、バージョンを持つ項目は無い(保管する呼び出し元がまだ無い)\n- 待ち受けの後に、ポートが使えなくなった場合の扱い。起動時にポートを開けなかった場合は例外になる(標準エラー出力への記録と終了コードの扱いを置いていない)\n\n**テストと実装の分離**: テスト(2 ファイル、53 件)は、公開の形と約束 24 項目だけを渡した別のエージェントが、実装を置く前に、別の作業ツリーで書いた(`src/api/app.ts`・`src/trash/trash.ts`・`src/mcp/server.ts`・`src/version/lore/` は読ませていない)。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `npm test`: 869 件が通過、1 件が skip。既存のテストは変えていない\n> - 自己修正(`self-heal`): 失敗の反復 0 回で通過(新しい 53 件は 1 回目で通った)\n> - **ビルドしたものをプロセスとして起動した**(Windows、ポート 8799): `GET /api/health` が応答、`DELETE /api/files?path=docs/a.txt` でファイルがゴミ箱へ移動、`GET /api/trash` が残日数 30 で返す、OpenAPI の文書に 9 経路、標準出力は 0 バイト(記録は標準エラー出力だけ)。環境変数なしの起動は、足りない変数の名前を出して終了コード 78\n> - `g5-local.mjs --no-install`: 通過。カバレッジ: 全体 lines 94.17% / branches 87.27%、`server/start.ts` 90.99% / 82.75%、`config/verification.ts` 93.33% / 100%、`main.ts` 0%\n> - 変異試験(手元): 検出 185 / 生き残り・未被覆 64、スコア 74.3(閾値 60)\n> - 製品のコードの変更は 344 行(基準値 400)\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR1\n\n確定した者: 区分は、ファイルの内容を消す処理(保持期間の巡回)を実際に動かし始める変更として AI の担い手が R1 と書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-001 / Task-15\nADR: ADR-0005, ADR-0006\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "feature/F-001-task-15",
+  "merge_commit_sha": "403e2f5f5ff8717cfa17d6f8da64235a485492ae",
+  "head_sha": "12d0d6980eeef0b64a6a6dd01af84327c3d5aa7e",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-27T08:02:27Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-27T08:02:43Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 161017627209,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-27T07:25:11Z",
+      "head_sha": "12d0d6980eeef0b64a6a6dd01af84327c3d5aa7e",
+      "runs": [
+        {
+          "id": 52074598989,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
