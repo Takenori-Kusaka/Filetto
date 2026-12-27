@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 61,
+  "title": "feat: コアに、一覧・行・パンくず・操作のボタンの属性の組とキーボード操作を置く(F-004 Task-3)",
+  "body": "## 対応タスク\n\nF-004 Task-3: 一覧の行・パンくず・操作のボタンの属性の組(role・aria・キーボード操作・クリック)を返す関数と、キーによる選択の移動を置く。受入基準 4・5。\n\n## 変更の概要\n\n**実装の方針(コア機能の段階1)**: Takenori Kusaka が 2026-12-27 に、質問への回答「この案で進める」で選んだ(コアの公開 API の形。Task-2・3・4 に共通。PR #60 に全文)。このタスクが受けるのは (4)「属性の組を返す関数(`getListProps`・`getRowProps(entry)`・`getBreadcrumbProps(index)`・`getActionProps(操作)`)が、role・aria・tabIndex・キー操作とクリックのハンドラを返す。利用者は、自分の要素へそれを展開する」。**方針の文は AI の担い手の案で、本人の言葉ではない。**\n\n- `packages/core/src/file-browser.ts`: `getListProps`(`role: listbox`・`tabIndex`・`aria-busy`・`aria-activedescendant`・`onKeyDown`)、`getRowProps`(`id`・`role: option`・`aria-selected`・`data-kind`・`onClick`・`onDoubleClick`)、`getBreadcrumbs`・`getBreadcrumbProps`(`aria-current`)、`getActionProps('up' | 'refresh')`(`disabled`・`aria-disabled`)\n- キー操作: ↑・↓・Home・End で選択が動き、ディレクトリの行の Enter でそこへ移動する。処理したキーでは `preventDefault` を呼ぶ(ページのスクロールを止める)\n- フォーカスは一覧の要素に置いたまま、選ばれている行を `aria-activedescendant` で示す形にした(行ごとに Tab を押す形にしない。S0-025 の見本では、行ごとに Tab が 1 回要った)\n- 行の `id` は、ストアごとの通し番号と、パスの文字コードから作る(1 ページに 2 つ置いても重ならない。名前に日本語・空白・記号があっても HTML の id として使える)\n- DOM の型(`KeyboardEvent` など)に依らない。キーの出来事は `{ key, preventDefault? }` として受ける\n\n**この PR に無いもの・決めたこと**:\n\n- 無効(`disabled`)のボタンの `onClick` は、何もしない\n- 端の行での ↑・↓、既に先頭での Home でも `preventDefault` を呼ぶ(約束に無い。選択は変わらない)\n- 文字を打って行へ飛ぶ操作(先頭一致の検索)、複数選択、PageUp・PageDown は無い\n- **スクリーンリーダーでの読み上げは確かめていない**(F-004 のスコープ外)。ブラウザの中での確認は Task-5 から\n\n**テストと実装の分離**: テスト(1 ファイル、70 件)は、公開の形と約束 21 項目だけを渡した別のエージェントが、実装を置く前に、別の作業ツリーで書いた(`file-browser.ts`・`client.ts` の中身は読ませていない)。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `npm test`: 1012 件が通過、1 件が skip。既存のテストは変えていない\n> - 自己修正(`self-heal`): 失敗の反復 0 回で通過\n> - `g5-local.mjs --no-install`: 通過\n> - カバレッジ: `packages/core/src/file-browser.ts` lines 100% / branches 100%\n> - 変異試験(手元): 検出 191 / 生き残り・未被覆 13、スコア 93.63(閾値 60)\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR1\n\n確定した者: 区分は、公開インタフェース(コアの公開 API)へ関数を足す変更として AI の担い手が R1 と書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-004 / Task-3\nADR: ADR-0007\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "feature/F-004-task-3",
+  "merge_commit_sha": "dffe7ed87b76d8e291749026b983cf1341c8fc4b",
+  "head_sha": "1f3b1a1316cd6d0ea247e6c4eef25564f4441957",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-27T10:49:36Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-27T10:50:04Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 161082047475,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-27T10:27:50Z",
+      "head_sha": "1f3b1a1316cd6d0ea247e6c4eef25564f4441957",
+      "runs": [
+        {
+          "id": 52094699199,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
