@@ -1,0 +1,72 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 65,
+  "title": "docs: F-004 へ受入基準 30(Vue・Svelte の属性の組の読み替え)と Task-9 を足す",
+  "body": "## 対応タスク\n\nF-004 の機能仕様と実装計画の改訂(受入基準 30 と Task-9 を足す)。製品のコードは変えない。\n\n## 変更の概要\n\nTask-5(PR #64)を作って、Vue と Svelte では、コアの属性の組(`onClick`・`onKeyDown`・`onDoubleClick`)をそのまま展開してもハンドラが働かないと分かった(Vue は `onKeyDown` を `key-down` という出来事として登録し、Svelte 5 は大文字・小文字をそのまま使う)。承認済みの形(アダプタは状態をつなぐだけ)のままでは、Vue と Svelte の利用者は読み替えを自分で書く必要がある。\n\nTakenori Kusaka が 2026-12-28 に、質問への回答「アダプタから読み替えを配る」で決めた(選択肢は 3 つ: アダプタから読み替えを配る / 配らず、参照として示す / コアの返す名前を変える。AI の担い手は推奨を書いていない)。\n\n- `specs/F-004/spec.md`: **基準 30 を足した**(文は AI の担い手の起案)。基準 29(3 つのブラウザで試験する基準の一覧)へ 30 を足した。基準 1〜28 の文言は変えていない\n- `specs/F-004/plan.md`: **Task-9 を足した**(基準 30・29。依存は Task-5)。対応表・粒度の見込み・試験の方法の表へ行を足した\n\n足した基準:\n\n> 30(常時): Vue と Svelte のアダプタは、基準 4 の属性の組を受け取り、その枠組みの要素へ展開したときにクリック・ダブルクリック・キーボード操作のハンドラが呼ばれる属性の組を返す関数を提供しなければならない。ハンドラ以外の属性(role・aria 属性・id・tabIndex)は、名前と値を変えてはならない\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `spec-lint`・`check-context-refs`: 通過\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n確定した者: 区分は、受入基準(公開の形)を足す文書の変更として AI の担い手が R2 と書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-004 / Task-9\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "docs/f004-criterion-30",
+  "merge_commit_sha": "557ecd59d2e4003c28d8e81cf2843d17d4cb4b9e",
+  "head_sha": "a6132727fdec313388f40be4bff1c0039926cf7f",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-27T22:20:59Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-27T22:21:15Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 161355501875,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-27T22:19:27Z",
+      "head_sha": "a6132727fdec313388f40be4bff1c0039926cf7f",
+      "runs": [
+        {
+          "id": 52180071237,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [
+    {
+      "author_association": "OWNER",
+      "body": "G-2: 通過\n確認した項目: 判定者が基準の項目ごとに書いた確認は無い(下の写しのとおり、質問への回答で判定した)\n引き受けた前提: なし\n\n---\n\n**この判定は、判定者(価値責任者の席の責任者 Takenori Kusaka)が質問のツール(AskUserQuestion)への回答で行ったものです。AI の担い手(Claude Code のセッション)が、質問の文と選ばれた回答を写しています。** AI の判断ではありません(構成の `guard.performerRecord: true`)。G-2 と G-4 を 1 つの回答で受けたので、同じ写しを 2 つのレビューに分けて出しています。\n\n- 回答の日: 2026-12-28。対象: この PR の `specs/F-004/spec.md` の基準 30 と、`specs/F-004/plan.md` の Task-9(文は AI の担い手の起案)\n- 質問(要旨): 「【G-2・G-4: F-004 の受入基準 30 と Task-9 の追加(Vue・Svelte の属性の組の読み替え)】…足す基準:【30】Vue と Svelte のアダプタは、基準 4 の属性の組を受け取り、その枠組みの要素へ展開したときにクリック・ダブルクリック・キーボード操作のハンドラが呼ばれる属性の組を返す関数を提供しなければならない。ハンドラ以外の属性(role・aria 属性・id・tabIndex)は、名前と値を変えてはならない。あわせて、3 つのブラウザで試験する基準の一覧(基準 29)へ 30 を足しました。基準 1〜28 の文言は変えていません。実装計画には Task-9(…依存は Task-5)を足しました。確かめていただきたい 1 問: この基準を満たしても、作りたかったもの(Vue と Svelte の利用者が読み替えを自分で書かずに済む)にならない場合はありませんか。なお、Svelte では別に「属性の組を取り直させるために式の中で状態を読ませる」書き方が要ります。これは基準 30 では解消しません(枠組みの再評価の仕組みによるもので、見本のページに書き方を示してあります)。」\n- 回答(原文): 「G-2・G-4: 通過」 — 選択肢の説明: 「基準 30 と Task-9 を承認する。この回答を PR #65 のレビューへ写して取り込み、Task-9 を実装する(関数の名前は Vue が toVueProps、Svelte が toSvelteProps。作業上の選択として AI が決め、PR に記録する)。」\n- 基準を足すきっかけ: 2026-12-28 の質問「【価値責任者・技術判断者の決定: Vue と Svelte での属性の組の読み替え(公開の形の追加。AI は推奨を書きません)】」への回答(原文)「アダプタから読み替えを配る」(選択肢は 3 つ: アダプタから読み替えを配る / 配らず、参照として示す / コアの返す名前を変える)\n",
+      "commit_id": "a6132727fdec313388f40be4bff1c0039926cf7f",
+      "id": 6524092050,
+      "state": "COMMENTED",
+      "submitted_at": "2026-12-27T22:20:44Z",
+      "user": {
+        "id": 22556919,
+        "login": "Takenori-Kusaka",
+        "type": "User"
+      },
+      "edited_by": null
+    },
+    {
+      "author_association": "OWNER",
+      "body": "G-4: 通過\n確認した項目: 判定者が基準の項目ごとに書いた確認は無い(下の写しのとおり、質問への回答で判定した)\n\n---\n\n**この判定は、判定者(価値責任者の席の責任者 Takenori Kusaka)が質問のツール(AskUserQuestion)への回答で行ったものです。AI の担い手(Claude Code のセッション)が、質問の文と選ばれた回答を写しています。** AI の判断ではありません(構成の `guard.performerRecord: true`)。G-2 と G-4 を 1 つの回答で受けたので、同じ写しを 2 つのレビューに分けて出しています。\n\n- 回答の日: 2026-12-28。対象: この PR の `specs/F-004/spec.md` の基準 30 と、`specs/F-004/plan.md` の Task-9(文は AI の担い手の起案)\n- 質問(要旨): 「【G-2・G-4: F-004 の受入基準 30 と Task-9 の追加(Vue・Svelte の属性の組の読み替え)】…足す基準:【30】Vue と Svelte のアダプタは、基準 4 の属性の組を受け取り、その枠組みの要素へ展開したときにクリック・ダブルクリック・キーボード操作のハンドラが呼ばれる属性の組を返す関数を提供しなければならない。ハンドラ以外の属性(role・aria 属性・id・tabIndex)は、名前と値を変えてはならない。あわせて、3 つのブラウザで試験する基準の一覧(基準 29)へ 30 を足しました。基準 1〜28 の文言は変えていません。実装計画には Task-9(…依存は Task-5)を足しました。確かめていただきたい 1 問: この基準を満たしても、作りたかったもの(Vue と Svelte の利用者が読み替えを自分で書かずに済む)にならない場合はありませんか。なお、Svelte では別に「属性の組を取り直させるために式の中で状態を読ませる」書き方が要ります。これは基準 30 では解消しません(枠組みの再評価の仕組みによるもので、見本のページに書き方を示してあります)。」\n- 回答(原文): 「G-2・G-4: 通過」 — 選択肢の説明: 「基準 30 と Task-9 を承認する。この回答を PR #65 のレビューへ写して取り込み、Task-9 を実装する(関数の名前は Vue が toVueProps、Svelte が toSvelteProps。作業上の選択として AI が決め、PR に記録する)。」\n- 基準を足すきっかけ: 2026-12-28 の質問「【価値責任者・技術判断者の決定: Vue と Svelte での属性の組の読み替え(公開の形の追加。AI は推奨を書きません)】」への回答(原文)「アダプタから読み替えを配る」(選択肢は 3 つ: アダプタから読み替えを配る / 配らず、参照として示す / コアの返す名前を変える)\n",
+      "commit_id": "a6132727fdec313388f40be4bff1c0039926cf7f",
+      "id": 6524092321,
+      "state": "COMMENTED",
+      "submitted_at": "2026-12-27T22:20:47Z",
+      "user": {
+        "id": 22556919,
+        "login": "Takenori-Kusaka",
+        "type": "User"
+      },
+      "edited_by": null
+    }
+  ],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
