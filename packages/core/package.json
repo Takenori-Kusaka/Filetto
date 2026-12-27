@@ -1,0 +1,7 @@
+{
+  "name": "@filetto/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Filetto の UI を利用者のアプリへ組み込むための、見た目を持たないコア。実行時の依存を持たない"
+}
