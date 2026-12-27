@@ -10,7 +10,11 @@ import { readFileSync } from 'node:fs';
 import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
+import { HTTPException } from 'hono/http-exception';
 import type { Retention } from '../config/retention.js';
+import { MoveError } from '../files/index.js';
+import type { FileMover } from '../files/index.js';
+import type { History } from '../history/index.js';
 import { OutsideRootError, SourceNotFoundError } from '../storage/index.js';
 import type { SourceRoot } from '../storage/index.js';
 import { TrashError } from '../trash/index.js';
@@ -30,6 +34,10 @@ export interface AppDeps {
   readonly retention?: Retention;
   /** 残日数の計算に使う現在時刻。省略は現在時刻 */
   readonly clock?: () => Date;
+  /** リネームと移動。渡さないと、その経路は 503 を返す */
+  readonly mover?: FileMover;
+  /** 操作履歴。渡さないと、履歴を読む経路は 503 を返す */
+  readonly history?: History;
 }
 
 export interface ApiRoute {
@@ -38,7 +46,7 @@ export interface ApiRoute {
   readonly path: string;
 }
 
-type ErrorCode = 'outside-root' | 'not-found' | 'internal' | 'forbidden-host' | 'forbidden-origin' | 'invalid-request' | 'not-a-file' | 'trash-unavailable' | 'conflict';
+type ErrorCode = 'outside-root' | 'not-found' | 'internal' | 'forbidden-host' | 'forbidden-origin' | 'invalid-request' | 'not-a-file' | 'trash-unavailable' | 'conflict' | 'files-unavailable' | 'history-unavailable';
 type ErrorStatus = 400 | 403 | 404 | 409 | 500 | 503;
 
 const LOCAL_HOSTS: readonly string[] = ['127.0.0.1', 'localhost', '[::1]'];
@@ -159,6 +167,69 @@ function remainingDaysOf(deletedAt: string, retention: Retention, now: Date): nu
   const remaining = Date.parse(deletedAt) + retention.days * DAY_MS - now.getTime();
   return Math.max(0, Math.ceil(remaining / DAY_MS));
 }
+
+const moveRoute = createRoute({
+  method: 'post',
+  path: '/api/files/move',
+  description: 'ファイルをリネームまたは移動する。同じディレクトリの中ならリネーム、違えば移動として操作履歴へ記録する。変更後のパスに何かが在れば動かさない',
+  request: {
+    body: {
+      required: true,
+      content: {
+        'application/json': {
+          schema: z.object({
+            from: z.string().openapi({ description: '動かすファイル(原本ディレクトリからの相対パス)' }),
+            to: z.string().openapi({ description: '変更後のパス(原本ディレクトリからの相対パス)' }),
+          }),
+        },
+      },
+    },
+  },
+  responses: {
+    200: {
+      description: '動かした結果',
+      content: { 'application/json': { schema: z.object({ kind: z.enum(['rename', 'move']), from: z.string(), to: z.string() }).openapi('MoveResult') } },
+    },
+    400: errorResponse('入力が定義に合わない(invalid-request)、ファイルでない(not-a-file)、または原本ディレクトリの外を指すパス(outside-root)'),
+    404: errorResponse('指されたファイルが無い'),
+    409: { description: '変更後のパスに同じ名前のファイルまたはディレクトリが在る。error.path は変更後のパス', content: { 'application/json': { schema: ConflictSchema } } },
+    503: errorResponse('リネームと移動が設定されていない'),
+  },
+});
+
+const HISTORY_LIMIT_MAX = 1000;
+
+const OperationSchema = z
+  .object({
+    seq: z.number().int(),
+    at: z.string(),
+    kind: z.enum(['delete', 'restore', 'rename', 'move']),
+    pathBefore: z.string(),
+    pathAfter: z.string().nullable(),
+    via: z.enum(['rest', 'mcp']),
+  })
+  .openapi('Operation');
+
+const historyRoute = createRoute({
+  method: 'get',
+  path: '/api/history',
+  description: '操作履歴(削除・復元・リネーム・移動)。新しい順。読み取りだけで、記録を消す・書き換える経路は無い',
+  request: {
+    query: z.object({
+      limit: z
+        .string()
+        .regex(/^[1-9][0-9]*$/)
+        .refine((value) => Number(value) <= HISTORY_LIMIT_MAX)
+        .optional()
+        .openapi({ param: { name: 'limit', in: 'query' }, description: '返す件数(1 以上 1000 以下の整数。省略は 100)' }),
+    }),
+  },
+  responses: {
+    200: { description: '操作履歴', content: { 'application/json': { schema: z.object({ items: z.array(OperationSchema) }) } } },
+    400: errorResponse('入力が定義に合わない'),
+    503: errorResponse('操作履歴が設定されていない'),
+  },
+});
 
 const openapiRoute = createRoute({
   method: 'get',
@@ -285,6 +356,20 @@ export function createApp(deps: AppDeps): Hono {
     );
   });
 
+  api.openapi(moveRoute, async (c) => {
+    if (deps.mover === undefined) return fail(c, 503, 'files-unavailable', 'リネームと移動が設定されていません') as never;
+    const { from, to } = c.req.valid('json');
+    const result = await deps.mover.move(from, to, { via: 'rest' });
+    return c.json({ kind: result.kind, from: result.from, to: result.to }, 200);
+  });
+
+  api.openapi(historyRoute, (c) => {
+    if (deps.history === undefined) return fail(c, 503, 'history-unavailable', '操作履歴が設定されていません') as never;
+    const { limit } = c.req.valid('query');
+    const items = deps.history.list(limit === undefined ? {} : { limit: Number(limit) }).map((record) => ({ ...record }));
+    return c.json({ items }, 200);
+  });
+
   api.openapi(openapiRoute, (c) =>
     c.json(
       api.getOpenAPI31Document({
@@ -300,7 +385,7 @@ export function createApp(deps: AppDeps): Hono {
   else app.route(basePath, api);
   apiRoutes.set(
     app,
-    [healthRoute, filesRoute, deleteFileRoute, trashListRoute, restoreRoute, openapiRoute].map((route) => ({ method: route.method.toUpperCase(), path: route.path })),
+    [healthRoute, filesRoute, deleteFileRoute, moveRoute, trashListRoute, restoreRoute, historyRoute, openapiRoute].map((route) => ({ method: route.method.toUpperCase(), path: route.path })),
   );
 
   app.notFound((c) => fail(c, 404, 'not-found', '指された経路はありません'));
@@ -321,6 +406,20 @@ export function createApp(deps: AppDeps): Hono {
           409,
         );
       }
+    }
+    if (error instanceof MoveError) {
+      if (error.code === 'not-found') return fail(c, 404, 'not-found', '指されたファイルがありません');
+      if (error.code === 'not-a-file') return fail(c, 400, 'not-a-file', 'ファイルだけを動かせます');
+      if (error.code === 'conflict') {
+        return c.json(
+          { error: { code: 'conflict', message: '変更後のパスに同じ名前のファイルまたはディレクトリがあります', path: error.path ?? '' } },
+          409,
+        );
+      }
+    }
+    // 本文を JSON として読めないとき(枠組みが 400 の例外を投げる)
+    if (error instanceof HTTPException && error.status === 400) {
+      return fail(c, 400, 'invalid-request', '入力が経路の定義に合いません: 本文');
     }
     // 内部の例外の文言は返さない
     return fail(c, 500, 'internal', '内部でエラーが起きました');

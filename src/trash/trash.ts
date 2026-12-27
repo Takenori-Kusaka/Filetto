@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Retention } from '../config/retention.js';
 import type { FileKeys } from '../files/index.js';
+import type { History, OperationVia } from '../history/index.js';
 import type { Ledger } from '../ledger/index.js';
 import { SourceNotFoundError } from '../storage/index.js';
 import type { SourceRoot } from '../storage/index.js';
@@ -41,11 +42,11 @@ export interface TrashItem {
 
 export interface Trash {
   /** ファイルをゴミ箱へ移動し、台帳へ記録する */
-  moveToTrash(relativePath: string): Promise<TrashItem>;
+  moveToTrash(relativePath: string, options?: { via?: OperationVia }): Promise<TrashItem>;
   /** ゴミ箱の項目。削除の古い順 */
   list(): Promise<readonly TrashItem[]>;
   /** ゴミ箱の項目を、削除前のパスへ戻す。戻した項目を返す。復元先に何かが在れば TrashError(conflict)で、上書きしない */
-  restore(id: string): Promise<TrashItem>;
+  restore(id: string, options?: { via?: OperationVia }): Promise<TrashItem>;
 }
 
 interface TrashRow {
@@ -116,8 +117,10 @@ export async function openTrash(options: {
   clock?: () => Date;
   /** 渡すと、削除でパスの対応を外して項目へ引き継ぎ、復元で結び直す */
   fileKeys?: FileKeys;
+  /** 渡すと、削除と復元を操作履歴へ記録する(監査ログ) */
+  history?: History;
 }): Promise<Trash> {
-  const { source, ledger, fileKeys } = options;
+  const { source, ledger, fileKeys, history } = options;
   const clock = options.clock ?? (() => new Date());
   const rootPath = source.rootPath;
   // 作る前に確かめる。原本ディレクトリの中にディレクトリを作らないため
@@ -133,7 +136,7 @@ export async function openTrash(options: {
   ledger.migrate('trash', SCHEMA);
 
   return Object.freeze({
-    async moveToTrash(relativePath: string): Promise<TrashItem> {
+    async moveToTrash(relativePath: string, operation: { via?: OperationVia } = {}): Promise<TrashItem> {
       // 検査を先に行う。外を指すパスでは、ディスクに触れない(基準 31)
       const originalPath = source.resolve(relativePath);
       if (originalPath === '') throw new TrashError('not-a-file', '原本ディレクトリそのものは削除できません');
@@ -169,6 +172,7 @@ export async function openTrash(options: {
             item.size,
             fileKey,
           );
+          history?.record({ kind: 'delete', pathBefore: originalPath, pathAfter: null, via: operation.via ?? 'rest' });
         });
       } catch (error) {
         // 記録できなければ、移動を戻す(記録の無い実体をゴミ箱に残さない)
@@ -186,7 +190,7 @@ export async function openTrash(options: {
       return ledger.all<TrashRow>(`SELECT ${COLUMNS} FROM trash_items ORDER BY seq`).map(toItem);
     },
 
-    async restore(id: string): Promise<TrashItem> {
+    async restore(id: string, operation: { via?: OperationVia } = {}): Promise<TrashItem> {
       // 台帳に在る id だけを扱う。id をそのままパスに使うのは、台帳で確かめた後(ゴミ箱の外のファイルを動かさない)
       const row = ledger.get<TrashRow>(`SELECT ${COLUMNS} FROM trash_items WHERE id = ?`, id);
       if (row === undefined) throw new TrashError('not-found', '指された項目はゴミ箱にありません');
@@ -210,6 +214,7 @@ export async function openTrash(options: {
         ledger.transaction(() => {
           ledger.run('DELETE FROM trash_items WHERE id = ?', item.id);
           if (fileKeys !== undefined && row.file_key !== null) fileKeys.bind(item.originalPath, row.file_key);
+          history?.record({ kind: 'restore', pathBefore: item.originalPath, pathAfter: item.originalPath, via: operation.via ?? 'rest' });
         });
       } catch (error) {
         // 台帳を更新できなければ、実体をゴミ箱へ戻す(項目とゴミ箱の実体を食い違わせない)
