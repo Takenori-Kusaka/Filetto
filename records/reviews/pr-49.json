@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 49,
+  "title": "chore: 変異試験のときだけ、ソースの文面を読むテストを外す",
+  "body": "## 対応タスク\n\n変異試験(Stryker)が、ソースの文面を読むテストで初回の実行から落ちるのを直す。F-001 Task-6 の PR を G-5 に通すために要る。\n\n## 変更の概要\n\n- **事象**: Task-6 のテストに「`src/config/retention.ts` と `src/trash/` に数値のリテラル 30 が現れない」(F-001 基準 10)を、ソースの文面を読んで確かめるものがある。Stryker は、変異させるソースへ印(変異体の番号)を埋め込んだ写しの上でテストを流すので、このテストが印に当たって落ち、変異試験が始まる前に異常終了した\n- **直し方**: 変異試験のときだけ使う Vitest の設定(`scripts/mutation/vitest.mutation.config.ts`)を置き、ソースの文面を読むテストを名前で外す。いまの対象は 1 件(「ソースコードに既定の日数を持たない」)。ふつうのテスト(`npm test`・CI の test の段)はこの設定を使わず、そのテストは今までどおり走る\n- **これは、変異試験の対象からテストを外す設定である**。外したテストが確かめていること(基準 10)は、変異試験では確かめられなくなる(ふつうのテストでは確かめる)。振る舞いを確かめるテストは外していない\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - Task-6 のブランチで、この設定の前: Stryker が「There were failed tests in the initial test run」で終了コード 1。後: 検出 253 / 生き残り・未被覆 73、スコア 77.61\n> - main の上(src/ の差分なし)では `score=none` のまま\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-001 / Task-6\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "chore/mutation-static-scan",
+  "merge_commit_sha": "a992e87e391d2e3b505960fdaa81ca79a710030a",
+  "head_sha": "75b6e6f06e77726c361e676fe21dd67f8564f21f",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-27T05:33:06Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-27T05:33:24Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 160980717540,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-27T05:31:41Z",
+      "head_sha": "75b6e6f06e77726c361e676fe21dd67f8564f21f",
+      "runs": [
+        {
+          "id": 52063042666,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
