@@ -6,6 +6,7 @@
  * 文書(GET /api/openapi.json)が REST API の公開の契約で、利用者のコードとコアの型はこの文書に依る。
  * ベースパス(ADR-0007 決定3)を設定すると、全経路をその下で応答する(逆プロキシで利用者のアプリのサブパスへ載せるため)。
  */
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi';
 import { Hono } from 'hono';
@@ -13,12 +14,14 @@ import type { Context } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import type { Retention } from '../config/retention.js';
 import { MoveError } from '../files/index.js';
-import type { FileMover } from '../files/index.js';
+import type { FileKeys, FileMover } from '../files/index.js';
 import type { History } from '../history/index.js';
 import { OutsideRootError, SourceNotFoundError } from '../storage/index.js';
 import type { SourceRoot } from '../storage/index.js';
 import { TrashError } from '../trash/index.js';
 import type { Trash } from '../trash/index.js';
+import { VersionStoreError } from '../version/index.js';
+import type { VersionReadLog, VersionRecord, VersionStore } from '../version/index.js';
 
 export interface AppDeps {
   readonly source: SourceRoot;
@@ -38,6 +41,12 @@ export interface AppDeps {
   readonly mover?: FileMover;
   /** 操作履歴。渡さないと、履歴を読む経路は 503 を返す */
   readonly history?: History;
+  /** バージョンの保管。渡さない(開けなかった)と、バージョンの経路は 503 を返す。ほかの経路は応答を続ける */
+  readonly versions?: VersionStore;
+  /** パス → fileKey の対応。バージョンの経路に要る */
+  readonly fileKeys?: FileKeys;
+  /** 取得に失敗したバージョンの記録先 */
+  readonly versionReadLog?: VersionReadLog;
 }
 
 export interface ApiRoute {
@@ -46,7 +55,7 @@ export interface ApiRoute {
   readonly path: string;
 }
 
-type ErrorCode = 'outside-root' | 'not-found' | 'internal' | 'forbidden-host' | 'forbidden-origin' | 'invalid-request' | 'not-a-file' | 'trash-unavailable' | 'conflict' | 'files-unavailable' | 'history-unavailable';
+type ErrorCode = 'outside-root' | 'not-found' | 'internal' | 'forbidden-host' | 'forbidden-origin' | 'invalid-request' | 'not-a-file' | 'trash-unavailable' | 'conflict' | 'files-unavailable' | 'history-unavailable' | 'versions-unavailable' | 'version-corrupted';
 type ErrorStatus = 400 | 403 | 404 | 409 | 500 | 503;
 
 const LOCAL_HOSTS: readonly string[] = ['127.0.0.1', 'localhost', '[::1]'];
@@ -231,6 +240,53 @@ const historyRoute = createRoute({
   },
 });
 
+const versionPathQuery = z.object({
+  path: z.string().openapi({ param: { name: 'path', in: 'query' }, description: '原本ディレクトリからの相対パス(ファイル)' }),
+});
+
+const VersionSchema = z
+  .object({ versionId: z.string(), savedAt: z.string(), size: z.number().int(), contentHash: z.string() })
+  .openapi('Version');
+
+const versionListRoute = createRoute({
+  method: 'get',
+  path: '/api/versions',
+  description: 'ファイルの保管済みのバージョンの一覧(保管した順)',
+  request: { query: versionPathQuery },
+  responses: {
+    200: {
+      description: 'バージョンの一覧',
+      content: { 'application/json': { schema: z.object({ path: z.string(), versions: z.array(VersionSchema) }) } },
+    },
+    400: errorResponse('入力が定義に合わない(invalid-request)、または原本ディレクトリの外を指すパス(outside-root)'),
+    404: errorResponse('そのファイルに、保管済みのバージョンが無い'),
+    503: errorResponse('バージョンの保管領域を使えない'),
+  },
+});
+
+const versionContentRoute = createRoute({
+  method: 'get',
+  path: '/api/versions/{versionId}',
+  description:
+    'バージョンの内容。取り出した内容の SHA-256 を保存時のハッシュと照合し、一致しなければ内容を返さない。読み取りだけで、バージョンを消す・巻き戻す経路は無い',
+  request: {
+    params: z.object({
+      versionId: z.string().openapi({ param: { name: 'versionId', in: 'path' }, description: 'バージョンの識別子(一覧の versionId)' }),
+    }),
+    query: versionPathQuery,
+  },
+  responses: {
+    200: {
+      description: 'バージョンの内容(バイト列)',
+      content: { 'application/octet-stream': { schema: z.string().openapi({ format: 'binary' }) } },
+    },
+    400: errorResponse('入力が定義に合わない(invalid-request)、または原本ディレクトリの外を指すパス(outside-root)'),
+    404: errorResponse('そのバージョンが無い'),
+    500: errorResponse('取り出した内容が、保存時のハッシュと一致しない、または取り出せない(version-corrupted)。内容は返さない'),
+    503: errorResponse('バージョンの保管領域を使えない'),
+  },
+});
+
 const openapiRoute = createRoute({
   method: 'get',
   path: '/api/openapi.json',
@@ -370,6 +426,60 @@ export function createApp(deps: AppDeps): Hono {
     return c.json({ items }, 200);
   });
 
+  /** そのパスのファイルの fileKey と、保管済みのバージョン。応答を返すべきときは Response */
+  const versionsOf = async (c: Context, requested: string): Promise<Response | { fileKey: string; path: string; records: readonly VersionRecord[] }> => {
+    if (deps.versions === undefined || deps.fileKeys === undefined) {
+      return fail(c, 503, 'versions-unavailable', 'バージョンの保管領域を使えません');
+    }
+    // 検査を先に行う。外を指すパスでは、何も読まない(基準 31)
+    const path = deps.source.resolve(requested);
+    const fileKey = deps.fileKeys.find(path);
+    const records = fileKey === undefined ? [] : await deps.versions.list(fileKey);
+    if (fileKey === undefined || records.length === 0) return fail(c, 404, 'not-found', '保管済みのバージョンがありません');
+    return { fileKey, path, records };
+  };
+
+  api.openapi(versionListRoute, async (c) => {
+    const found = await versionsOf(c, c.req.valid('query').path);
+    if (found instanceof Response) return found as never;
+    const versions = found.records.map((record) => ({
+      versionId: record.versionId,
+      savedAt: record.savedAt,
+      size: record.size,
+      contentHash: record.contentHash,
+    }));
+    return c.json({ path: found.path, versions }, 200);
+  });
+
+  api.openapi(versionContentRoute, async (c) => {
+    const found = await versionsOf(c, c.req.valid('query').path);
+    if (found instanceof Response) return found as never;
+    const { versionId } = c.req.valid('param');
+    const record = found.records.find((candidate) => candidate.versionId === versionId);
+    if (record === undefined) return fail(c, 404, 'not-found', '指されたバージョンがありません') as never;
+    const corrupted = (reason: 'hash-mismatch' | 'unreadable'): Response => {
+      try {
+        deps.versionReadLog?.record({ fileKey: found.fileKey, versionId, reason });
+      } catch {
+        // 記録できなくても、内容は返さない
+      }
+      return fail(c, 500, 'version-corrupted', '保管済みのバージョンの内容を確かめられないため、内容を返しません');
+    };
+    let content: Uint8Array;
+    try {
+      content = await (deps.versions as VersionStore).read(found.fileKey, versionId);
+    } catch (error) {
+      if (error instanceof VersionStoreError && error.code === 'failed') return corrupted('unreadable') as never;
+      throw error;
+    }
+    // 内容を返す前に、保存時のハッシュと照合する(基準 25)
+    if (createHash('sha256').update(content).digest('hex') !== record.contentHash) return corrupted('hash-mismatch') as never;
+    return c.body(new Uint8Array(content).buffer as ArrayBuffer, 200, {
+      'Content-Type': 'application/octet-stream',
+      'Content-Length': String(content.byteLength),
+    }) as never;
+  });
+
   api.openapi(openapiRoute, (c) =>
     c.json(
       api.getOpenAPI31Document({
@@ -385,7 +495,7 @@ export function createApp(deps: AppDeps): Hono {
   else app.route(basePath, api);
   apiRoutes.set(
     app,
-    [healthRoute, filesRoute, deleteFileRoute, moveRoute, trashListRoute, restoreRoute, historyRoute, openapiRoute].map((route) => ({ method: route.method.toUpperCase(), path: route.path })),
+    [healthRoute, filesRoute, deleteFileRoute, moveRoute, trashListRoute, restoreRoute, historyRoute, versionListRoute, versionContentRoute, openapiRoute].map((route) => ({ method: route.method.toUpperCase(), path: route.path })),
   );
 
   app.notFound((c) => fail(c, 404, 'not-found', '指された経路はありません'));
@@ -416,6 +526,10 @@ export function createApp(deps: AppDeps): Hono {
           409,
         );
       }
+    }
+    if (error instanceof VersionStoreError) {
+      if (error.code === 'unavailable') return fail(c, 503, 'versions-unavailable', 'バージョンの保管領域を使えません');
+      if (error.code === 'not-found') return fail(c, 404, 'not-found', '指されたバージョンがありません');
     }
     // 本文を JSON として読めないとき(枠組みが 400 の例外を投げる)
     if (error instanceof HTTPException && error.status === 400) {
