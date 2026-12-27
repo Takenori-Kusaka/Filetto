@@ -1,7 +1,13 @@
 /**
  * REST API の土台(ADR-0005)。
  * Host と Origin の検査を全経路に掛ける(決定3)。組み込み先のアプリのオリジンは、設定で許したものだけに CORS のヘッダーを返す。
+ *
+ * 経路は、入力と応答の形を zod で定義し、その定義から OpenAPI の文書を出す(ADR-0007 決定2)。
+ * 文書(GET /api/openapi.json)が REST API の公開の契約で、利用者のコードとコアの型はこの文書に依る。
+ * ベースパス(ADR-0007 決定3)を設定すると、全経路をその下で応答する(逆プロキシで利用者のアプリのサブパスへ載せるため)。
  */
+import { readFileSync } from 'node:fs';
+import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import { OutsideRootError, SourceNotFoundError } from '../storage/index.js';
@@ -13,14 +19,93 @@ export interface AppDeps {
   readonly allowedOrigins?: readonly string[];
   /** 追加で許す Host のホスト名(ポートを除く) */
   readonly allowedHosts?: readonly string[];
+  /** 全経路を載せるパス。'' か、'/' で始まり末尾に '/' の無いパス(loadServerConfig が整えた値)。省略は '' */
+  readonly basePath?: string;
 }
 
-type ErrorCode = 'outside-root' | 'not-found' | 'internal' | 'forbidden-host' | 'forbidden-origin';
+export interface ApiRoute {
+  readonly method: string;
+  /** ベースパスを除いたパス */
+  readonly path: string;
+}
+
+type ErrorCode = 'outside-root' | 'not-found' | 'internal' | 'forbidden-host' | 'forbidden-origin' | 'invalid-request';
 type ErrorStatus = 400 | 403 | 404 | 500;
 
 const LOCAL_HOSTS: readonly string[] = ['127.0.0.1', 'localhost', '[::1]'];
 const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
 const ALLOWED_METHODS = 'GET, OPTIONS';
+
+const ErrorSchema = z
+  .object({ error: z.object({ code: z.string(), message: z.string() }) })
+  .openapi('Error');
+
+const EntrySchema = z
+  .object({
+    name: z.string(),
+    path: z.string(),
+    kind: z.enum(['file', 'directory']),
+    size: z.number(),
+    modifiedAt: z.string(),
+  })
+  .openapi('Entry');
+
+const errorResponse = (description: string) => ({ description, content: { 'application/json': { schema: ErrorSchema } } });
+
+const healthRoute = createRoute({
+  method: 'get',
+  path: '/api/health',
+  responses: {
+    200: { description: 'サーバーが応答できる', content: { 'application/json': { schema: z.object({ status: z.literal('ok') }) } } },
+  },
+});
+
+const filesRoute = createRoute({
+  method: 'get',
+  path: '/api/files',
+  request: {
+    query: z.object({
+      path: z
+        .string()
+        .optional()
+        .openapi({ param: { name: 'path', in: 'query' }, description: '原本ディレクトリからの相対パス。省略は原本ディレクトリ' }),
+    }),
+  },
+  responses: {
+    200: {
+      description: 'ディレクトリの一覧',
+      content: { 'application/json': { schema: z.object({ path: z.string(), entries: z.array(EntrySchema) }) } },
+    },
+    400: errorResponse('入力が定義に合わない(invalid-request)、または原本ディレクトリの外を指すパス(outside-root)'),
+    404: errorResponse('指されたディレクトリが無い'),
+  },
+});
+
+const openapiRoute = createRoute({
+  method: 'get',
+  path: '/api/openapi.json',
+  responses: {
+    200: { description: 'この REST API の OpenAPI の文書', content: { 'application/json': { schema: z.object({}).passthrough() } } },
+  },
+});
+
+/** package.json の版。文書の info.version に使う */
+function packageVersion(): string {
+  try {
+    const parsed: unknown = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
+    const version = (parsed as { version?: unknown }).version;
+    return typeof version === 'string' && version !== '' ? version : '0.0.0';
+  } catch {
+    return '0.0.0';
+  }
+}
+
+const apiRoutes = new WeakMap<Hono, readonly ApiRoute[]>();
+
+/** 公開している API の経路の一覧(ベースパスを除いたパス)。ミドルウェアは含まない */
+export function listApiRoutes(app: Hono): readonly ApiRoute[] {
+  return apiRoutes.get(app) ?? [];
+}
 
 function fail(c: Context, status: ErrorStatus, code: ErrorCode, message: string): Response {
   return c.json({ error: { code, message } }, status);
@@ -71,14 +156,42 @@ export function createApp(deps: AppDeps): Hono {
     c.res.headers.append('Vary', 'Origin');
   });
 
-  app.get('/api/health', (c) => c.json({ status: 'ok' }));
-
-  app.get('/api/files', async (c) => {
-    // 検査を先に行う。外を指すパスでは、ディスクに触れない(基準31)
-    const path = deps.source.resolve(c.req.query('path') ?? '');
-    const entries = await deps.source.list(path);
-    return c.json({ path, entries });
+  const basePath = deps.basePath ?? '';
+  const api = new OpenAPIHono({
+    // 入力が経路の定義に合わないとき。項目の名前だけを返し、受け取った値は返さない
+    defaultHook: (result, c) => {
+      if (result.success) return undefined;
+      const names = [...new Set(result.error.issues.map((issue) => issue.path.map(String).join('.')).filter((name) => name !== ''))];
+      return fail(c, 400, 'invalid-request', `入力が経路の定義に合いません: ${names.join(', ')}`);
+    },
   });
+
+  api.openapi(healthRoute, (c) => c.json({ status: 'ok' as const }, 200));
+
+  api.openapi(filesRoute, async (c) => {
+    // 検査を先に行う。外を指すパスでは、ディスクに触れない(基準31)
+    const path = deps.source.resolve(c.req.valid('query').path ?? '');
+    const entries = await deps.source.list(path);
+    return c.json({ path, entries: entries.map((entry) => ({ ...entry })) }, 200);
+  });
+
+  api.openapi(openapiRoute, (c) =>
+    c.json(
+      api.getOpenAPI31Document({
+        openapi: '3.1.0',
+        info: { title: 'Filetto', version: packageVersion() },
+        servers: [{ url: basePath === '' ? '/' : basePath }],
+      }) as unknown as Record<string, unknown>,
+      200,
+    ),
+  );
+
+  if (basePath === '') app.route('/', api);
+  else app.route(basePath, api);
+  apiRoutes.set(
+    app,
+    [healthRoute, filesRoute, openapiRoute].map((route) => ({ method: route.method.toUpperCase(), path: route.path })),
+  );
 
   app.notFound((c) => fail(c, 404, 'not-found', '指された経路はありません'));
 

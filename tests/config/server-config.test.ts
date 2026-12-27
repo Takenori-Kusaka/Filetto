@@ -65,6 +65,7 @@ describe('サーバーの設定の読み取り', () => {
       port: 8787,
       allowedOrigins: [],
       allowedHosts: [],
+      basePath: '',
     });
   });
 
@@ -91,6 +92,7 @@ describe('サーバーの設定の読み取り', () => {
       port: 3000,
       allowedOrigins: ['https://app.example', 'http://intra.example:8080'],
       allowedHosts: ['files.example', 'nas.local'],
+      basePath: '',
     });
     expect(typeof config.port).toBe('number');
   });
