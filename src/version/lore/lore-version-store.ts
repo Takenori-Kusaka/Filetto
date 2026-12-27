@@ -91,9 +91,16 @@ const TAG_NAMES = new Map<number, string>(
 /** Lore が取り出しの途中で残すことがある一時のファイルの名前の末尾(S0-005) */
 const TEMPORARY_SUFFIX = '.~loretemp';
 
-/** コミットの直後の履歴の読み出しをやり直す回数と、間隔の単位(回を重ねるごとに延ばす) */
-const HISTORY_ATTEMPTS = 5;
-const HISTORY_RETRY_MS = 20;
+/**
+ * 読むだけの命令をやり直す回数と、間隔の単位(回を重ねるごとに延ばす)。
+ *
+ * Lore は、書き込みの命令の完了を通知した後も、店の索引の書き出しを裏で続ける。読むだけの命令はそれを待たないので、
+ * 書き込みの直後の読み出しが、一過性に「Not found」「Address not found」で失敗する(S0-026。内容は壊れない。
+ * 観測した 1,357 回の失敗は、すべて 2 回以内のやり直しで読めた)。
+ * 書き込みの後に repositoryFlush を呼んで重なりを無くし(flushAfterWrite)、それでも失敗した読み出しはやり直す。
+ */
+const READ_ATTEMPTS = 5;
+const READ_RETRY_MS = 20;
 
 function sha256(content: Uint8Array): string {
   return createHash('sha256').update(content).digest('hex');
@@ -157,8 +164,9 @@ export class LoreVersionStore implements VersionStore {
       try {
         fs.writeFileSync(workingFile, content);
         await this.call(lore.fileStage(this.globals(), { paths: [workingFile] }) as unknown as LoreCall);
-        await this.call(lore.revisionCommit(this.globals(), { message: `save ${fileKey}` }) as unknown as LoreCall);
-        ({ revision, address } = await this.latestStored(workingFile));
+        const committed = await this.call(lore.revisionCommit(this.globals(), { message: `save ${fileKey}` }) as unknown as LoreCall);
+        await this.flushAfterWrite();
+        ({ revision, address } = await this.latestStored(workingFile, committedRevision(committed)));
       } catch (error) {
         throw new VersionStoreError('failed', `バージョンを保管できません: ${reasonOf(error)}`);
       }
@@ -260,6 +268,7 @@ export class LoreVersionStore implements VersionStore {
           await this.call(lore.fileStage(this.globals(), { paths: [workingFile] }) as unknown as LoreCall);
           await this.call(lore.revisionCommit(this.globals(), { message: `delete ${fileKey}` }) as unknown as LoreCall);
         }
+        await this.flushAfterWrite();
       } catch (error) {
         throw new VersionStoreError('failed', `バージョンを消せません: ${reasonOf(error)}`);
       }
@@ -288,8 +297,10 @@ export class LoreVersionStore implements VersionStore {
     const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'filetto-version-'));
     try {
       const output = path.join(outDir, 'content');
-      await this.call(
-        lore.fileWrite(this.globals(), { path: this.workingFile(entry.fileKey), revision: entry.revision, output }) as unknown as LoreCall,
+      await this.retryRead(() =>
+        this.call(
+          lore.fileWrite(this.globals(), { path: this.workingFile(entry.fileKey), revision: entry.revision, output }) as unknown as LoreCall,
+        ),
       );
       return new Uint8Array(fs.readFileSync(output));
     } catch (error) {
@@ -364,16 +375,35 @@ export class LoreVersionStore implements VersionStore {
 
   /**
    * いま保管したリビジョンの番号と、その内容の所在(<hash>-<context>)。
-   *
-   * コミットの直後の履歴の読み出しは、まれに「Not found」「Address not found」で失敗する(1 MiB の内容で 1260 回中 3 回。
-   * 20 ms 後のやり直しで、観測した 2 回とも読めた。原因は分かっていない)。読むだけの操作なので、間を置いてやり直す。
+   * committed(コミットのイベントが知らせたリビジョンの番号)が分かるときは、履歴の先頭がその番号であることを確かめ、
+   * 違えば古い履歴とみなしてやり直す(誤ったリビジョンを台帳へ書かない)。
    */
-  private async latestStored(workingFile: string): Promise<{ revision: string; address: string }> {
+  private latestStored(workingFile: string, committed: number | undefined): Promise<{ revision: string; address: string }> {
+    return this.retryRead(async () => {
+      const stored = await this.readLatest(workingFile);
+      if (committed !== undefined && Number(stored.revision) !== committed) {
+        throw new Error('保管したリビジョンが履歴の先頭にありません');
+      }
+      return stored;
+    });
+  }
+
+  /** 書き込みの命令の後に呼ぶ。店の書き出しを済ませ、直後の読み出しと重ならないようにする(S0-026)。失敗しても保管は済んでいるので、やり直しに任せる */
+  private async flushAfterWrite(): Promise<void> {
+    try {
+      await this.call(lore.repositoryFlush(this.globals(), {}) as unknown as LoreCall);
+    } catch {
+      // 書き出しを待てなくても、保管された内容は失われない。直後の読み出しはやり直しで受ける
+    }
+  }
+
+  /** 読むだけの命令を、間を置いてやり直す */
+  private async retryRead<T>(read: () => Promise<T>): Promise<T> {
     let lastError: unknown;
-    for (let attempt = 0; attempt < HISTORY_ATTEMPTS; attempt += 1) {
-      if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, HISTORY_RETRY_MS * attempt));
+    for (let attempt = 0; attempt < READ_ATTEMPTS; attempt += 1) {
+      if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, READ_RETRY_MS * attempt));
       try {
-        return await this.readLatest(workingFile);
+        return await read();
       } catch (error) {
         lastError = error;
       }
@@ -479,6 +509,16 @@ export class LoreVersionStore implements VersionStore {
       fs.renameSync(path.join(this.storagePath, name), path.join(this.storagePath, name + IMPORTED_SUFFIX));
     }
   }
+}
+
+/** コミットのイベントが知らせたリビジョンの番号。読めなければ undefined */
+function committedRevision(events: readonly LoreEvent[]): number | undefined {
+  for (const [tag, data] of events) {
+    if (tag !== 'REVISION_COMMIT_REVISION') continue;
+    const value = Number(data['revisionNumber']);
+    if (Number.isFinite(value)) return value;
+  }
+  return undefined;
 }
 
 function toRecord(entry: LedgerSave): VersionRecord {
