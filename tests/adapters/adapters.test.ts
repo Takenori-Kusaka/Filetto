@@ -434,8 +434,8 @@ describe('アダプタ(@filetto/react・@filetto/vue・@filetto/svelte・@filett
   describe('[7] 公開の名前', () => {
     it.each([
       { name: '@filetto/react', module: reactAdapter as Record<string, unknown>, expected: ['useFilettoStore'] },
-      { name: '@filetto/vue', module: vueAdapter as Record<string, unknown>, expected: ['useFilettoStore'] },
-      { name: '@filetto/svelte', module: svelteAdapter as Record<string, unknown>, expected: ['toReadable'] },
+      { name: '@filetto/vue', module: vueAdapter as Record<string, unknown>, expected: ['toVueProps', 'useFilettoStore'] },
+      { name: '@filetto/svelte', module: svelteAdapter as Record<string, unknown>, expected: ['toReadable', 'toSvelteProps'] },
       { name: '@filetto/dom', module: domAdapter as Record<string, unknown>, expected: ['applyProps', 'bind'] },
     ])('F-004/AC-13 [7] $name の値の export は $expected だけ', ({ module, expected }) => {
       expect(Object.keys(module).sort()).toEqual(expected);

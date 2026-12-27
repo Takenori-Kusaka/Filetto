@@ -126,6 +126,33 @@ describe('[16] 試験の組', () => {
   });
 });
 
+describe('[17] ページの側で、属性の組のキーを読み替えていない', () => {
+  /** The names a page would need to write to translate the keys of the handlers by itself */
+  const TRANSLATED = ['onKeydown', 'onDblclick', 'onkeydown', 'ondblclick', 'onclick'];
+
+  it.each([
+    { host: 'vue', fn: 'toVueProps', from: '@filetto/vue' },
+    { host: 'svelte', fn: 'toSvelteProps', from: '@filetto/svelte' },
+  ])(
+    'F-004/AC-30 [17] $host のページのソースは、読み替えた後の名前($TRANSLATED)を含まず、$from の $fn を import している',
+    ({ host, fn, from }) => {
+      const files = filesBelow(path.join(HOSTS_DIR, host));
+      expect(files.length).toBeGreaterThan(0);
+      const sources = files.map((file) => ({ file: path.basename(file), code: fs.readFileSync(file, 'utf8') }));
+
+      for (const { file, code } of sources) {
+        // The page's own buttons (go-missing・load-trash) register their handler with the attribute `onclick={…}` of Svelte.
+        // That is not a translation of a key of the core, so the attribute itself is left out of the search.
+        const searched = code.replaceAll('onclick={', '');
+        for (const name of TRANSLATED) expect(searched.includes(name), `${file} が ${name} を含む`).toBe(false);
+      }
+
+      const imported = new RegExp(`import\\s*\\{[^}]*\\b${fn}\\b[^}]*\\}\\s*from\\s*['"]${from}['"]`);
+      expect(sources.filter(({ code }) => imported.test(code)).map(({ file }) => file)).not.toEqual([]);
+    },
+  );
+});
+
 describe.each(BROWSERS)('$engine', ({ engine, type }) => {
   let browser: Browser;
 
