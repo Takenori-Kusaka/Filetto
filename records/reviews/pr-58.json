@@ -1,0 +1,78 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 58,
+  "title": "chore: ブラウザでの試験を G-5 の test の段で流す",
+  "body": "## 対応タスク\n\nブラウザでの試験(F-004 基準 29)を、G-5 の test の段で流す。2026-12-27 の回答「この案で導入する」による。道具とスクリプトは PR #57 で入れた。\n\n## 変更の概要\n\n- `adapters/filetto-node.json`: test のコマンドを `npm test && npx playwright install --with-deps chromium firefox webkit && npm run test:e2e` へ改めた(ふつうのテストの後に、ブラウザを取得してブラウザの試験を流す)。検査を足す向きの変更\n- 3 つのブラウザを実際に起動する土台の試験(`tests/e2e/smoke.test.ts`)は、この PR から外した(最初の版では同じ PR に入れ、G-5 が「閾値・除外設定と製品のコードを同じ PR で変えない」規則で止めた。テストのファイルが製品のコードとして数えられる)。次の PR(F-004 Task-5 の一部)で入れる。この PR の時点では、`npm run test:e2e` は 0 件で通る\n- カバレッジの計測(`npm run coverage`)には、ブラウザの試験を含めていない(PR #57)。変異試験からブラウザの試験を外す設定は、ブラウザの試験が製品のコードを通るようになる F-004 Task-5 で入れる(いまの土台の試験は、変異させる対象のファイルの「関連するテスト」に当たると、変異体ごとにブラウザを起動する)\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - 手元(Windows): `npm run test:e2e` が 3 件通過(3 つのブラウザとも)。`node scripts/gate/adapter.mjs run test` が終了コード 0(ふつうのテスト 869 件 + ブラウザの試験 3 件)\n> - 契約検査は、この PR の CI で確かめる\n> - **CI(Linux)での所要**(最初の版。土台の試験 3 件つき): test の段が 1 分 37 秒で通過した(ふつうのテスト、ブラウザ 3 つの取得、ブラウザの試験 3 件、カバレッジの取得を含む)。それまでの test の段は 30 秒前後\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n## 統制の設定の陰性の確認(統制の設定を変えるときだけ書く)\n\n通した違反の場面: 必ず失敗する試験(expect(1).toBe(2))を tests/e2e/ に 1 件置き、アダプタ経由で test の段(node scripts/gate/adapter.mjs run test)を走らせた\n結果: 止まった\n確かめた者: Takenori Kusaka\n\n> 上の欄は、Takenori Kusaka(AI維持管理者・技術判断者の席の責任者)が、2026-12-27 に質問のツール(AskUserQuestion)への回答「この内容で記入して取り込む」で確認した内容を、AI の担い手がそのまま写したものです(構成の `guard.performerRecord`)。場面を実際に流したのは AI の担い手で、結果は、ふつうのテスト 869 件が通過し、ブラウザの試験の側が「1 failed | 3 passed」で終了コード 1 でした。置いた試験は消してあり、この PR には含まれません。外すと段は終了コード 0 で通りました。\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "chore/e2e-gate",
+  "merge_commit_sha": "44f465e71a9ba685471ccffe9dd75ee3082f52e1",
+  "head_sha": "b78ce4dcc7319f366c257ecb0708223f869470e9",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-27T09:35:35Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-27T09:36:03Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 161058730515,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-27T09:23:58Z",
+      "head_sha": "b78ce4dcc7319f366c257ecb0708223f869470e9",
+      "runs": [
+        {
+          "id": 52087441044,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 52087442161,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [
+    {
+      "author_association": "OWNER",
+      "body": "統制の設定の変更の承認(AI維持管理者・技術判断者の席の責任者 Takenori Kusaka の自己申告の写し)\n\nこのレビューは、AI の担い手(Claude Code のセッション)が、Takenori Kusaka の質問のツール(AskUserQuestion)への回答を写して出したものです(構成の `guard.performerRecord: true`)。AI の判断による承認ではありません。対象は PR の先頭 575243f。\n\n- 質問 1(2026-12-27。要旨): 「【AI維持管理者・技術判断者の決定: ブラウザでの試験(F-004 基準 29)を CI でどう流すか】…(1) テストを 2 つに分ける…(2) G-5 の test の段だけが、ふつうのテストの後にブラウザを取得してブラウザの試験を流す(アダプタの test のコマンドを変える。統制の設定の変更)…」\n  - 回答(原文): 「この案で導入する (Recommended)」\n- 質問 2(2026-12-27。要旨): 「【AI維持管理者・技術判断者の確認: ブラウザの試験を G-5 の test の段で流す PR の「陰性の確認」欄】…陰性の確認として次を記入してよいですか。」(内容は PR 本文の「統制の設定の陰性の確認」の節のとおり)\n  - 回答(原文): 「この内容で記入して取り込む」\n",
+      "commit_id": "575243ff206b3c73e8ae5388b269babbcc0cc632",
+      "id": 6520367927,
+      "state": "COMMENTED",
+      "submitted_at": "2026-12-27T09:17:28Z",
+      "user": {
+        "id": 22556919,
+        "login": "Takenori-Kusaka",
+        "type": "User"
+      },
+      "edited_by": null
+    },
+    {
+      "author_association": "OWNER",
+      "body": "統制の設定の変更の承認(AI維持管理者・技術判断者の席の責任者 Takenori Kusaka の自己申告の写し)\n\nこのレビューは、AI の担い手(Claude Code のセッション)が、Takenori Kusaka の質問のツール(AskUserQuestion)への回答を写して出したものです(構成の `guard.performerRecord: true`)。AI の判断による承認ではありません。対象は PR の先頭 b78ce4d(土台の試験を外した後)。\n\n- 質問 1(2026-12-27。要旨): 「【AI維持管理者・技術判断者の決定: ブラウザでの試験(F-004 基準 29)を CI でどう流すか】…(1) テストを 2 つに分ける…(2) G-5 の test の段だけが、ふつうのテストの後にブラウザを取得してブラウザの試験を流す(アダプタの test のコマンドを変える。統制の設定の変更)…」\n  - 回答(原文): 「この案で導入する (Recommended)」\n- 質問 2(2026-12-27。要旨): 「【AI維持管理者・技術判断者の確認: ブラウザの試験を G-5 の test の段で流す PR の「陰性の確認」欄】…陰性の確認として次を記入してよいですか。」(内容は PR 本文の「統制の設定の陰性の確認」の節のとおり)\n  - 回答(原文): 「この内容で記入して取り込む」\n",
+      "commit_id": "b78ce4dcc7319f366c257ecb0708223f869470e9",
+      "id": 6520387482,
+      "state": "COMMENTED",
+      "submitted_at": "2026-12-27T09:21:59Z",
+      "user": {
+        "id": 22556919,
+        "login": "Takenori-Kusaka",
+        "type": "User"
+      },
+      "edited_by": null
+    }
+  ],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
