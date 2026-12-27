@@ -12,10 +12,11 @@
     "build": "tsc -p tsconfig.build.json",
     "test": "vitest run --dir tests --exclude \"**/e2e/**\"",
     "coverage": "vitest run --dir tests --exclude \"**/e2e/**\" --coverage.enabled --coverage.provider=istanbul --coverage.include=src/**/*.ts --coverage.include=packages/*/src/**/*.ts --coverage.exclude=packages/*/src/api-types.ts --coverage.reporter=text-summary --coverage.reporter=json-summary --coverage.reporter=json --coverage.reportsDirectory=coverage",
-    "lint": "tsc --noEmit && tsc -p examples/react-customize",
+    "lint": "tsc --noEmit && tsc -p examples/react-customize && tsc -p web",
     "start": "node dist/main.js",
     "test:e2e": "vitest run --dir tests/e2e --passWithNoTests",
-    "openapi:types": "npm run build && node scripts/openapi/generate.mjs"
+    "openapi:types": "npm run build && node scripts/openapi/generate.mjs",
+    "build:web": "vite build web --base ./ --outDir dist --emptyOutDir"
   },
   "devDependencies": {
     "@stryker-mutator/core": "10.2.0",

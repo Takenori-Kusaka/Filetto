@@ -9,6 +9,7 @@ import { ConfigError, ENV_LORE_PATH, loadConfig } from '../config/index.js';
 import { loadRetentionConfig, RetentionConfigError } from '../config/retention.js';
 import { ENV_SOURCE_PATH, loadServerConfig } from '../config/server.js';
 import { ENV_TRASH_PATH, loadTrashConfig } from '../config/trash.js';
+import { loadUiConfig, UiConfigError } from '../config/ui.js';
 import { loadVerificationConfig } from '../config/verification.js';
 import { openFileKeys, openFileMover } from '../files/index.js';
 import { openHistory } from '../history/index.js';
@@ -67,6 +68,8 @@ export type StartResult = { readonly ok: true; readonly running: Running } | { r
 
 /** 設定の誤りで起動を中止するときの終了コード(sysexits の EX_CONFIG) */
 const EXIT_CONFIG = 78;
+/** 同梱の画面をまとめた出力の、既定の場所(npm run build:web が作る) */
+const DEFAULT_UI_DIR = path.resolve(import.meta.dirname, '../../web/dist');
 const MCP_STDIO_FLAG = '--mcp-stdio';
 
 function reasonOf(error: unknown): string {
@@ -102,7 +105,7 @@ export async function start(options: StartOptions): Promise<StartResult> {
     try {
       return load();
     } catch (error) {
-      if (error instanceof ConfigError || error instanceof RetentionConfigError) {
+      if (error instanceof ConfigError || error instanceof RetentionConfigError || error instanceof UiConfigError) {
         problems.push(error.message);
         return undefined;
       }
@@ -116,6 +119,8 @@ export async function start(options: StartOptions): Promise<StartResult> {
   const trashConfig = attempt(() => loadTrashConfig(env, { sourcePath: rawSource === undefined || rawSource === '' ? path.resolve('.') : rawSource }));
   const defaults = options.defaultsPath === undefined ? {} : { defaultsPath: options.defaultsPath };
   const retentionConfig = attempt(() => loadRetentionConfig(env, defaults));
+  // 同梱の画面。未設定なら、まとめた出力(web/dist)が在るときだけ配る
+  const uiConfig = attempt(() => loadUiConfig(env, { defaultDir: DEFAULT_UI_DIR }));
   const verification = attempt(() => loadVerificationConfig(env, defaults));
   if (
     problems.length > 0 ||
@@ -228,6 +233,7 @@ export async function start(options: StartOptions): Promise<StartResult> {
   }
 
   appDeps.mcp = createMcpHttpHandler(mcpDeps);
+  if (uiConfig !== undefined && uiConfig.uiDir !== null) appDeps.uiDir = uiConfig.uiDir;
   const app = createApp(appDeps);
 
   let address: { host: string; port: number } | undefined;

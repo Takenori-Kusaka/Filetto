@@ -7,7 +7,9 @@
  * ベースパス(ADR-0007 決定3)を設定すると、全経路をその下で応答する(逆プロキシで利用者のアプリのサブパスへ載せるため)。
  */
 import { createHash } from 'node:crypto';
+import * as fs from 'node:fs';
 import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
@@ -49,6 +51,8 @@ export interface AppDeps {
   readonly versionReadLog?: VersionReadLog;
   /** MCP のハンドラ(src/mcp の createMcpHttpHandler)。渡すと <basePath>/mcp に載る。Host・Origin の検査は、ほかの経路と同じに掛かる */
   readonly mcp?: (request: Request) => Promise<Response>;
+  /** 画面(参照実装)の、まとめた静的なファイルのディレクトリ(index.html を持つ)。渡さないと、画面の経路は 404 */
+  readonly uiDir?: string;
 }
 
 export interface ApiRoute {
@@ -321,6 +325,54 @@ function hostnameOf(host: string): string {
   return colon === -1 ? value : value.slice(0, colon);
 }
 
+const UI_CONTENT_TYPES: Readonly<Record<string, string>> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json',
+  '.svg': 'image/svg+xml',
+  '.map': 'application/json',
+};
+/** 画面を、ほかのオリジンのページの枠の中へ埋め込ませない。読み込むのは、自分のオリジンの資産だけ */
+const UI_CSP = "default-src 'self'; frame-ancestors 'self'";
+
+/** 要求のパスから、uiDir からの相対のパス(assets/…)を取り出す。解釈できなければ null */
+function uiAssetPath(requestPath: string, basePath: string): string | null {
+  try {
+    const decoded = decodeURIComponent(requestPath.slice(basePath.length + 1));
+    return decoded.includes('\0') ? null : decoded;
+  } catch {
+    return null;
+  }
+}
+
+/** uiRoot の中のファイルだけを返す。外へ出る指定と、在ないファイルは 404 */
+async function serveUiFile(c: Context, uiRoot: string, relative: string | null): Promise<Response> {
+  const missing = (): Response => fail(c, 404, 'not-found', '指された経路はありません');
+  if (relative === null) return missing();
+  const file = path.resolve(uiRoot, relative);
+  const inside = path.relative(uiRoot, file);
+  if (inside === '' || inside.startsWith('..') || path.isAbsolute(inside)) return missing();
+  if (relative !== 'index.html' && !inside.split(path.sep).join('/').startsWith('assets/')) return missing();
+  let body: Buffer;
+  try {
+    if (!(await fs.promises.stat(file)).isFile()) return missing();
+    body = await fs.promises.readFile(file);
+  } catch {
+    return missing();
+  }
+  return new Response(new Uint8Array(body), {
+    status: 200,
+    headers: {
+      'Content-Type': UI_CONTENT_TYPES[path.extname(file).toLowerCase()] ?? 'application/octet-stream',
+      'Content-Security-Policy': UI_CSP,
+      'X-Content-Type-Options': 'nosniff',
+      // 資産の名前は内容のハッシュを含む。index.html は毎回確かめさせる
+      'Cache-Control': relative === 'index.html' ? 'no-cache' : 'public, max-age=31536000, immutable',
+    },
+  });
+}
+
 export function createApp(deps: AppDeps): Hono {
   const allowedHosts = new Set([...LOCAL_HOSTS, ...(deps.allowedHosts ?? []).map((host) => host.toLowerCase())]);
   const allowedOrigins = new Set(deps.allowedOrigins ?? []);
@@ -478,6 +530,13 @@ export function createApp(deps: AppDeps): Hono {
   // MCP は REST の API の一覧にも OpenAPI の文書にも載せない(別の約束事)。上の Host・Origin の検査は掛かる
   const { mcp } = deps;
   if (mcp !== undefined) app.all(`${basePath}/mcp`, (c) => mcp(c.req.raw));
+
+  // 画面(参照実装)。REST の API の一覧にも OpenAPI の文書にも載せない。上の Host・Origin の検査は掛かる
+  if (deps.uiDir !== undefined) {
+    const uiRoot = path.resolve(deps.uiDir);
+    app.get(`${basePath}/`, (c) => serveUiFile(c, uiRoot, 'index.html'));
+    app.get(`${basePath}/assets/*`, (c) => serveUiFile(c, uiRoot, uiAssetPath(c.req.path, basePath)));
+  }
 
   if (basePath === '') app.route('/', api);
   else app.route(basePath, api);

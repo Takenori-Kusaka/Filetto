@@ -1,0 +1,88 @@
+/* 参照実装の見た目は最小限。配色とレイアウトは、利用者が自分のアプリに合わせて置き換える。 */
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  margin: 0;
+}
+
+#app {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+button {
+  font: inherit;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid GrayText;
+  border-radius: 4px;
+  background: Canvas;
+  color: CanvasText;
+}
+
+button:disabled {
+  opacity: 0.5;
+}
+
+.toolbar,
+.breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.breadcrumbs button {
+  border-color: transparent;
+  padding-inline: 0.25rem;
+}
+
+.breadcrumbs button[aria-current='page'] {
+  font-weight: 600;
+}
+
+.error {
+  min-height: 1.5em;
+  margin: 0 0 0.5rem;
+  color: #b91c1c;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid GrayText;
+  border-radius: 4px;
+}
+
+.list:focus-visible {
+  outline: 2px solid Highlight;
+  outline-offset: 2px;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 0.75rem;
+  cursor: default;
+  user-select: none;
+}
+
+.row + .row {
+  border-top: 1px solid color-mix(in srgb, GrayText 30%, transparent);
+}
+
+.row[aria-selected='true'] {
+  background: Highlight;
+  color: HighlightText;
+}
+
+.kind {
+  opacity: 0.7;
+  font-size: 0.875em;
+}
