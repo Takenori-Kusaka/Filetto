@@ -4,7 +4,7 @@
   "configured": true,
   "profileName": null,
   "projectId": "P-001",
-  "generatedAt": "2026-12-25T08:22:41+09:00",
+  "generatedAt": "2026-12-27T11:53:44+09:00",
   "answers": {
     "q-team-size": "size-1-2",
     "q-biz-phase": "poc",
@@ -28,7 +28,7 @@
     "q-f2-q1": "ない"
   },
   "adapters": {
-    "stack": "node"
+    "stack": "filetto-node"
   },
   "platform": {
     "host": "local-markdown",
@@ -922,6 +922,7 @@
       "0BSD",
       "BlueOak-1.0.0"
     ],
+    "mutationThreshold": 60,
     "strengthened": true
   },
   "review": {
@@ -1172,6 +1173,70 @@
       "notice": null,
       "prevHash": "62ff482586b28319e966d207ba49262e928d48f4a2d7f7b3551f65f718ff9b0e",
       "stateHash": "d50f210b4d71e172bffa61aa4e5d663d9d955348fe4fbf307fe6cd6ddddb44c9"
+    },
+    {
+      "date": "2026-12-27",
+      "at": "2026-12-27T10:40:18+09:00",
+      "kind": "settings",
+      "changePoint": null,
+      "summary": "変異試験(G-5 の段 mutation)の閾値を 60 に置く(2026-12-27、AI維持管理者・技術判断者 Takenori Kusaka の回答「導入する。閾値 60」)",
+      "result": "changed",
+      "direction": "tighten",
+      "d0Before": "1.1",
+      "d0After": "1.1",
+      "diff": [
+        "段 mutation の閾値: なし → 60"
+      ],
+      "rowKinds": [
+        "tighten"
+      ],
+      "arising": [],
+      "separationRecheck": "兼務禁止への抵触 0 件 / 代償措置つきの例外 0 件 / 記録した成立しない兼務禁止(逸脱の閉じた列挙に無い) 2 件 / 同一人物のため独立が成立しない組 1 件 / 責任者が未記入の席 0 席",
+      "invalidatedChecks": [],
+      "expired": [],
+      "recheckDue": null,
+      "decidedBy": null,
+      "reason": null,
+      "ruleApprovedBy": null,
+      "ruleApproval": null,
+      "nameOverrides": [],
+      "sgRecord": null,
+      "outage": null,
+      "notice": null,
+      "prevHash": "d3183e92e2ea0445298367b93fea58a3ee18d914366f3b7995519732c6d19c8f",
+      "stateHash": "fdf786cf4db74d9cf56fd7dce3e61cd753a2832aa86e631e6e8d523fd2a4fa85"
+    },
+    {
+      "date": "2026-12-27",
+      "at": "2026-12-27T11:53:44+09:00",
+      "kind": "settings",
+      "changePoint": null,
+      "summary": "アダプタを、変異試験のコマンドを持つ採用者の側の写し(filetto-node)へ切り替える。スタック(Node.js / TypeScript)は変えない",
+      "result": "changed",
+      "direction": "none",
+      "d0Before": "1.1",
+      "d0After": "1.1",
+      "diff": [
+        "アダプタ(実装スタック): node → filetto-node"
+      ],
+      "rowKinds": [
+        "none"
+      ],
+      "arising": [],
+      "separationRecheck": "兼務禁止への抵触 0 件 / 代償措置つきの例外 0 件 / 記録した成立しない兼務禁止(逸脱の閉じた列挙に無い) 2 件 / 同一人物のため独立が成立しない組 1 件 / 責任者が未記入の席 0 席",
+      "invalidatedChecks": [],
+      "expired": [],
+      "recheckDue": null,
+      "decidedBy": null,
+      "reason": null,
+      "ruleApprovedBy": null,
+      "ruleApproval": null,
+      "nameOverrides": [],
+      "sgRecord": null,
+      "outage": null,
+      "notice": null,
+      "prevHash": "8548655fa078ea3af76024d3c2f8ba1c70c8e79ce7da8e9db954780277ecea41",
+      "stateHash": "f21967449a7c5d30eac3cff283262e3bc930b5745ed568bf24bb8219b7f23127"
     }
   ],
   "guard": {
