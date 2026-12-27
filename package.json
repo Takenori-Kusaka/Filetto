@@ -12,7 +12,8 @@
     "build": "tsc -p tsconfig.build.json",
     "test": "vitest run --dir tests",
     "coverage": "vitest run --dir tests --coverage.enabled --coverage.provider=istanbul --coverage.include=src/**/*.ts --coverage.reporter=text-summary --coverage.reporter=json-summary --coverage.reporter=json --coverage.reportsDirectory=coverage",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "start": "node dist/main.js"
   },
   "devDependencies": {
     "@stryker-mutator/core": "10.2.0",
