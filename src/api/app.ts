@@ -18,7 +18,7 @@ import type { FileKeys, FileMover } from '../files/index.js';
 import type { History } from '../history/index.js';
 import { OutsideRootError, SourceNotFoundError } from '../storage/index.js';
 import type { SourceRoot } from '../storage/index.js';
-import { TrashError } from '../trash/index.js';
+import { describeTrash, TrashError } from '../trash/index.js';
 import type { Trash } from '../trash/index.js';
 import { VersionStoreError } from '../version/index.js';
 import type { VersionReadLog, VersionRecord, VersionStore } from '../version/index.js';
@@ -47,6 +47,8 @@ export interface AppDeps {
   readonly fileKeys?: FileKeys;
   /** 取得に失敗したバージョンの記録先 */
   readonly versionReadLog?: VersionReadLog;
+  /** MCP のハンドラ(src/mcp の createMcpHttpHandler)。渡すと <basePath>/mcp に載る。Host・Origin の検査は、ほかの経路と同じに掛かる */
+  readonly mcp?: (request: Request) => Promise<Response>;
 }
 
 export interface ApiRoute {
@@ -167,15 +169,6 @@ const trashListRoute = createRoute({
     503: errorResponse('ゴミ箱または保持期間が設定されていない'),
   },
 });
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-/** 完全削除までの残日数(端数は切り上げ。期限を過ぎた項目は 0)。無期限の間は null */
-function remainingDaysOf(deletedAt: string, retention: Retention, now: Date): number | null {
-  if (retention.kind === 'unlimited') return null;
-  const remaining = Date.parse(deletedAt) + retention.days * DAY_MS - now.getTime();
-  return Math.max(0, Math.ceil(remaining / DAY_MS));
-}
 
 const moveRoute = createRoute({
   method: 'post',
@@ -399,17 +392,8 @@ export function createApp(deps: AppDeps): Hono {
       return fail(c, 503, 'trash-unavailable', 'ゴミ箱または保持期間が設定されていません') as never;
     }
     const now = (deps.clock ?? (() => new Date()))();
-    const items = (await trash.list()).map((item) => ({
-      id: item.id,
-      originalPath: item.originalPath,
-      deletedAt: item.deletedAt,
-      size: item.size,
-      remainingDays: remainingDaysOf(item.deletedAt, retention, now),
-    }));
-    return c.json(
-      { retention: retention.kind, retentionDays: retention.kind === 'days' ? retention.days : null, items },
-      200,
-    );
+    const listing = describeTrash(await trash.list(), retention, now);
+    return c.json({ retention: listing.retention, retentionDays: listing.retentionDays, items: listing.items.map((item) => ({ ...item })) }, 200);
   });
 
   api.openapi(moveRoute, async (c) => {
@@ -490,6 +474,10 @@ export function createApp(deps: AppDeps): Hono {
       200,
     ),
   );
+
+  // MCP は REST の API の一覧にも OpenAPI の文書にも載せない(別の約束事)。上の Host・Origin の検査は掛かる
+  const { mcp } = deps;
+  if (mcp !== undefined) app.all(`${basePath}/mcp`, (c) => mcp(c.req.raw));
 
   if (basePath === '') app.route('/', api);
   else app.route(basePath, api);
