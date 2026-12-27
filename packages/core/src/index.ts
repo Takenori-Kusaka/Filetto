@@ -11,3 +11,4 @@ export type {
   ListProps,
   RowProps,
 } from './file-browser.js';
+export type { Trash, TrashItem, TrashState } from './trash.js';

@@ -1,6 +1,8 @@
 import type { components } from './api-types.js';
 import { createFileBrowser } from './file-browser.js';
 import type { FileBrowser } from './file-browser.js';
+import { createTrash } from './trash.js';
+import type { Trash } from './trash.js';
 
 /**
  * Filetto のコアの入口。見た目を持たず、状態と操作だけを持つ(F-004 基準 1・10)。
@@ -23,13 +25,14 @@ export type FileEntry = Readonly<components['schemas']['Entry']>;
 
 export interface FilettoClient {
   createFileBrowser(): FileBrowser;
+  createTrash(): Trash;
 }
 
 /** REST API を呼んだ結果。応答を読めたら body、読めなければ誤りのコード */
 export type ApiResult = { readonly ok: true; readonly body: unknown } | { readonly ok: false; readonly code: string };
 
-/** baseUrl からの相対の場所(例 '/api/files?path=docs')を GET で呼ぶ。例外を投げない */
-export type ApiGet = (location: string) => Promise<ApiResult>;
+/** baseUrl からの相対の場所(例 '/api/files?path=docs')を呼ぶ。例外を投げない */
+export type ApiCall = (method: 'GET' | 'POST' | 'DELETE', location: string) => Promise<ApiResult>;
 
 /** 接続に失敗したときのコード */
 export const ERROR_NETWORK = 'network';
@@ -43,11 +46,11 @@ function errorCodeOf(body: unknown): string {
 
 export function createFilettoClient(options: FilettoClientOptions): FilettoClient {
   const base = options.baseUrl.replace(/\/+$/, '');
-  const get: ApiGet = async (location) => {
+  const call: ApiCall = async (method, location) => {
     let response: Response;
     try {
       const send = options.fetch ?? (globalThis.fetch as unknown as NonNullable<FilettoClientOptions['fetch']>);
-      response = await send(`${base}${location}`);
+      response = await (method === 'GET' ? send(`${base}${location}`) : send(`${base}${location}`, { method }));
     } catch {
       return { ok: false, code: ERROR_NETWORK };
     }
@@ -61,6 +64,7 @@ export function createFilettoClient(options: FilettoClientOptions): FilettoClien
   };
 
   return {
-    createFileBrowser: () => createFileBrowser(get),
+    createFileBrowser: () => createFileBrowser(call),
+    createTrash: () => createTrash(call),
   };
 }

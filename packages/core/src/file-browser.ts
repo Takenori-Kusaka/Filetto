@@ -1,5 +1,6 @@
 import { ERROR_INVALID_RESPONSE } from './client.js';
-import type { ApiGet, FileEntry, FilettoError } from './client.js';
+import type { ApiCall, FileEntry, FilettoError } from './client.js';
+import { createStore } from './store.js';
 
 /**
  * ファイルの一覧の状態と操作(F-004 基準 2・3)。描画はしない。
@@ -28,6 +29,10 @@ export interface FileBrowser {
   refresh(): Promise<void>;
   /** 一覧の中のエントリを選ぶ(null は選択の解除) */
   select(path: string | null): void;
+  /** ファイルをゴミ箱へ移動する。成功の応答を受けた後に、一覧から外す。内容を消す操作ではない */
+  remove(path: string): Promise<void>;
+  /** その行を削除する(ゴミ箱へ移動する)ボタンへ展開する属性の組 */
+  getRemoveProps(entry: FileEntry): ActionProps;
   /** 一覧の要素へ展開する属性の組 */
   getListProps(): ListProps;
   /** 行の要素へ展開する属性の組 */
@@ -102,31 +107,20 @@ function listingOf(body: unknown): { path: string; entries: readonly FileEntry[]
   return { path: candidate.path, entries: candidate.entries as FileEntry[] };
 }
 
-export function createFileBrowser(get: ApiGet): FileBrowser {
-  let state: FileBrowserState = { path: '', entries: [], loading: false, error: null, selectedPath: null };
-  const listeners = new Set<(state: FileBrowserState) => void>();
+export function createFileBrowser(call: ApiCall): FileBrowser {
+  const store = createStore<FileBrowserState>({ path: '', entries: [], loading: false, error: null, selectedPath: null });
+  const update = store.update;
   /** 最後に始めた取得の番号。遅れて届いた古い応答で上書きしないために使う */
   let latest = 0;
   instances += 1;
   const prefix = `filetto-${instances}-row-`;
   const rowIdOf = (path: string): string => `${prefix}${idPartOf(path)}`;
 
-  const update = (patch: Partial<FileBrowserState>): void => {
-    state = { ...state, ...patch };
-    for (const listener of [...listeners]) {
-      try {
-        listener(state);
-      } catch {
-        // 購読者の失敗で、ほかの購読者と操作を止めない
-      }
-    }
-  };
-
   const load = async (path: string): Promise<void> => {
     latest += 1;
     const ticket = latest;
     update({ loading: true });
-    const result = await get(`/api/files?path=${encodeURIComponent(path)}`);
+    const result = await call('GET', `/api/files?path=${encodeURIComponent(path)}`);
     if (ticket !== latest) return;
     if (!result.ok) {
       update({ loading: false, error: { code: result.code } });
@@ -141,27 +135,44 @@ export function createFileBrowser(get: ApiGet): FileBrowser {
   };
 
   const select = (path: string | null): void => {
-    if (state.selectedPath === path) return;
+    if (store.getState().selectedPath === path) return;
     update({ selectedPath: path });
   };
 
   const up = (): Promise<void> => {
-    if (state.path === '') return Promise.resolve();
-    return load(state.path.split('/').slice(0, -1).join('/'));
+    if (store.getState().path === '') return Promise.resolve();
+    return load(store.getState().path.split('/').slice(0, -1).join('/'));
+  };
+
+  const remove = async (path: string): Promise<void> => {
+    update({ loading: true });
+    const result = await call('DELETE', `/api/files?path=${encodeURIComponent(path)}`);
+    if (!result.ok) {
+      update({ loading: false, error: { code: result.code } });
+      return;
+    }
+    // 成功の応答を受けた後に外す(基準 6)
+    const current = store.getState();
+    update({
+      entries: current.entries.filter((entry) => entry.path !== path),
+      selectedPath: current.selectedPath === path ? null : current.selectedPath,
+      loading: false,
+      error: null,
+    });
   };
 
   const breadcrumbs = (): Breadcrumb[] => {
     const crumbs: Breadcrumb[] = [{ name: '', path: '' }];
-    if (state.path === '') return crumbs;
-    const names = state.path.split('/');
+    if (store.getState().path === '') return crumbs;
+    const names = store.getState().path.split('/');
     names.forEach((name, index) => crumbs.push({ name, path: names.slice(0, index + 1).join('/') }));
     return crumbs;
   };
 
   /** 一覧にフォーカスがあるときのキー操作(基準 5)。上下・Home・End で選択を動かし、ディレクトリの行の Enter で移動する */
   const onKeyDown = (event: KeyLike): void => {
-    const entries = state.entries;
-    const current = entries.findIndex((entry) => entry.path === state.selectedPath);
+    const entries = store.getState().entries;
+    const current = entries.findIndex((entry) => entry.path === store.getState().selectedPath);
     const last = entries.length - 1;
     let target: number | undefined;
     if (event.key === 'ArrowDown') target = current < 0 ? 0 : Math.min(current + 1, last);
@@ -183,28 +194,38 @@ export function createFileBrowser(get: ApiGet): FileBrowser {
   };
 
   return {
-    getState: () => state,
-    subscribe(listener) {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    getState: store.getState,
+    subscribe: store.subscribe,
     navigate: (path) => load(path),
     up,
-    refresh: () => load(state.path),
+    refresh: () => load(store.getState().path),
     select,
-    getListProps: () => ({
-      role: 'listbox',
-      tabIndex: 0,
-      'aria-busy': state.loading,
-      'aria-activedescendant': state.selectedPath === null ? undefined : rowIdOf(state.selectedPath),
-      onKeyDown,
-    }),
+    remove,
+    getRemoveProps(entry) {
+      const disabled = store.getState().loading;
+      return {
+        type: 'button',
+        disabled,
+        'aria-disabled': disabled,
+        onClick: () => {
+          if (!disabled) void remove(entry.path);
+        },
+      };
+    },
+    getListProps: () => {
+      const selected = store.getState().selectedPath;
+      return {
+        role: 'listbox',
+        tabIndex: 0,
+        'aria-busy': store.getState().loading,
+        'aria-activedescendant': selected === null ? undefined : rowIdOf(selected),
+        onKeyDown,
+      };
+    },
     getRowProps: (entry) => ({
       id: rowIdOf(entry.path),
       role: 'option',
-      'aria-selected': state.selectedPath === entry.path,
+      'aria-selected': store.getState().selectedPath === entry.path,
       'data-kind': entry.kind,
       onClick: () => select(entry.path),
       onDoubleClick: () => {
@@ -223,14 +244,14 @@ export function createFileBrowser(get: ApiGet): FileBrowser {
       };
     },
     getActionProps(action) {
-      const disabled = state.loading || (action === 'up' && state.path === '');
+      const disabled = store.getState().loading || (action === 'up' && store.getState().path === '');
       return {
         type: 'button',
         disabled,
         'aria-disabled': disabled,
         onClick: () => {
           if (disabled) return;
-          void (action === 'up' ? up() : load(state.path));
+          void (action === 'up' ? up() : load(store.getState().path));
         },
       };
     },
