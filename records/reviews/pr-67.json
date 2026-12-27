@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 67,
+  "title": "feat: Vue と Svelte のアダプタに、属性の組の読み替えの関数を置く(F-004 Task-9)",
+  "body": "## 対応タスク\n\nF-004 Task-9: Vue と Svelte のアダプタに、コアの属性の組を、その枠組みがハンドラとして受け取る名前へ直す関数を置く。試験用のホストのページが持っている読み替えを、アダプタの関数へ置き換える。受入基準 30・29。\n\n## 変更の概要\n\n基準 30 と Task-9 は、Takenori Kusaka が 2026-12-28 に G-2・G-4 を通過と判定した(PR #65 のレビュー)。\n\n- `@filetto/vue` に `toVueProps(props)`、`@filetto/svelte` に `toSvelteProps(props)` を足した。**関数の名前は、作業上の選択として AI の担い手が決めた**(判定の質問の選択肢の説明に書いて示してある)\n- 読み替えるのは、`on` で始まるキーの関数だけ(Vue: `onKeyDown` → `onKeydown`、`onDoubleClick` → `onDblclick`。Svelte: `onClick` → `onclick`、`onKeyDown` → `onkeydown`、`onDoubleClick` → `ondblclick`)。ほかの属性は名前も値も変えない。渡した組は書き換えない\n- 試験用のページ(`tests/e2e/hosts/vue/App.vue`・`svelte/App.svelte`)から、ページの側の読み替え(`forVue`・`forSvelte`)を消し、アダプタの関数へ置き換えた\n\n**既存のテストの期待値の改め(1 か所。基準 30 の承認による)**:\n\n| ファイル | 改める前 | 改めた後 | 理由 |\n| --- | --- | --- | --- |\n| `tests/adapters/adapters.test.ts` `[7] 公開の名前` | `@filetto/vue` の値の export は `['useFilettoStore']`、`@filetto/svelte` は `['toReadable']` | `['toVueProps', 'useFilettoStore']`、`['toReadable', 'toSvelteProps']` | 承認された基準 30 が、この 2 つのアダプタへ関数を足す。改めたのは、実装を置く前に、テストを書いた別のエージェント(自己修正のロックの外) |\n\n**残ること(この PR では解消しない)**:\n\n- **利用者が `toVueProps`・`toSvelteProps` で包み忘れると、誤りも出ずにハンドラが効かない**。Svelte では、属性の組を取り直させるために式の中で状態を読ませる書き方も、引き続き要る。アダプタがストアを包んで両方を吸収する形は、Svelte で小さく試作して 3 つのブラウザで動くことを確かめた(リポジトリには入れていない)。公開の形の変更になるので、別に判定を受ける\n- 読み替え後の名前が重なる入力(`onClick` と `onclick` を両方持つ組)の扱いは決めていない(コアはそういう組を返さない)\n\n**テストと実装の分離**: 単体のテスト(30 件)・ブラウザの試験の追加(2 件)・ページの置き換えは、約束 5 項目だけを渡した別のエージェントが、実装を置く前に書いた。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `npm test`: 1155 件が通過、1 件が skip。ブラウザの試験(アダプタ): 66 件が通過、9 件が skip(Vue と Svelte のページは、アダプタの関数だけで、クリック・ダブルクリック・キーの入力を受けた。chromium・firefox・webkit。手元の Windows)\n> - 自己修正(`self-heal`): 失敗の反復 0 回で通過\n> - 変異試験: 93.48(検出 43 / 生き残り・未被覆 3)\n> - アダプタの大きさ(gzip): Vue 337 バイト、Svelte 241 バイト(要求は各 2 KB 以下)\n> - **`g5-local.mjs --no-install` は 1 回目に失敗した**: この PR と関係の無い既存のテスト(`tests/api/versions.test.ts` の 1 件)が、バージョンの保管で `Lore error 79: Not found` を出した。同じコミットで流し直すと通過した。PR #43(書き込みの後の flush と読みのやり直し)の後に、この間欠の失敗を観測したのは初めて。原因は調べていない\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR1\n\n確定した者: 区分は、公開インタフェース(アダプタの公開 API)へ足す変更として AI の担い手が R1 と書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-004 / Task-9\nADR: ADR-0007\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "feature/F-004-task-9",
+  "merge_commit_sha": "57deaa6df71c9f319ad7aecdb1eaca07d713d2af",
+  "head_sha": "c36204f77f6c25dfb6bfb4badd3b59b670fa4241",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-27T22:54:52Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-27T22:55:19Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 161368027705,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-27T22:52:47Z",
+      "head_sha": "c36204f77f6c25dfb6bfb4badd3b59b670fa4241",
+      "runs": [
+        {
+          "id": 52183717655,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
