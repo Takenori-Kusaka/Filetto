@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 59,
+  "title": "feat: OpenAPI の文書からコアの型を生成し、契約としてリポジトリに置く(F-004 Task-1)",
+  "body": "## 対応タスク\n\nF-004 Task-1: REST API の契約をコアへつなぐ。サーバーが出す OpenAPI の文書からコアの型を生成する手順を置き、生成したものとコミットされた型が一致することを検査する。受入基準 15(基準 14・16・17・18・20 は、F-001 Task-14 が置いたテストで満たしている)。基準 1 のうち、パッケージの依存が 0 個であること。\n\n## 変更の概要\n\n**実装の方針(コア機能の段階1)**: Takenori Kusaka が 2026-12-27 に、質問への回答「この案で進める」で選んだ。**方針の文は AI の担い手の案で、本人の言葉ではない。** 案の内容: (1) コアのパッケージを `packages/core` に置く(名前は `@filetto/core`。レジストリへは公開しない。実行時の依存は 0) (2) 型の生成は `openapi-typescript`。サーバーを起動せず、アプリから文書を取り出して生成するスクリプト(`npm run openapi:types`)を置く (3) 生成した型のファイルはコミットする。テストが生成をやり直し、コミットされたものと差分が無いことを確かめる (4) OpenAPI の文書そのもの(`openapi.json`)もリポジトリに置き、同じテストで一致を確かめる。\n\n- `packages/core/package.json`: `@filetto/core`。`private: true`、依存なし\n- `packages/core/openapi.json`: サーバーが返す文書の写し(9 経路)。**REST API の契約の変更が、この PR 以降は差分として見える**\n- `packages/core/src/api-types.ts`: 文書から生成した型(先頭に `@generated`)\n- `scripts/openapi/generate.mjs`: 2 つを作り直す(`npm run openapi:types`。ビルドした `dist/` のアプリから文書を取り出す)\n- `tools/openapi/`(新しい workspace): `openapi-typescript` 7.13.0 と TypeScript 5.9.3\n\n**方針と違う形になった点**: `openapi-typescript` は、このリポジトリの TypeScript 7.1.2 では動かなかった(TypeScript 5 系の API `ts.factory` に依る。`TypeError: Cannot read properties of undefined (reading 'createKeywordTypeNode')`)。道具は変えず、生成の道具と TypeScript 5.9.3 を別の workspace(`tools/openapi`)に閉じ込めた。製品の型検査とビルドは TypeScript 7.1.2 のまま。workspaces に `tools/*` を足した。\n\n**この PR に無いもの**:\n\n- コアの実装(状態・操作)。この PR は、置き場と契約だけ\n- `packages/core/src/**` を型検査・ビルドの対象へ入れること(Task-2 で、最初のコードと一緒に入れる)\n- 文書の `info.version` は `package.json` の版(`0.0.0`)。版を上げたら、生成し直す必要がある(流し忘れるとテストが落ちる)\n\n**テストと実装の分離**: テスト(1 ファイル、16 件)は、公開の形と約束 9 項目だけを渡した別のエージェントが、ファイルを置く前に、別の作業ツリーで書いた。型の生成の関数(`tools/openapi/render.mjs`)だけは、道具が動くかを確かめるために先に置いてあり、テストはそれを使って比べている。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `npm test`: 885 件が通過、1 件が skip。既存のテストは変えていない\n> - 自己修正(`self-heal`): 失敗の反復 0 回で通過\n> - `g5-local.mjs --no-install`: 通過\n> - `src/` の変更が無いので、変異試験の対象は無い見込み(`score=none`)\n> - 本番の依存のライセンスの集計は変わっていない(MIT 90・ISC 8・BSD-3-Clause 2・BSD-2-Clause 1)。`tools/openapi` の依存(`openapi-typescript` は MIT、TypeScript は Apache-2.0)は、開発時だけに使う\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR1\n\n確定した者: 区分は、公開インタフェース(REST API の契約の文書と、コアの型)をリポジトリへ置く変更として AI の担い手が R1 と書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-004 / Task-1\nADR: ADR-0007\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "feature/F-004-task-1",
+  "merge_commit_sha": "0182a2fb3c7c5b2fbb7926be7f3904e64045ebd8",
+  "head_sha": "8ff690a59f5f0efb0049b860b8ea842b218580c4",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-27T09:50:40Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-27T09:50:52Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 161064362024,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-27T09:39:43Z",
+      "head_sha": "8ff690a59f5f0efb0049b860b8ea842b218580c4",
+      "runs": [
+        {
+          "id": 52089218491,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
