@@ -1,0 +1,49 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 44,
+  "title": "feat: REST API の経路の定義を zod-openapi へ移し、OpenAPI の文書とベースパスを置く(F-001 Task-14)",
+  "body": "## 対応タスク\n\nF-001 Task-14: REST API の経路の定義を `@hono/zod-openapi` へ移し、OpenAPI の文書を出す。入力の検証の誤りの応答をそろえ、ベースパスの設定を足す(ADR-0007 決定2・決定3)。F-001 の基準 1・31 を保ち、F-004 の基準 14・16・17・18・20 のテストを置く。\n\n## 変更の概要\n\n**実装の方針(コア機能の段階1)**: Takenori Kusaka が 2026-12-27 に、質問への回答「この案で進める」で選んだ。**方針の文は AI の担い手の案で、本人の言葉ではない。** 案の内容: (1) 既存の 2 経路を、入力と応答の形を zod で定義した経路へ書き直す。振る舞いと `createApp` の呼び方は変えない (2) `GET /api/openapi.json` が OpenAPI 3.1 の文書を返し、載る経路と公開している経路の一致をテストで照合する (3) 入力が定義に合わないときは 400 と `{error:{code:\"invalid-request\",message}}`。項目の名前を含み、受け取った値は含めない (4) ベースパスは `FILETTO_BASE_PATH`。`/` で始まり `..` を含まないことを起動時に検査 (5) Origin の 403 はいまの実装のまま (6) 依存に `@hono/zod-openapi` と `zod`。\n\n- `src/api/app.ts`: 経路を `createRoute` で定義し、`OpenAPIHono` に載せた。Host・Origin の検査・404・誤りの扱いは外側の `Hono` に残し、その下へベースパスつきで載せる。`listApiRoutes(app)` が公開している経路の一覧を返す(文書との照合に使う)\n- `src/config/server.ts`: `ENV_BASE_PATH`、`ServerConfig.basePath`(末尾の `/` を取り除く。不正は `ConfigError`)\n- 依存: `@hono/zod-openapi` 1.7.0、`zod` 4.6.7(本番の依存のライセンスは MIT 10・ISC 1)\n\n**この PR に無いもの**:\n\n- サーバーを起動する入口(`serve`)は、まだ無い。ベースパスの設定を `createApp` へ渡す結線も、入口を置くときに行う\n- 文書の `info.version` は `package.json` の版(いまは `0.0.0`)。API の版の付け方は決めていない\n- ベースパスの値の検査は、基準 18 の 2 点(`/` で始まる・`..` を含まない)だけ。`?`・`#`・空白・`//` を含む値は拒んでいない\n\n**テストと実装の分離**: 新しいテスト(2 ファイル、55 件)は、公開の形と約束 23 項目だけを渡した別のエージェントが、実装を置く前に書いた(`src/api/app.ts` と `src/config/server.ts` は読ませていない)。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `npm test`: 397 件が通過、1 件が skip\n> - **自己修正のループは保留になった**: 実装を置いた 1 回目で、新しいテストを含む 395 件が通り、既存のテスト 2 件(設定の読み取り結果を 5 項目ちょうどと比べるもの)が落ちた。テストの修正を要するため、規則どおりループを止めた。Takenori Kusaka が質問への回答「改める。保留は AI が解く」で期待値の改めを認め、AI の担い手が `self-heal release --by \"Takenori Kusaka\"` を実行した(下の「期待値の改め」)\n> - 出てくる文書を実際に見た: `openapi: 3.1.0`、`paths` は `/api/health`・`/api/files`・`/api/openapi.json`、ベースパス `/filetto` のとき `servers[0].url` は `/filetto`\n> - `g5-local.mjs --no-install`: 通過(sast と pr-rules は実施しない)。カバレッジ: 全体 lines 94.89% / branches 88.78%、`api/app.ts` 98.46% / 91.3%、`config/server.ts` 100% / 100%\n> - 変異試験(CI。R1 の変更のため必須): 対象 3 ファイル、検出 226 / 生き残り・未被覆 74、スコア 75.33(閾値 60)。生き残りには、OpenAPI の文書の説明文と誤りの文言の変異(テストが文言を見ていないもの)が含まれる。最初の実行では、変異試験のコマンドが未設定で G-5 が失敗した(PR #45・#46 で導入)\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR1\n\n確定した者: 区分は、公開インタフェース(REST API の契約)に触れる変更として AI の担い手が R1 と書いた。名簿に、作成を指示した者以外の人はいない\n\n## 期待値の改め(既存のテストの期待値を改めたときだけ書く)\n\n| ファイル | 旧 | 新 | 根拠 |\n| --- | --- | --- | --- |\n| `tests/config/server-config.test.ts`(原本のパスだけを設定すると、ほかは既定値になる) | 設定の結果が 5 項目(`sourcePath`・`host`・`port`・`allowedOrigins`・`allowedHosts`)に等しい | 同じ 5 項目に `basePath: ''` を足したものに等しい | F-004/AC-17、F-004/AC-18、ADR-0007 |\n| `tests/config/server-config.test.ts`(すべての変数を設定すると、その値になる) | 同上(5 項目) | 同じ 5 項目に `basePath: ''` を足したものに等しい | F-004/AC-17、F-004/AC-18、ADR-0007 |\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-001 / Task-14\nADR: ADR-0007\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "feature/F-001-task-14",
+  "merge_commit_sha": "605e93d15260d79894ef751bc30e05d777c7a13f",
+  "head_sha": "69e48a9835a315fa6e6cf4315c36c28f85e6dbcc",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-27T03:33:38Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-27T03:33:52Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 160941648928,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-27T03:31:19Z",
+      "head_sha": "69e48a9835a315fa6e6cf4315c36c28f85e6dbcc",
+      "runs": [
+        {
+          "id": 52050791046,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 52050418011,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
