@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 47,
+  "title": "feat: REST API からの削除を、ゴミ箱への移動にする(F-001 Task-4)",
+  "body": "## 対応タスク\n\nF-001 Task-4: REST API からの削除を、ゴミ箱への移動にする。存在しないファイルの削除に 404 を返す。受入基準 2・27。\n\n## 変更の概要\n\n**実装の方針(コア機能の段階1)**: Takenori Kusaka が 2026-12-26 に、質問への回答「この案で進める」で選んだ。**方針の文は AI の担い手の案で、本人の言葉ではない。** 案の内容: (1) ゴミ箱の実体は原本ディレクトリの外に置き、場所は `FILETTO_TRASH_PATH`(必須。原本の内側を指すときは起動を中止) (2) 削除は `DELETE /api/files?path=`。ファイルをゴミ箱の領域へ移動する(同じボリュームなら rename、別ボリュームなら複写→照合→元を消す) (3) 項目を SQLite の台帳へ記録し、記録が失敗したら移動を戻す (4) 200 と項目の識別子。無ければ 404、原本の外は 400、ディレクトリは 400 (5) 原本のアクセス層は読み取りだけのまま保ち、書き込みは `src/trash` にだけ置く。\n\n**方針から変えた点**: (2) の「別ボリュームなら複写→照合→元を消す」は**実装していない**。F-001 の非機能の要求「削除はメタデータの更新のみで完了する。ファイルの実体を複製してはならない」に反するため。移動は rename だけで、ゴミ箱が別のボリュームにあると削除は失敗する(500)。2026-12-27 に利用者へ文章で知らせた(回答は受けていない)。\n\n- `src/trash/`(新設): `openTrash({ source, trashPath, ledger, clock? })` が `Trash`(`moveToTrash`・`list` の 2 つだけ。物理削除の操作を持たない)を返す。置き場が原本ディレクトリと重なる(同じ・中・原本を含む親)ときは、ディレクトリを作る前に拒む。リンクは移動しない\n- `src/config/trash.ts`: `loadTrashConfig(env, { sourcePath })`\n- `src/api/app.ts`: `DELETE /api/files`(OpenAPI の文書に載る)。`deps.trash` が無いと 503。事前確認の許可メソッドに DELETE を足した\n\n**この PR に無いもの**:\n\n- 復元(Task-5)、保持期間と完全削除(Task-6)、ゴミ箱の一覧の API(Task-7)。`Trash.list()` は層にだけ在り、REST には出していない\n- サーバーを起動する入口。`loadTrashConfig` の結果を `openTrash` へ渡す結線も、入口を置くときに行う\n- ゴミ箱と原本が同じボリュームに在ることの、起動時の検査(いまは、削除の時点で rename が失敗して分かる)\n- 削除したファイルの、保管済みのバージョン(`VersionStore`)との関係。この PR は版に触れない\n- 監査ログ(非機能の要求。計画では Task-8)\n\n**テストと実装の分離**: テスト(3 ファイル、67 件)は、公開の形と約束 21 項目だけを渡した別のエージェントが、実装を置く前に書いた(`src/api/app.ts` は読ませていない)。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `npm test`: 464 件が通過、1 件が skip。既存のテストは変えていない\n> - 自己修正(`self-heal`): 失敗の反復 0 回で通過\n> - `g5-local.mjs --no-install`: 通過(sast と pr-rules は実施しない)。カバレッジ: 全体 lines 95.15% / branches 88.59%、`trash/trash.ts` 96.07% / 78.26%、`config/trash.ts` 100% / 100%、`api/app.ts` 98.64% / 92.59%\n> - 変異試験(手元): 対象 4 ファイル、検出 251 / 生き残り・未被覆 117、スコア 68.21(閾値 60)\n> - **確かめていないこと**: ゴミ箱が別のボリュームに在る場合の失敗(テストに無い。実機でも流していない)、rename の後の記録に失敗し、戻す rename も失敗した場合、Linux での inode の確認(CI で走る)\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR1\n\n確定した者: 区分は、公開インタフェース(REST API の契約)へ経路を足す変更として AI の担い手が R1 と書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-001 / Task-4\nADR: ADR-0006, ADR-0007\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "feature/F-001-task-4",
+  "merge_commit_sha": "d040fa03250fba913eb26bc8abf8a9927ca2f39d",
+  "head_sha": "bdc844cb28ec1d14df008d4df0337aeb0a08fcce",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-27T03:49:13Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-27T03:49:27Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 160947243093,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-27T03:48:02Z",
+      "head_sha": "bdc844cb28ec1d14df008d4df0337aeb0a08fcce",
+      "runs": [
+        {
+          "id": 52052521436,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
