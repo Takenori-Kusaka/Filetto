@@ -1,0 +1,154 @@
+import { randomUUID } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import type { Ledger } from '../ledger/index.js';
+import { SourceNotFoundError } from '../storage/index.js';
+import type { SourceRoot } from '../storage/index.js';
+
+/**
+ * ゴミ箱(F-001 基準 2・27)。削除は、ファイルを原本ディレクトリの外のゴミ箱のディレクトリへ移動し、項目を台帳へ記録する。
+ *
+ * - 移動は rename だけで行う。実体を複製しない(F-001 の非機能の要求)。そのため、ゴミ箱は原本ディレクトリと同じボリュームに置く
+ * - ファイルの内容を消す操作(物理削除)は、ここに置かない(基準 4)
+ * - 原本ディレクトリを書き換えるのはこの層だけで、原本のアクセス層(src/storage)は読み取りだけのまま保つ
+ */
+
+export type TrashErrorCode = 'not-found' | 'not-a-file' | 'invalid-location' | 'failed';
+
+export class TrashError extends Error {
+  readonly code: TrashErrorCode;
+
+  constructor(code: TrashErrorCode, message: string) {
+    super(message);
+    this.name = 'TrashError';
+    this.code = code;
+  }
+}
+
+export interface TrashItem {
+  readonly id: string;
+  /** 削除前のパス(原本ディレクトリからの相対パス。区切りは '/') */
+  readonly originalPath: string;
+  readonly deletedAt: string;
+  readonly size: number;
+}
+
+export interface Trash {
+  /** ファイルをゴミ箱へ移動し、台帳へ記録する */
+  moveToTrash(relativePath: string): Promise<TrashItem>;
+  /** ゴミ箱の項目。削除の古い順 */
+  list(): Promise<readonly TrashItem[]>;
+}
+
+interface TrashRow {
+  id: string;
+  original_path: string;
+  deleted_at: string;
+  size: number;
+}
+
+const SCHEMA: readonly string[] = [
+  `CREATE TABLE trash_items(
+    seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL UNIQUE,
+    original_path TEXT NOT NULL, deleted_at TEXT NOT NULL, size INTEGER NOT NULL)`,
+];
+
+function reasonOf(error: unknown): string {
+  const text = error instanceof Error ? error.message : String(error);
+  return (text.split('\n')[0] ?? '').slice(0, 200);
+}
+
+/** まだ無いパスも含めて、リンクを解いた絶対パスにする(在る祖先までを realpath し、残りをつなぐ) */
+function realish(target: string): string {
+  const rest: string[] = [];
+  let current = path.resolve(target);
+  for (;;) {
+    try {
+      return path.join(fs.realpathSync.native(current), ...rest);
+    } catch {
+      const parent = path.dirname(current);
+      if (parent === current) return path.join(current, ...rest);
+      rest.unshift(path.basename(current));
+      current = parent;
+    }
+  }
+}
+
+/** inner が outer と同じか、その中にあるか */
+function isWithin(inner: string, outer: string): boolean {
+  const relative = path.relative(outer, inner);
+  return relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative));
+}
+
+function toItem(row: TrashRow): TrashItem {
+  return { id: row.id, originalPath: row.original_path, deletedAt: row.deleted_at, size: row.size };
+}
+
+/** ゴミ箱を開く(ディレクトリが無ければ作る)。置き場が原本ディレクトリと重なるときは TrashError(invalid-location) */
+export async function openTrash(options: { source: SourceRoot; trashPath: string; ledger: Ledger; clock?: () => Date }): Promise<Trash> {
+  const { source, ledger } = options;
+  const clock = options.clock ?? (() => new Date());
+  const rootPath = source.rootPath;
+  // 作る前に確かめる。原本ディレクトリの中にディレクトリを作らないため
+  const trashDir = realish(options.trashPath);
+  if (isWithin(trashDir, rootPath) || isWithin(rootPath, trashDir)) {
+    throw new TrashError('invalid-location', 'ゴミ箱は、原本ディレクトリと重ならない場所に置いてください');
+  }
+  try {
+    fs.mkdirSync(trashDir, { recursive: true });
+  } catch (error) {
+    throw new TrashError('failed', `ゴミ箱のディレクトリを作れません: ${reasonOf(error)}`);
+  }
+  ledger.migrate('trash', SCHEMA);
+
+  return Object.freeze({
+    async moveToTrash(relativePath: string): Promise<TrashItem> {
+      // 検査を先に行う。外を指すパスでは、ディスクに触れない(基準 31)
+      const originalPath = source.resolve(relativePath);
+      if (originalPath === '') throw new TrashError('not-a-file', '原本ディレクトリそのものは削除できません');
+      let size: number;
+      try {
+        const entry = await source.stat(originalPath);
+        if (entry.kind !== 'file') throw new TrashError('not-a-file', 'ファイルだけを削除できます');
+        size = entry.size;
+      } catch (error) {
+        if (error instanceof SourceNotFoundError) throw new TrashError('not-found', '指されたファイルがありません');
+        throw error;
+      }
+      const from = path.join(rootPath, ...originalPath.split('/'));
+      // リンクは移動しない(移動すると、リンクだけがゴミ箱へ入り、指す先が原本に残る)
+      if (!fs.lstatSync(from).isFile()) throw new TrashError('not-a-file', 'ファイルだけを削除できます');
+
+      const item: TrashItem = { id: randomUUID(), originalPath, deletedAt: clock().toISOString(), size };
+      const to = path.join(trashDir, item.id);
+      try {
+        fs.renameSync(from, to);
+      } catch (error) {
+        // 別のボリュームへは rename できない。実体を複製しないため、複写へは切り替えない
+        throw new TrashError('failed', `ゴミ箱へ移動できません(ゴミ箱は原本ディレクトリと同じボリュームに置く): ${reasonOf(error)}`);
+      }
+      try {
+        ledger.run(
+          'INSERT INTO trash_items(id, original_path, deleted_at, size) VALUES(?, ?, ?, ?)',
+          item.id,
+          item.originalPath,
+          item.deletedAt,
+          item.size,
+        );
+      } catch (error) {
+        // 記録できなければ、移動を戻す(記録の無い実体をゴミ箱に残さない)
+        try {
+          fs.renameSync(to, from);
+        } catch {
+          // 戻せなかった実体はゴミ箱に残る(内容は失われない)
+        }
+        throw new TrashError('failed', `削除を記録できません: ${reasonOf(error)}`);
+      }
+      return item;
+    },
+
+    async list(): Promise<readonly TrashItem[]> {
+      return ledger.all<TrashRow>('SELECT id, original_path, deleted_at, size FROM trash_items ORDER BY seq').map(toItem);
+    },
+  });
+}

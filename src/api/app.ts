@@ -12,6 +12,8 @@ import { Hono } from 'hono';
 import type { Context } from 'hono';
 import { OutsideRootError, SourceNotFoundError } from '../storage/index.js';
 import type { SourceRoot } from '../storage/index.js';
+import { TrashError } from '../trash/index.js';
+import type { Trash } from '../trash/index.js';
 
 export interface AppDeps {
   readonly source: SourceRoot;
@@ -21,6 +23,8 @@ export interface AppDeps {
   readonly allowedHosts?: readonly string[];
   /** 全経路を載せるパス。'' か、'/' で始まり末尾に '/' の無いパス(loadServerConfig が整えた値)。省略は '' */
   readonly basePath?: string;
+  /** ゴミ箱。渡さないと、削除の経路は 503 を返す */
+  readonly trash?: Trash;
 }
 
 export interface ApiRoute {
@@ -29,12 +33,12 @@ export interface ApiRoute {
   readonly path: string;
 }
 
-type ErrorCode = 'outside-root' | 'not-found' | 'internal' | 'forbidden-host' | 'forbidden-origin' | 'invalid-request';
-type ErrorStatus = 400 | 403 | 404 | 500;
+type ErrorCode = 'outside-root' | 'not-found' | 'internal' | 'forbidden-host' | 'forbidden-origin' | 'invalid-request' | 'not-a-file' | 'trash-unavailable';
+type ErrorStatus = 400 | 403 | 404 | 500 | 503;
 
 const LOCAL_HOSTS: readonly string[] = ['127.0.0.1', 'localhost', '[::1]'];
 const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
-const ALLOWED_METHODS = 'GET, OPTIONS';
+const ALLOWED_METHODS = 'GET, DELETE, OPTIONS';
 
 const ErrorSchema = z
   .object({ error: z.object({ code: z.string(), message: z.string() }) })
@@ -78,6 +82,27 @@ const filesRoute = createRoute({
     },
     400: errorResponse('入力が定義に合わない(invalid-request)、または原本ディレクトリの外を指すパス(outside-root)'),
     404: errorResponse('指されたディレクトリが無い'),
+  },
+});
+
+const TrashItemSchema = z
+  .object({ id: z.string(), originalPath: z.string(), deletedAt: z.string(), size: z.number() })
+  .openapi('TrashItem');
+
+const deleteFileRoute = createRoute({
+  method: 'delete',
+  path: '/api/files',
+  description: 'ファイルをゴミ箱へ移動する。内容は消さない',
+  request: {
+    query: z.object({
+      path: z.string().openapi({ param: { name: 'path', in: 'query' }, description: '原本ディレクトリからの相対パス(ファイル)' }),
+    }),
+  },
+  responses: {
+    200: { description: 'ゴミ箱へ移動した項目', content: { 'application/json': { schema: TrashItemSchema } } },
+    400: errorResponse('入力が定義に合わない(invalid-request)、ファイルでない(not-a-file)、または原本ディレクトリの外を指すパス(outside-root)'),
+    404: errorResponse('指されたファイルが無い'),
+    503: errorResponse('ゴミ箱が設定されていない'),
   },
 });
 
@@ -175,6 +200,12 @@ export function createApp(deps: AppDeps): Hono {
     return c.json({ path, entries: entries.map((entry) => ({ ...entry })) }, 200);
   });
 
+  api.openapi(deleteFileRoute, async (c) => {
+    if (deps.trash === undefined) return fail(c, 503, 'trash-unavailable', 'ゴミ箱が設定されていません') as never;
+    const item = await deps.trash.moveToTrash(c.req.valid('query').path);
+    return c.json({ id: item.id, originalPath: item.originalPath, deletedAt: item.deletedAt, size: item.size }, 200);
+  });
+
   api.openapi(openapiRoute, (c) =>
     c.json(
       api.getOpenAPI31Document({
@@ -190,7 +221,7 @@ export function createApp(deps: AppDeps): Hono {
   else app.route(basePath, api);
   apiRoutes.set(
     app,
-    [healthRoute, filesRoute, openapiRoute].map((route) => ({ method: route.method.toUpperCase(), path: route.path })),
+    [healthRoute, filesRoute, deleteFileRoute, openapiRoute].map((route) => ({ method: route.method.toUpperCase(), path: route.path })),
   );
 
   app.notFound((c) => fail(c, 404, 'not-found', '指された経路はありません'));
@@ -201,6 +232,10 @@ export function createApp(deps: AppDeps): Hono {
     }
     if (error instanceof SourceNotFoundError) {
       return fail(c, 404, 'not-found', '指されたファイルまたはディレクトリがありません');
+    }
+    if (error instanceof TrashError) {
+      if (error.code === 'not-found') return fail(c, 404, 'not-found', '指されたファイルがありません');
+      if (error.code === 'not-a-file') return fail(c, 400, 'not-a-file', 'ファイルだけを削除できます');
     }
     // 内部の例外の文言は返さない
     return fail(c, 500, 'internal', '内部でエラーが起きました');
