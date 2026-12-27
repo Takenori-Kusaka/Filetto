@@ -10,16 +10,18 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "test": "vitest run --dir tests",
-    "coverage": "vitest run --dir tests --coverage.enabled --coverage.provider=istanbul --coverage.include=src/**/*.ts --coverage.reporter=text-summary --coverage.reporter=json-summary --coverage.reporter=json --coverage.reportsDirectory=coverage",
+    "test": "vitest run --dir tests --exclude \"**/e2e/**\"",
+    "coverage": "vitest run --dir tests --exclude \"**/e2e/**\" --coverage.enabled --coverage.provider=istanbul --coverage.include=src/**/*.ts --coverage.reporter=text-summary --coverage.reporter=json-summary --coverage.reporter=json --coverage.reportsDirectory=coverage",
     "lint": "tsc --noEmit",
-    "start": "node dist/main.js"
+    "start": "node dist/main.js",
+    "test:e2e": "vitest run --dir tests/e2e --passWithNoTests"
   },
   "devDependencies": {
     "@stryker-mutator/core": "10.2.0",
     "@stryker-mutator/vitest-runner": "10.2.0",
     "@types/node": "^26.6.12",
     "@vitest/coverage-istanbul": "^5.1.2",
+    "playwright": "1.66.1",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   },
@@ -30,5 +32,8 @@
     "@modelcontextprotocol/sdk": "1.32.3",
     "hono": "5.0.5",
     "zod": "4.6.7"
-  }
+  },
+  "workspaces": [
+    "packages/*"
+  ]
 }
