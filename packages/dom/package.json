@@ -1,0 +1,13 @@
+{
+  "name": "@filetto/dom",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Filetto のコアの状態を、素の JS の描画の関数へつなぎ、属性の組を要素へ当てるアダプタ",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "peerDependencies": {
+    "@filetto/core": "0.0.0"
+  }
+}
