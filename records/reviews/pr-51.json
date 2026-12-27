@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 51,
+  "title": "feat: ゴミ箱の一覧の API に残日数を出す(F-001 Task-7)",
+  "body": "## 対応タスク\n\nF-001 Task-7: ゴミ箱の一覧の API に、残日数(無期限のときは「無期限」)を出す。完全削除の予告を通知する仕組みを持たない。受入基準 11・12・32。\n\n## 変更の概要\n\n**実装の方針(コア機能の段階1)**: Takenori Kusaka が 2026-12-27 に、質問への回答「この案で進める」で選んだ。**方針の文は AI の担い手の案で、本人の言葉ではない。** 案の内容: (1) `GET /api/trash` が項目の配列を返す(削除の古い順)。各項目は `id`・`originalPath`・`deletedAt`・`size` と残日数 (2) 残日数は `remainingDays`(0 以上の整数。端数は切り上げ、期限を過ぎて巡回を待っている項目は 0)。無期限の間は `null` とし、応答の `retention` に `\"unlimited\"` を入れる(「無期限」という文言への置き換えは画面の側) (3) 通知を送る経路を作らないことを、公開している経路の一覧に対して検査する。\n\n- `src/api/app.ts`: `GET /api/trash`(OpenAPI の文書に載る)。本文は `{ retention: \"days\" | \"unlimited\", retentionDays, items: [...] }`。`createApp` の deps に `retention`(設定から渡す)と `clock` を足した。`trash` か `retention` が無いと 503\n- この経路は読み取りだけで、期限を過ぎた項目も消さない(消すのは Task-6 の巡回だけ)\n\n**この PR に無いもの**:\n\n- 基準 11・32 の「表示」(画面)。この PR は API までで、「無期限」という文言の表示は F-004 の参照実装が受ける\n- 基準 12 の「トースト・ポップアップ・バッジ・メールで通知しない」のうち、画面の側(予告の要素が無いこと)。API の側は、通知に当たる経路と `text/event-stream` の応答が無いことを検査している\n\n**テストと実装の分離**: テスト(1 ファイル、40 件)は、公開の形と約束 15 項目だけを渡した別のエージェントが、実装を置く前に書いた(`src/api/app.ts` と `src/trash/trash.ts` の中身は読ませていない)。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `npm test`: 631 件が通過、1 件が skip。既存のテストは変えていない\n> - 自己修正(`self-heal`): 失敗の反復 0 回で通過\n> - `g5-local.mjs --no-install`: 通過。カバレッジ: 全体 lines 95.15% / branches 88.25%、`api/app.ts` 98.94% / 91.42%\n> - 変異試験(手元): 対象は `api/app.ts`。検出 234 / 生き残り・未被覆 109、スコア 68.22(閾値 60)\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR1\n\n確定した者: 区分は、公開インタフェース(REST API の契約)へ経路を足す変更として AI の担い手が R1 と書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-001 / Task-7\nADR: ADR-0007\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "feature/F-001-task-7",
+  "merge_commit_sha": "11edd16235515fc988a2ec6dd99dff2a01892244",
+  "head_sha": "7baf1a030ff32420e7b17eab3a825bdc18626334",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-27T05:53:52Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-27T05:54:28Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 160987339274,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-27T05:52:43Z",
+      "head_sha": "7baf1a030ff32420e7b17eab3a825bdc18626334",
+      "runs": [
+        {
+          "id": 52064952546,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
