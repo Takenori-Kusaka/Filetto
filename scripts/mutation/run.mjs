@@ -1,4 +1,4 @@
-// 変異試験(G-5 の段 mutation)。この変更が変えた src/ のファイルを Stryker で変異させ、テストが検出した割合を出す。
+// 変異試験(G-5 の段 mutation)。この変更が変えた src/ と packages/*/src/ のファイルを Stryker で変異させ、テストが検出した割合を出す。
 //
 // 使い方: node scripts/mutation/run.mjs [--base <比較の起点。既定は環境変数 PIT_IN_DIFF_BASE、無ければ origin/main>] [--all]
 // 出力の最後の 1 行(段の約束): mutation-result: score=<0〜100 の数値 または none> survivors=<生き残りの一覧の所在>
@@ -13,12 +13,13 @@ const args = process.argv.slice(2);
 const baseArg = args.indexOf('--base');
 const base = baseArg >= 0 ? args[baseArg + 1] : (process.env.PIT_IN_DIFF_BASE ?? 'origin/main');
 const all = args.includes('--all');
-const EXCLUDED = [/^src\/version\/lore\//];
+// 生成したファイル(api-types.ts)は型だけで、変異させる箇所が無い
+const EXCLUDED = [/^src\/version\/lore\//, /^packages\/[^/]+\/src\/api-types\.ts$/];
 const REPORT = 'reports/mutation/mutation.json';
 
 function changedSources() {
   if (all) {
-    return execFileSync('git', ['ls-files', 'src'], { encoding: 'utf8' }).split('\n');
+    return execFileSync('git', ['ls-files', 'src', 'packages'], { encoding: 'utf8' }).split('\n');
   }
   const mergeBase = execFileSync('git', ['merge-base', base, 'HEAD'], { encoding: 'utf8' }).trim();
   return execFileSync('git', ['diff', '--name-only', '--diff-filter=AMR', mergeBase, 'HEAD'], { encoding: 'utf8' }).split('\n');
@@ -26,7 +27,7 @@ function changedSources() {
 
 const sources = changedSources()
   .map((file) => file.trim().replace(/\\/g, '/'))
-  .filter((file) => /^src\/.+\.ts$/.test(file) && !file.endsWith('.d.ts') && fs.existsSync(file));
+  .filter((file) => /^(src|packages\/[^/]+\/src)\/.+\.ts$/.test(file) && !file.endsWith('.d.ts') && fs.existsSync(file));
 const excluded = sources.filter((file) => EXCLUDED.some((pattern) => pattern.test(file)));
 const targets = sources.filter((file) => !excluded.includes(file));
 
