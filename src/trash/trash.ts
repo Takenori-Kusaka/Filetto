@@ -13,15 +13,18 @@ import type { SourceRoot } from '../storage/index.js';
  * - 原本ディレクトリを書き換えるのはこの層だけで、原本のアクセス層(src/storage)は読み取りだけのまま保つ
  */
 
-export type TrashErrorCode = 'not-found' | 'not-a-file' | 'invalid-location' | 'failed';
+export type TrashErrorCode = 'not-found' | 'not-a-file' | 'invalid-location' | 'conflict' | 'failed';
 
 export class TrashError extends Error {
   readonly code: TrashErrorCode;
+  /** code が 'conflict' のとき、復元先のパス(原本ディレクトリからの相対パス) */
+  readonly path?: string;
 
-  constructor(code: TrashErrorCode, message: string) {
+  constructor(code: TrashErrorCode, message: string, path?: string) {
     super(message);
     this.name = 'TrashError';
     this.code = code;
+    if (path !== undefined) this.path = path;
   }
 }
 
@@ -38,6 +41,8 @@ export interface Trash {
   moveToTrash(relativePath: string): Promise<TrashItem>;
   /** ゴミ箱の項目。削除の古い順 */
   list(): Promise<readonly TrashItem[]>;
+  /** ゴミ箱の項目を、削除前のパスへ戻す。戻した項目を返す。復元先に何かが在れば TrashError(conflict)で、上書きしない */
+  restore(id: string): Promise<TrashItem>;
 }
 
 interface TrashRow {
@@ -78,6 +83,16 @@ function realish(target: string): string {
 function isWithin(inner: string, outer: string): boolean {
   const relative = path.relative(outer, inner);
   return relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative));
+}
+
+/** リンクの先が無くても、名前が在れば true */
+function isPresent(target: string): boolean {
+  try {
+    fs.lstatSync(target);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function toItem(row: TrashRow): TrashItem {
@@ -149,6 +164,40 @@ export async function openTrash(options: { source: SourceRoot; trashPath: string
 
     async list(): Promise<readonly TrashItem[]> {
       return ledger.all<TrashRow>('SELECT id, original_path, deleted_at, size FROM trash_items ORDER BY seq').map(toItem);
+    },
+
+    async restore(id: string): Promise<TrashItem> {
+      // 台帳に在る id だけを扱う。id をそのままパスに使うのは、台帳で確かめた後(ゴミ箱の外のファイルを動かさない)
+      const row = ledger.get<TrashRow>('SELECT id, original_path, deleted_at, size FROM trash_items WHERE id = ?', id);
+      if (row === undefined) throw new TrashError('not-found', '指された項目はゴミ箱にありません');
+      const item = toItem(row);
+      const from = path.join(trashDir, item.id);
+      const to = path.join(rootPath, ...item.originalPath.split('/'));
+      // 復元先に何かが在れば戻さない(基準 6)。リンクも「在る」と数える
+      if (isPresent(to)) {
+        throw new TrashError('conflict', '復元先に同じ名前のファイルまたはディレクトリがあります', item.originalPath);
+      }
+      try {
+        const parent = path.dirname(to);
+        fs.mkdirSync(parent, { recursive: true });
+        // 親がリンクで原本ディレクトリの外へ出ていたら戻さない
+        if (!isWithin(fs.realpathSync.native(parent), rootPath)) throw new Error('復元先が原本ディレクトリの外を指しています');
+        fs.renameSync(from, to);
+      } catch (error) {
+        throw new TrashError('failed', `復元できません: ${reasonOf(error)}`);
+      }
+      try {
+        ledger.run('DELETE FROM trash_items WHERE id = ?', item.id);
+      } catch (error) {
+        // 台帳を更新できなければ、実体をゴミ箱へ戻す(項目とゴミ箱の実体を食い違わせない)
+        try {
+          fs.renameSync(to, from);
+        } catch {
+          // 戻せなかった実体は復元先に残る(内容は失われない)
+        }
+        throw new TrashError('failed', `復元を記録できません: ${reasonOf(error)}`);
+      }
+      return item;
     },
   });
 }
