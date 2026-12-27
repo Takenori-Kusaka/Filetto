@@ -1,0 +1,289 @@
+import fs from 'node:fs';
+import type { Server } from 'node:http';
+import path from 'node:path';
+import { serve } from '@hono/node-server';
+import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { createApp } from '../api/index.js';
+import type { AppDeps } from '../api/index.js';
+import { ConfigError, ENV_LORE_PATH, loadConfig } from '../config/index.js';
+import { loadRetentionConfig, RetentionConfigError } from '../config/retention.js';
+import { ENV_SOURCE_PATH, loadServerConfig } from '../config/server.js';
+import { ENV_TRASH_PATH, loadTrashConfig } from '../config/trash.js';
+import { loadVerificationConfig } from '../config/verification.js';
+import { openFileKeys, openFileMover } from '../files/index.js';
+import { openHistory } from '../history/index.js';
+import { openLedger } from '../ledger/index.js';
+import type { Ledger } from '../ledger/index.js';
+import { createMcpHttpHandler, createMcpServer } from '../mcp/index.js';
+import type { McpDeps } from '../mcp/index.js';
+import { openSourceRoot } from '../storage/index.js';
+import { openTrash, startRetentionSweep } from '../trash/index.js';
+import { openVersionReadLog, openVersionStore, startPeriodicVerification } from '../version/index.js';
+import type { VersionStore } from '../version/index.js';
+
+/**
+ * 起動の入口(F-001 Task-15)。設定を読み、部品を開いてつなぎ、待ち受けを始める。
+ *
+ * - 設定が足りない・解釈できないときは、何も開かずに標準エラー出力へ記録して中止する(基準 19 と、保持期間の値の基準)
+ * - バージョンの保管や台帳を開けなくても、閲覧の経路は待ち受ける(基準 22)。開けなかったものに依る経路は 503 を返す
+ * - 保持期間の巡回と、保管領域の定期検証を始める(基準 7・20)
+ */
+
+interface Timers {
+  setInterval(handler: () => void, ms: number): unknown;
+  clearInterval(handle: unknown): void;
+}
+
+export interface StartOptions {
+  readonly env: Readonly<Record<string, string | undefined>>;
+  /** '--mcp-stdio' を含むと、HTTP を開かずに MCP を標準入出力で話す */
+  readonly argv?: readonly string[];
+  readonly stderr: { write(text: string): unknown };
+  /** false なら、ポートを開かない(試験用)。既定は true */
+  readonly listen?: boolean;
+  /** --mcp-stdio のときの入出力。既定は process の標準入出力 */
+  readonly stdio?: { stdin: NodeJS.ReadableStream; stdout: NodeJS.WritableStream };
+  readonly clock?: () => Date;
+  readonly timers?: Timers;
+  /** 既定値のファイル。既定は同梱の config/defaults.json */
+  readonly defaultsPath?: string;
+  /** ディレクトリが載るボリュームの識別。既定は、在る祖先までたどった fs.statSync(…).dev */
+  readonly volumeOf?: (directory: string) => unknown;
+}
+
+export interface Running {
+  readonly mode: 'http' | 'mcp-stdio';
+  /** 実際に待ち受けているアドレス。待ち受けていないときは undefined */
+  readonly address?: { readonly host: string; readonly port: number };
+  /** 開けなかったもの。空なら全部そろっている */
+  readonly degraded: readonly ('ledger' | 'versions')[];
+  /** ポートを開かずに、同じアプリへ要求を渡す */
+  handle(request: Request): Promise<Response>;
+  /** 巡回と検証を止め、待ち受けを閉じ、保管領域と台帳を閉じる */
+  close(): Promise<void>;
+}
+
+export type StartResult = { readonly ok: true; readonly running: Running } | { readonly ok: false; readonly exitCode: number };
+
+/** 設定の誤りで起動を中止するときの終了コード(sysexits の EX_CONFIG) */
+const EXIT_CONFIG = 78;
+const MCP_STDIO_FLAG = '--mcp-stdio';
+
+function reasonOf(error: unknown): string {
+  const text = error instanceof Error ? error.message : String(error);
+  return (text.split('\n')[0] ?? '').slice(0, 200);
+}
+
+/** まだ無いディレクトリは、在る祖先のボリュームで見る */
+function defaultVolumeOf(directory: string): unknown {
+  let current = path.resolve(directory);
+  for (;;) {
+    try {
+      return fs.statSync(current).dev;
+    } catch {
+      const parent = path.dirname(current);
+      if (parent === current) return undefined;
+      current = parent;
+    }
+  }
+}
+
+export async function start(options: StartOptions): Promise<StartResult> {
+  const { env, stderr } = options;
+  const mcpStdio = (options.argv ?? []).includes(MCP_STDIO_FLAG);
+  const abort = (messages: readonly string[]): StartResult => {
+    for (const message of messages) stderr.write(`filetto: 起動を中止します。${message}\n`);
+    return { ok: false, exitCode: EXIT_CONFIG };
+  };
+
+  // --- 設定をすべて先に読む。1 つでも誤りがあれば、何も開かない
+  const problems: string[] = [];
+  const attempt = <T>(load: () => T): T | undefined => {
+    try {
+      return load();
+    } catch (error) {
+      if (error instanceof ConfigError || error instanceof RetentionConfigError) {
+        problems.push(error.message);
+        return undefined;
+      }
+      throw error;
+    }
+  };
+  const lore = attempt(() => loadConfig(env));
+  const server = attempt(() => loadServerConfig(env));
+  const rawSource = env[ENV_SOURCE_PATH];
+  // 原本のパスが無いときも、ゴミ箱のパスの不足は同じ起動で知らせる
+  const trashConfig = attempt(() => loadTrashConfig(env, { sourcePath: rawSource === undefined || rawSource === '' ? path.resolve('.') : rawSource }));
+  const defaults = options.defaultsPath === undefined ? {} : { defaultsPath: options.defaultsPath };
+  const retentionConfig = attempt(() => loadRetentionConfig(env, defaults));
+  const verification = attempt(() => loadVerificationConfig(env, defaults));
+  if (
+    problems.length > 0 ||
+    lore === undefined ||
+    server === undefined ||
+    trashConfig === undefined ||
+    retentionConfig === undefined ||
+    verification === undefined
+  ) {
+    return abort(problems);
+  }
+
+  // ゴミ箱への移動は rename で行う(実体を複製しない)。別のボリュームでは必ず失敗するので、始めない
+  const volumeOf = options.volumeOf ?? defaultVolumeOf;
+  if (volumeOf(server.sourcePath) !== volumeOf(trashConfig.trashPath)) {
+    return abort([`環境変数 ${ENV_TRASH_PATH} のゴミ箱は、原本ディレクトリ(${ENV_SOURCE_PATH})と同じボリュームに置いてください`]);
+  }
+
+  let source;
+  try {
+    source = await openSourceRoot(server.sourcePath);
+  } catch (error) {
+    return abort([`環境変数 ${ENV_SOURCE_PATH} の原本ディレクトリを開けません: ${reasonOf(error)}`]);
+  }
+
+  const clock = options.clock ?? (() => new Date());
+  const timers = options.timers;
+  const degraded: ('ledger' | 'versions')[] = [];
+  const closers: (() => void | Promise<void>)[] = [];
+
+  // --- 台帳。開けなければ、台帳に依る経路(削除・復元・移動・履歴)を出さない
+  let ledger: Ledger | undefined;
+  try {
+    fs.mkdirSync(lore.loreStoragePath, { recursive: true });
+    ledger = openLedger({ path: path.join(lore.loreStoragePath, 'filetto.db') });
+  } catch (error) {
+    degraded.push('ledger');
+    stderr.write(`filetto: 台帳を開けません。閲覧の経路だけで待ち受けます(${ENV_LORE_PATH}): ${reasonOf(error)}\n`);
+  }
+
+  // --- バージョンの保管。開けなければ、バージョンの経路だけ 503 にする(基準 22)
+  let versions: VersionStore | undefined;
+  try {
+    versions = await openVersionStore({ storagePath: lore.loreStoragePath, clock });
+  } catch (error) {
+    degraded.push('versions');
+    stderr.write(`filetto: バージョンの保管を開けません。バージョンの経路は 503 を返します(${ENV_LORE_PATH}): ${reasonOf(error)}\n`);
+  }
+
+  const appDeps: { -readonly [K in keyof AppDeps]: AppDeps[K] } = {
+    source,
+    allowedOrigins: server.allowedOrigins,
+    allowedHosts: server.allowedHosts,
+    basePath: server.basePath,
+    retention: retentionConfig.retention,
+    clock,
+  };
+  const mcpDeps: { -readonly [K in keyof McpDeps]: McpDeps[K] } = { retention: retentionConfig.retention, clock };
+  if (versions !== undefined) appDeps.versions = versions;
+
+  if (ledger !== undefined) {
+    const openedLedger = ledger;
+    try {
+      const history = openHistory({ ledger: openedLedger, clock });
+      const fileKeys = openFileKeys(openedLedger);
+      const trash = await openTrash({ source, trashPath: trashConfig.trashPath, ledger: openedLedger, clock, fileKeys, history });
+      const mover = openFileMover({ source, history, fileKeys });
+      Object.assign(appDeps, { history, fileKeys, trash, mover, versionReadLog: openVersionReadLog({ ledger: openedLedger, clock }) });
+      Object.assign(mcpDeps, { trash, mover });
+    } catch (error) {
+      openedLedger.close();
+      await versions?.close();
+      return abort([`ゴミ箱を開けません(${ENV_TRASH_PATH}): ${reasonOf(error)}`]);
+    }
+
+    // 保持期間の巡回(基準 7)。バージョンの保管を開けていない間は、バージョンを持つ項目を消さずに残す
+    const sweepVersions =
+      versions ??
+      ({
+        deleteAll: () => Promise.reject(new Error('バージョンの保管を開けていません')),
+      } as unknown as VersionStore);
+    const sweep = startRetentionSweep({
+      trashPath: trashConfig.trashPath,
+      ledger: openedLedger,
+      versions: sweepVersions,
+      retention: retentionConfig.retention,
+      intervalMs: retentionConfig.sweepIntervalMs,
+      clock,
+      ...(timers === undefined ? {} : { timers }),
+      onReport: (report) => {
+        for (const item of report.purged) {
+          stderr.write(`filetto: 保持期間を過ぎた項目を消しました: ${item.originalPath}(バージョン ${item.versions} 件)\n`);
+        }
+        for (const item of report.failed) stderr.write(`filetto: 保持期間を過ぎた項目を消せませんでした(次の巡回でやり直します): ${item.id}\n`);
+      },
+    });
+    closers.push(() => sweep.stop());
+  }
+
+  if (versions !== undefined) {
+    // 保管領域の定期検証(基準 20)。壊れたバージョンの識別子を記録に残し、標準エラー出力にも出す
+    const verify = startPeriodicVerification(versions, {
+      intervalMs: verification.verifyIntervalMs,
+      ...(timers === undefined ? {} : { timers }),
+      onReport: (report) => {
+        for (const item of report.corrupted) stderr.write(`filetto: 保管済みのバージョンが壊れています: ${item.fileKey} ${item.versionId}(${item.reason})\n`);
+      },
+    });
+    closers.push(() => verify.stop());
+  }
+
+  appDeps.mcp = createMcpHttpHandler(mcpDeps);
+  const app = createApp(appDeps);
+
+  let address: { host: string; port: number } | undefined;
+  if (mcpStdio) {
+    // 標準出力は MCP の応答だけに使う。記録は標準エラー出力へ出す
+    const stdio = options.stdio ?? { stdin: process.stdin, stdout: process.stdout };
+    const mcpServer = createMcpServer(mcpDeps);
+    await mcpServer.connect(new StdioServerTransport(stdio.stdin as never, stdio.stdout as never));
+    closers.push(() => mcpServer.close());
+    stderr.write('filetto: MCP を標準入出力で待ち受けます\n');
+  } else if (options.listen === false) {
+    stderr.write('filetto: 起動しました(ポートは開いていません)\n');
+  } else {
+    const listening = await new Promise<{ httpServer: Server; port: number }>((resolve, reject) => {
+      const httpServer = serve({ fetch: app.fetch, port: server.port, hostname: server.host }, (info) => resolve({ httpServer, port: info.port })) as Server;
+      httpServer.once('error', reject);
+    });
+    address = { host: server.host, port: listening.port };
+    closers.push(
+      () =>
+        new Promise<void>((resolve) => {
+          listening.httpServer.close(() => resolve());
+          listening.httpServer.closeAllConnections();
+        }),
+    );
+    stderr.write(`filetto: 待ち受けを始めました http://${server.host}:${listening.port}${server.basePath}\n`);
+  }
+
+  let closed = false;
+  const running: Running = {
+    mode: mcpStdio ? 'mcp-stdio' : 'http',
+    ...(address === undefined ? {} : { address }),
+    degraded,
+    handle(request: Request): Promise<Response> {
+      // 直接渡された要求には Host が付いていないので、URL から補う
+      const headers = new Headers(request.headers);
+      if (!headers.has('host')) headers.set('host', new URL(request.url).host);
+      return Promise.resolve(app.fetch(new Request(request, { headers })));
+    },
+    async close(): Promise<void> {
+      if (closed) return;
+      closed = true;
+      for (const closer of closers) {
+        try {
+          await closer();
+        } catch {
+          // 閉じられなかったものが在っても、残りを閉じる
+        }
+      }
+      try {
+        await versions?.close();
+      } catch {
+        // 同上
+      }
+      ledger?.close();
+    },
+  };
+  return { ok: true, running };
+}
