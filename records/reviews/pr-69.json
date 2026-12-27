@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 69,
+  "title": "feat: 参照実装の土台と、ファイルの一覧の画面を置く(F-004 Task-7)",
+  "body": "## 対応タスク\n\nF-004 Task-7: 参照実装の土台と一覧の画面を置く。コアとアダプタの公開の API だけを使うことの検査、逆プロキシのサブパスの下での動作、キーボードだけでの一覧の移動、`frame-ancestors 'self'`。受入基準 21・22・26(一覧)・27・29。\n\n## 変更の概要\n\n**実装の方針(コア機能の段階1)**: Takenori Kusaka が 2026-12-28 に、質問への回答「この案で進める」で選んだ(Task-7・8 をまとめた質問)。**方針の文は AI の担い手の案で、本人の言葉ではない。** 案の内容: (1) `web/` に画面のソースを置き、Vite でまとめた静的なファイルをサーバーが配る(ベースパスの直下)。画面は REST API と自分の資産を相対 URL で引くので、逆プロキシのサブパスの下でも動く (2) 画面は 2 つ: ファイルの一覧とゴミ箱。完全削除の予告は置かない (3) 文言は日本語。画面の側に文言の表を 1 つ持つ (4) キーボードだけで操作を完了できるようにする (5) 文字列は `textContent` で描き、`innerHTML` を使わない。画面のページは `frame-ancestors 'self'` を返す (6) 見た目は最小限。参照実装の枠組みは ADR-0008(枠組みなし。TypeScript + `@filetto/dom`)。\n\nこの PR は、そのうち土台と一覧の画面(移動・パンくず・「上へ」・「更新」・誤りの表示)。削除とゴミ箱の画面は Task-8。\n\n- `web/`(新設): `index.html`・`src/main.ts`・`src/file-list.ts`・`src/dom.ts`・`src/messages.ts`・`src/style.css`。一覧の要素と行の要素は作り直さず使い回す(キーボードのフォーカスと、ダブルクリックの 2 回目を保つため)\n- `src/api/app.ts`: `createApp` に `uiDir` を足した。`GET <ベースパス>/` が `index.html`、`GET <ベースパス>/assets/*` が資産を返す。`uiDir` の外へ出る要求は 404。REST の API の一覧と OpenAPI の文書には載せない。Host・Origin の検査は同じに掛かる\n- `src/config/ui.ts`(新設): 環境変数 `FILETTO_UI_PATH`(画面のファイルのディレクトリ)。設定されていて `index.html` が無ければ、起動を中止する(終了コード 78)。未設定なら、まとめた出力(`web/dist`)が在るときだけ画面を配り、無ければ REST API と MCP だけで起動する\n- `package.json`: `build:web`(`vite build web`)を足した。`lint` に `web/` の型検査を足した\n\n**作業上の選択(AI の担い手が決めた)**:\n\n- **環境変数 `FILETTO_UI_PATH` を足した**(設定の追加)。画面のファイルの置き場は運用に依るため\n- 画面の応答の `Content-Security-Policy` は `default-src 'self'; frame-ancestors 'self'`(基準 27 が求めるのは後半。前半は、自分のオリジンの資産だけを読み込む制限として足した)。あわせて `X-Content-Type-Options: nosniff` と、キャッシュの指定(`index.html` は毎回確かめる、資産は長期)\n- 要素は role とアクセシブルな名前で引けるようにした(`data-testid` は置いていない)\n\n**変異試験の設定の変更(統制に関わる。検査を外す変更ではない)**:\n\n- `stryker.config.json` に `disableTypeChecks: false` を足した。Stryker は既定で、作業用の写しの TypeScript のファイルの先頭へ `// @ts-nocheck` を足す。`src/api/app.ts` を変異の対象にすると、生成した型(`packages/core/src/api-types.ts`)の写しにもこの行が足され、「生成し直した型と、コミットされた型が一致する」テスト(F-004 基準 15)が、変異試験の初回の実行で落ちた(`app.ts` を対象にしたのは、このテストが出来てから初めて)。Vitest は型検査をしないので、この行は要らない。**変異試験から外したテストは無い**。なぜ対象のファイルによって足される・足されないが変わるのかは、調べていない\n\n**この PR に無いもの**:\n\n- 削除・ゴミ箱の画面(Task-8)\n- 画面を、ページの URL の末尾に `/` が無い形(`/filetto`)で開いたときの扱い。相対の参照が 1 つ上を指すため、資産を取得できない。逆プロキシの側で `/filetto/` へ転送する前提(文書にはまだ書いていない)\n- コンテナ(Docker)の定義と、配布物へ `web/dist` を含める手順\n\n**テストと実装の分離**: 結合(38 件)・設定(15 件)・ソースの検査(24 件)・ブラウザの試験(22 件)は、足す形と約束 12 項目だけを渡した別のエージェントが、実装を置く前に書いた。ブラウザの試験の土台(`harness.ts`)へ、サーバーへ直接つなぐ口(`apiOrigin`)を足したのは、このセッション。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `npm test`: 1208 件が通過、1 件が skip。ブラウザの試験(参照実装): 18 件が通過、4 件が skip(CSP の検査を chromium だけで行う分)。直結と、逆プロキシのサブパス(`/filetto/`)の両方。chromium・firefox・webkit(手元の Windows)\n> - 自己修正(`self-heal`): 失敗の反復 0 回で通過\n> - 変異試験: 87.58(検出 776 / 生き残り・未被覆 110)\n> - **実プロセスで確かめた**(Windows、ポート 8797): `npm run build:web` と `npm run build` の後に `npm start` → `GET /` が 200・`text/html`・CSP つき、資産が 200・`text/javascript`、`GET /api/files` が応答。まとめた画面は JS 7.4 KB(gzip 3.1 KB)・CSS 1.2 KB\n> - `g5-local.mjs --no-install`: 通過。`npm ci` が通ることを確かめた\n> - スクリーンリーダーと Safari の実機では確かめていない(F-004 のスコープ外)\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR1\n\n確定した者: 区分は、外部インタフェース(サーバーの経路と設定)を足す変更として AI の担い手が R1 と書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-004 / Task-7\nADR: ADR-0008\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "feature/F-004-task-7",
+  "merge_commit_sha": "bdec870cc01ef30d988641b1e3738bab129db827",
+  "head_sha": "42401370ad5969a1ea0c8384f1eaa7e4706c4d62",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-27T23:59:45Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-27T23:59:59Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 161391121398,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-27T23:55:48Z",
+      "head_sha": "42401370ad5969a1ea0c8384f1eaa7e4706c4d62",
+      "runs": [
+        {
+          "id": 52190410344,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
