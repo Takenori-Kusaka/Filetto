@@ -1,0 +1,11 @@
+{
+  "name": "@filetto/tool-openapi",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "OpenAPI の文書からコアの型を生成する道具。openapi-typescript は TypeScript 5 系の API に依るので、製品の TypeScript(7 系)と分けて、ここにだけ 5 系を置く",
+  "dependencies": {
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3"
+  }
+}
