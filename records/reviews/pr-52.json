@@ -1,0 +1,72 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 52,
+  "title": "docs: F-001 へ MCP の復元・ゴミ箱の一覧の基準と、Task-15(起動の入口)を足す",
+  "body": "## 対応タスク\n\nF-001 の機能仕様へ、MCP からの復元とゴミ箱の一覧の受入基準(33〜36)を足し、実装計画へ Task-15(起動の入口)を足す。2026-12-27 の 2 つの回答による。\n\n## 変更の概要\n\n- `specs/F-001/spec.md`: 基準 33(MCP からの復元)、34(復元先に同名がある場合)、35(ゴミ箱に無い項目)、36(MCP からのゴミ箱の一覧と残日数)を新設。**文は AI の担い手の起案**。基準 1〜32 の文言は変えていない\n- `specs/F-001/plan.md`: Task-10 の内容を、ツール 4 つ(`delete_file`・`move_file`・`restore_file`・`list_trash`)へ改め、対応する受入基準へ 33〜36 を足した。依存へ Task-5・Task-7 を足した。Task-15(起動の入口。基準 7・18・19・20・22・30)を足した\n- **この PR は、基準 33〜36 についての G-2・G-4 の判定の後に取り込む**。Task-15 の追加は、質問への回答で G-4 を通過している\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `spec-lint` 0 件検出、未確定事項 0 件、どのタスクにも現れない受入基準なし(36 件 / 13 タスク)\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "docs/f001-mcp-restore",
+  "merge_commit_sha": "bb352e8ebc02be20608ffc9e33be784c754e7856",
+  "head_sha": "3b601e077a4f39c64e9caf2b85e77fb223a42e37",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-27T05:55:16Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-27T05:55:30Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 160987627832,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-27T05:53:38Z",
+      "head_sha": "3b601e077a4f39c64e9caf2b85e77fb223a42e37",
+      "runs": [
+        {
+          "id": 52065287796,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [
+    {
+      "author_association": "OWNER",
+      "body": "G-2: 通過\n確認した項目: 判定者が基準の項目ごとに書いた確認は無い(下の写しのとおり、質問への回答で判定した)\n引き受けた前提: なし\n\n---\n\n**この判定は、判定者(価値責任者の席の責任者 Takenori Kusaka)が質問のツール(AskUserQuestion)への回答で行ったものです。AI の担い手(Claude Code のセッション)が、質問の文と選ばれた回答を写しています。** AI の判断ではありません(構成の `guard.performerRecord: true`)。G-2 と G-4 を 1 つの回答で受けたので、同じ写しを 2 つのレビューに分けて出しています。\n\n- 回答の日: 2026-12-27。対象: この PR の `specs/F-001/spec.md` の基準 33〜36(文は AI の担い手の起案)\n- 質問(要旨): 「【G-2・G-4: F-001 の受入基準 33〜36 の追加(MCP からの復元とゴミ箱の一覧)】…足す基準: 【33】…【34】…【35】…【36】…(4 件の全文を質問に示した)。基準 1〜32 の文言は変えていません。実装計画では Task-10 がこの 4 件を受けます…確かめていただきたい 1 問: この 4 件を満たしても、作りたかったもの(AI が自分の削除を取り消せる)にならない場合はありませんか。」\n- 回答(原文): 「G-2・G-4: 通過」 — 選択肢の説明: 「基準 33〜36 と、それを受ける実装計画の改訂を承認する。この回答を PR #52 のレビューへ写して取り込む。」\n- 基準を足すきっかけ: 2026-12-27 の Task-10 の方針の質問への回答「復元とゴミ箱の一覧もツールにする」\n",
+      "commit_id": "3b601e077a4f39c64e9caf2b85e77fb223a42e37",
+      "id": 6519535618,
+      "state": "COMMENTED",
+      "submitted_at": "2026-12-27T05:53:35Z",
+      "user": {
+        "id": 22556919,
+        "login": "Takenori-Kusaka",
+        "type": "User"
+      },
+      "edited_by": null
+    },
+    {
+      "author_association": "OWNER",
+      "body": "G-4: 通過\n確認した項目: 判定者が基準の項目ごとに書いた確認は無い(下の写しのとおり、質問への回答で判定した)\n\n---\n\n**この判定は、判定者(価値責任者の席の責任者 Takenori Kusaka)が質問のツール(AskUserQuestion)への回答で行ったものです。AI の担い手(Claude Code のセッション)が、質問の文と選ばれた回答を写しています。** AI の判断ではありません(構成の `guard.performerRecord: true`)。G-2 と G-4 を 1 つの回答で受けたので、同じ写しを 2 つのレビューに分けて出しています。\n\n- 回答の日: 2026-12-27。対象: この PR の `specs/F-001/spec.md` の基準 33〜36(文は AI の担い手の起案)\n- 質問(要旨): 「【G-2・G-4: F-001 の受入基準 33〜36 の追加(MCP からの復元とゴミ箱の一覧)】…足す基準: 【33】…【34】…【35】…【36】…(4 件の全文を質問に示した)。基準 1〜32 の文言は変えていません。実装計画では Task-10 がこの 4 件を受けます…確かめていただきたい 1 問: この 4 件を満たしても、作りたかったもの(AI が自分の削除を取り消せる)にならない場合はありませんか。」\n- 回答(原文): 「G-2・G-4: 通過」 — 選択肢の説明: 「基準 33〜36 と、それを受ける実装計画の改訂を承認する。この回答を PR #52 のレビューへ写して取り込む。」\n- 基準を足すきっかけ: 2026-12-27 の Task-10 の方針の質問への回答「復元とゴミ箱の一覧もツールにする」\n- Task-15(起動の入口)の追加は、別の質問「【価値責任者・技術判断者の判定: F-001 の実装計画へ「起動の入口」のタスクを足す(G-4 の対象の改訂)】」への回答(原文)「Task-15 を足す(G-4: 通過)」による(2026-12-27)\n",
+      "commit_id": "3b601e077a4f39c64e9caf2b85e77fb223a42e37",
+      "id": 6519535728,
+      "state": "COMMENTED",
+      "submitted_at": "2026-12-27T05:53:36Z",
+      "user": {
+        "id": 22556919,
+        "login": "Takenori-Kusaka",
+        "type": "User"
+      },
+      "edited_by": null
+    }
+  ],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
