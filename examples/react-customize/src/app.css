@@ -1,0 +1,86 @@
+@import 'tailwindcss';
+
+/* (a) 色・余白・フォント: コアは見た目を持たない。テーマは、利用者の CSS の変数で決める */
+.app {
+  --bg: rgb(255, 255, 255);
+  --fg: rgb(17, 24, 39);
+  --line: rgb(209, 213, 219);
+  --selected: rgb(219, 234, 254);
+  --row-pad: 8px;
+  background-color: var(--bg);
+  color: var(--fg);
+  font-family: system-ui, sans-serif;
+  padding: 16px;
+  min-height: 100vh;
+}
+
+.app[data-theme='contrast'] {
+  --bg: rgb(17, 24, 39);
+  --fg: rgb(243, 244, 246);
+  --line: rgb(75, 85, 99);
+  --selected: rgb(30, 64, 175);
+  --row-pad: 2px;
+  font-family: ui-monospace, monospace;
+}
+
+.switches,
+.toolbar,
+.breadcrumbs {
+  margin-bottom: 8px;
+}
+
+.switches button,
+.toolbar button,
+.breadcrumbs button,
+.row button {
+  border: 1px solid var(--line);
+  padding: 2px 8px;
+  margin-right: 4px;
+}
+
+.switches button[aria-pressed='true'] {
+  background-color: var(--selected);
+}
+
+.error {
+  min-height: 1.5em;
+  color: rgb(220, 38, 38);
+}
+
+.list {
+  border: 1px solid var(--line);
+}
+
+.row {
+  padding: var(--row-pad) 8px;
+  border-bottom: 1px solid var(--line);
+  cursor: default;
+}
+
+.row[aria-selected='true'] {
+  outline: 2px solid var(--selected);
+  outline-offset: -2px;
+}
+
+/* (b) 偶数番目の行と最後の行: マークアップは利用者のものなので、ふつうのセレクタで書ける */
+.app[data-stripes='on'] .row:nth-child(even) {
+  background-color: rgb(243, 244, 246);
+  color: rgb(17, 24, 39);
+}
+
+.app[data-stripes='on'] .row:last-child {
+  border-bottom-width: 3px;
+}
+
+/* (c) 差し替えた行(カード) */
+.card-icon {
+  font-size: 0.75em;
+  border: 1px solid var(--line);
+  padding: 0 4px;
+  margin-right: 8px;
+}
+
+.card-size {
+  margin-left: 8px;
+  opacity: 0.7;
+}
