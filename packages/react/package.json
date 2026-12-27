@@ -1,0 +1,14 @@
+{
+  "name": "@filetto/react",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Filetto のコアの状態を、React の再描画へつなぐアダプタ",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "peerDependencies": {
+    "@filetto/core": "0.0.0",
+    "react": ">=19"
+  }
+}

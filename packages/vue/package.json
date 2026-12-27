@@ -1,0 +1,14 @@
+{
+  "name": "@filetto/vue",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Filetto のコアの状態を、Vue の反応性へつなぐアダプタ",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "peerDependencies": {
+    "@filetto/core": "0.0.0",
+    "vue": ">=3.5"
+  }
+}

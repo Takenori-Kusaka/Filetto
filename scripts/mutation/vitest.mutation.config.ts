@@ -14,6 +14,8 @@ const escape = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\
 
 export default defineConfig({
   test: {
+    // ブラウザでの試験は、変異体ごとにページをまとめてブラウザを起動することになり、現実の時間に収まらないので外す
+    exclude: ['**/node_modules/**', '**/e2e/**'],
     testNamePattern: new RegExp(`^(?!.*(?:${SOURCE_TEXT_TESTS.map(escape).join('|')}))`),
   },
 });
