@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 53,
+  "title": "feat: リネームと移動を置き、操作履歴へ記録する(F-001 Task-8)",
+  "body": "## 対応タスク\n\nF-001 Task-8: REST API からのリネームと移動を置き、変更前の名前とパスを操作履歴へ記録する。存在しないファイルなら 404、変更後のパスに同名があれば 409。監査ログを同じ経路に置く。受入基準 13・14・27・28(と、基準 31 の「変更後のパス」)。\n\n## 変更の概要\n\n**実装の方針(コア機能の段階1)**: Takenori Kusaka が 2026-12-27 に、質問への回答「履歴を読む API も作る」で選んだ。**方針の文は AI の担い手の案で、本人の言葉ではない。** 案の内容: (1) リネームと移動は 1 つの経路 `POST /api/files/move`(本文 `{from, to}`)。同じディレクトリの中ならリネーム、違えば移動として記録 (2) 実体は rename で動かす(複写しない)。対象はファイルだけ。変更後の親ディレクトリが無ければ作る (3) `from` が無ければ 404、`to` に何かが在れば 409(上書きしない)、どちらかが原本の外を指せば 400 (4) 操作履歴と監査ログは台帳の 1 つの表(実行時刻・操作種別・変更前のパス・変更後のパス・呼び出し経路)。このタスクから、削除と復元も同じ表へ記録する。記録に失敗したら実体を戻す (5) fileKey の対応を変更後のパスへ付け替える (6) **履歴を読む API(`GET /api/history`。読み取りだけ)も置く**(選ばれた選択肢による)。**(4) は台帳のデータ形式の決定で、この回答をその決定として写す。**\n\n- `src/history/`(新設): `openHistory({ ledger, clock? })` が `History`(`record`・`list` の 2 つだけ。記録を消す・書き換える操作を持たない)を返す。表 `operations`\n- `src/files/file-mover.ts`(新設): `openFileMover({ source, history, fileKeys? })`。`from`・`to` の検査を、ディスクに触れる前に行う\n- `src/trash/trash.ts`: `openTrash` に `history` を渡すと、削除と復元を記録する。`moveToTrash`・`restore` に呼び出し経路(`via`。省略は `rest`)を足した。記録は、項目の更新と同じトランザクション\n- `src/api/app.ts`: `POST /api/files/move`、`GET /api/history?limit=`(1〜1000。省略は 100)。本文を JSON として読めないときの応答を 400(`invalid-request`)にそろえた(それまでは、枠組みの例外が 500 になる経路だった)\n\n**この PR に無いもの・分かっていること**:\n\n- ディレクトリのリネームと移動(400 を返す)\n- 大文字と小文字だけを変えるリネーム(`a.txt` → `A.txt`)は、大文字と小文字を区別しないファイルシステム(Windows・macOS の既定)では、変更後のパスが「在る」と判定されて 409 になる\n- リネームと移動で、fileKey の付け替え・操作履歴の記録は 1 つのトランザクションになっていない(順に行い、失敗したら戻す)。台帳が途中で使えなくなると、対応が食い違う場合がある\n- 上書き更新の監査ログ(非機能の要求は「削除・リネーム・移動・上書き更新」)。上書き更新の経路がまだ無い\n- 変更後のパスの確認と rename の間に、別の操作が同じパスへファイルを置いた場合(初版は同時の操作を扱わない)\n\n**テストと実装の分離**: テスト(3 ファイル、81 件)は、公開の形と約束 33 項目だけを渡した別のエージェントが、実装を置く前に書いた(`src/api/app.ts` と `src/trash/trash.ts` の中身は読ませていない)。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `npm test`: 713 件が通過、1 件が skip。既存のテストは変えていない\n> - 自己修正(`self-heal`): 失敗の反復 0 回で通過\n> - `g5-local.mjs --no-install`: 通過。カバレッジ: 全体 lines 95.3% / branches 87.71%、`files/file-mover.ts` 93.75% / 79.31%、`history/history.ts` 100% / 81.81%、`api/app.ts` 99.14% / 91.11%\n> - 変異試験(手元): 検出 580 / 生き残り・未被覆 233、スコア 71.34(閾値 60)\n> - 製品のコードの変更は 313 行(基準値 400)\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR1\n\n確定した者: 区分は、公開インタフェース(REST API の契約)へ経路を足し、台帳のデータ形式を足す変更として AI の担い手が R1 と書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-001 / Task-8\nADR: ADR-0006, ADR-0007\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "feature/F-001-task-8",
+  "merge_commit_sha": "5a59122f4f7af2729abd0a57922068aa07f59187",
+  "head_sha": "fb0611134225463b298ab2f007c40717f398a275",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-27T06:18:48Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-27T06:19:02Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 160994955420,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-27T06:16:18Z",
+      "head_sha": "fb0611134225463b298ab2f007c40717f398a275",
+      "runs": [
+        {
+          "id": 52067149216,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
