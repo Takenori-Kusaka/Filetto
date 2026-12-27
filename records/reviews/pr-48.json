@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 48,
+  "title": "feat: ゴミ箱からの復元を置く(F-001 Task-5)",
+  "body": "## 対応タスク\n\nF-001 Task-5: ゴミ箱からの復元を置く。復元先に同名があれば 409、ゴミ箱に無い項目なら 404。受入基準 5・6・26。\n\n## 変更の概要\n\n**実装の方針(コア機能の段階1)**: Takenori Kusaka が 2026-12-27 に、質問への回答「この案で進める」で選んだ。**方針の文は AI の担い手の案で、本人の言葉ではない。** 案の内容: (1) 復元は `POST /api/trash/{id}/restore` (2) 実体をゴミ箱から削除前のパスへ rename で戻す(複写しない)。親ディレクトリが無くなっていたら作り直す (3) 復元先にファイルまたはディレクトリが在れば 409(`conflict`)で、上書きせず、項目を残す。応答に復元先のパスを含める (4) ゴミ箱に無い id は 404 (5) 復元できたら台帳から項目を消す。台帳の更新に失敗したら、実体をゴミ箱へ戻す (6) 成功は 200。バージョンの保管には触れない。\n\n- `src/trash/trash.ts`: `Trash.restore(id)`。台帳に在る id だけを扱う(id をパスに使うのは、台帳で確かめた後)。復元先にリンクが在る場合も「在る」と数える。親ディレクトリがリンクで原本ディレクトリの外へ出ているときは戻さない\n- `src/api/app.ts`: `POST /api/trash/{id}/restore`(OpenAPI の文書に載る)。409 の本文は `{error:{code:\"conflict\",message,path}}`。事前確認の許可メソッドに POST を足した\n- 成功の応答は、方針の `{originalPath}` に加えて `id`・`deletedAt`・`size` も返す(削除の応答と同じ形)\n\n**この PR に無いもの・分かっていること**:\n\n- 復元先の確認と rename の間に、別の操作が同じパスへファイルを置いた場合、POSIX では rename が上書きする。初版はシングルユーザーで同時の操作を扱わない(F-001 の非機能の要求)ため、備えていない\n- 親ディレクトリを作り直した後に rename が失敗した場合、作ったディレクトリは残る\n- ゴミ箱の実体が無くなっていた項目(台帳には在る)の復元は 500 になる。項目は残る\n\n**テストと実装の分離**: テスト(2 ファイル、37 件)は、公開の形と約束 21 項目だけを渡した別のエージェントが、実装を置く前に書いた(`src/trash/trash.ts` の中身と `src/api/app.ts` は読ませていない)。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `npm test`: 501 件が通過、1 件が skip。既存のテストは変えていない\n> - 自己修正(`self-heal`): 失敗の反復 0 回で通過\n> - `g5-local.mjs --no-install`: 通過。カバレッジ: 全体 lines 94.72% / branches 88.44%、`trash/trash.ts` 92% / 80.64%、`api/app.ts` 98.78% / 91.66%\n> - 変異試験(手元): 検出 276 / 生き残り・未被覆 150、スコア 64.79(閾値 60)。**Task-14 の 75.33、Task-4 の 68.21 から下がっている**。`api/app.ts` に経路の定義(説明文・スキーマ)が増え、テストが見ていない変異が増えたため。次に経路を足すタスクで閾値を割る見込みがある\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR1\n\n確定した者: 区分は、公開インタフェース(REST API の契約)へ経路を足す変更として AI の担い手が R1 と書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-001 / Task-5\nADR: ADR-0006, ADR-0007\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "feature/F-001-task-5",
+  "merge_commit_sha": "1fdd35844103775000f1cc2785c5b00af26f3561",
+  "head_sha": "a7b31ee2c8fe9a90a37936df575a7979107e1aac",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-27T05:14:09Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-27T05:14:25Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 160951793166,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-27T04:02:28Z",
+      "head_sha": "a7b31ee2c8fe9a90a37936df575a7979107e1aac",
+      "runs": [
+        {
+          "id": 52053868695,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
