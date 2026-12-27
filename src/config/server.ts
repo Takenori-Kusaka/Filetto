@@ -9,6 +9,9 @@ export const ENV_ALLOWED_ORIGINS = 'FILETTO_ALLOWED_ORIGINS';
 /** 追加で受け付ける Host のホスト名。カンマ区切り */
 export const ENV_ALLOWED_HOSTS = 'FILETTO_ALLOWED_HOSTS';
 
+/** 全経路を載せるパス(逆プロキシで利用者のアプリのサブパスへ載せるとき。ADR-0007 決定3)。'/' で始め、'..' を含めない */
+export const ENV_BASE_PATH = 'FILETTO_BASE_PATH';
+
 export const DEFAULT_HOST = '127.0.0.1';
 export const DEFAULT_PORT = 8787;
 
@@ -18,6 +21,8 @@ export interface ServerConfig {
   readonly port: number;
   readonly allowedOrigins: readonly string[];
   readonly allowedHosts: readonly string[];
+  /** '' か、'/' で始まり末尾に '/' の無いパス */
+  readonly basePath: string;
 }
 
 function list(value: string | undefined): string[] {
@@ -40,6 +45,13 @@ export function loadServerConfig(env: Readonly<Record<string, string | undefined
     if (!Number.isInteger(port) || port < 1 || port > 65535) invalid.push(ENV_PORT);
   }
 
+  let basePath = '';
+  const rawBasePath = env[ENV_BASE_PATH];
+  if (rawBasePath !== undefined && rawBasePath !== '') {
+    if (!rawBasePath.startsWith('/') || rawBasePath.includes('..')) invalid.push(ENV_BASE_PATH);
+    else basePath = rawBasePath.replace(/\/+$/, '');
+  }
+
   if (invalid.length > 0) throw new ConfigError(invalid);
 
   const host = env[ENV_HOST];
@@ -49,5 +61,6 @@ export function loadServerConfig(env: Readonly<Record<string, string | undefined
     port,
     allowedOrigins: list(env[ENV_ALLOWED_ORIGINS]),
     allowedHosts: list(env[ENV_ALLOWED_HOSTS]),
+    basePath,
   };
 }
