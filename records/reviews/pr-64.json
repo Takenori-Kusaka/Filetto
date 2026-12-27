@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 64,
+  "title": "feat: React・Vue・Svelte・素の JS のアダプタと、ブラウザでの試験を置く(F-004 Task-5)",
+  "body": "## 対応タスク\n\nF-004 Task-5: React・Vue・Svelte・素の JS のアダプタを置く。コアの操作のすべてを渡していることを検査する。chromium・firefox・webkit での試験の土台(最小のホストのページ 4 つ)を置く。受入基準 12・13・29。\n\n## 変更の概要\n\n**実装の方針(コア機能の段階1)**: Takenori Kusaka が 2026-12-27 に、質問への回答「この案で進める」で選んだ。**方針の文は AI の担い手の案で、本人の言葉ではない。** 案の内容: (1) アダプタは「コアのストアの状態を、その枠組みの再描画へつなぐ」だけを行う。操作と属性の組は、利用者がコアのストアを直接呼ぶ(アダプタが操作を包み直さないので、コアへ操作を足してもアダプタは変えなくて済む) (2) React: `useFilettoStore(store)`(`useSyncExternalStore`)。Vue: `useFilettoStore(store)` が状態の ref を返す。Svelte: `toReadable(store)` が Svelte のストアの約束に合わせる。素の JS: `bind(store, render)` と `applyProps(要素, 属性の組)` (3) パッケージは `@filetto/react`・`@filetto/vue`・`@filetto/svelte`・`@filetto/dom`(レジストリへは公開しない)。対応する版は React 19・Vue 3・Svelte 5 (4) ブラウザの試験: 枠組みごとの最小のページを Vite でまとめ、実物のサーバーを逆プロキシの形(同一オリジンの `/filetto`)でつないで、3 つのブラウザで確かめる。\n\n- `packages/react`・`vue`・`svelte`・`dom`(新設。各 1 ファイル)。Svelte のアダプタは Svelte へ依存しない(ストアの約束を満たすオブジェクトを返すだけ)\n- `packages/core/package.json`: `exports` を足した(workspace の中で `@filetto/core` として解決できるようにする。配る形のビルドはまだ無い)\n- `tests/e2e/harness.ts`: ブラウザの試験の土台(ページを Vite でまとめる。静的なファイルを配り、`/filetto` の下を実物のサーバーへ転送する)\n- `tests/e2e/hosts/{react,vue,svelte,dom}/`: 利用者のアプリに当たる最小のページ(テストを書いた側が、アダプタの公開の形だけを使って書いた)\n- `tests/e2e/smoke.test.ts`: 3 つのブラウザを起動してサーバーの応答を読む土台の試験(PR #58 から外してあったもの)\n- `scripts/mutation/vitest.mutation.config.ts`: 変異試験からブラウザの試験(`**/e2e/**`)を外した(変異体ごとにページをまとめてブラウザを起動することになるため)。**これは、変異試験の対象からテストを外す設定である**\n- 開発時だけの依存: `react`・`react-dom` 19.3.1、`vue` 3.5.48、`svelte` 5.63.0、`vite` 8.4.6 と各プラグイン、型定義\n\n**分かったこと(判断が要る。この PR では決めていない)**:\n\n- **Vue と Svelte では、コアの属性の組をそのまま展開しても、ハンドラが効かない**。コアは `onClick`・`onKeyDown`・`onDoubleClick` という名前で返す。Vue はこれを `key-down`・`double-click` という出来事として登録し、Svelte 5 は大文字・小文字をそのまま使う。いまのテスト用のページは、ページの側(利用者のコード)に読み替えの小さな関数を書いて通している。**利用者が読み替えを書く必要があることは、承認された形(アダプタは状態をつなぐだけ)のままでは残る**。読み替えをアダプタから配るかどうかは、公開の形の追加になるので、別に判定を受ける\n- Svelte では、属性の組を取り直させるために、式の中で `$store` を読ませる必要がある(`{...browser.getRowProps(entry)}` だけでは、選択が変わっても評価し直されない)\n- 素の JS のページは、行の要素をパスごとに使い回している(描画のたびに作り直すと、1 回目のクリックで要素が替わり、ダブルクリックが届かない。S0-025 でも Firefox で同じことが起きた)\n\n**この PR に無いもの**:\n\n- アダプタとコアを配る形へまとめるビルド(JS と型定義)。いまは workspace の中でソースを直接読む\n- サーバー側の描画(SSR)。React のアダプタは、サーバーの側の値も同じ状態を返す形にしてあるが、ハイドレーションは確かめていない(F-004 のスコープ外)\n- Safari の実機とスクリーンリーダーでの確認(スコープ外)\n\n**テストと実装の分離**: 単体のテスト(30 件)・ブラウザの試験(定義 73 件、実行 64 件)・ホストのページは、公開の形と約束 16 項目だけを渡した別のエージェントが、実装を置く前に書いた。`applyProps` の単体のテスト(28 件)は、実装の後に、**実装を読ませていない**別のエージェントが約束から書いた(下の変異試験の結果を受けて足したもの)。ブラウザの試験の土台(`harness.ts`)は、このセッションが先に書いた。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `npm test`: 1125 件が通過、1 件が skip。`npm run test:e2e`: 67 件が通過、9 件が skip(素の JS のページだけの検査を、ほかのページで飛ばしている分)。4 つのページ × chromium・firefox・webkit(手元の Windows)\n> - 自己修正(`self-heal`): 失敗の反復 0 回で通過\n> - **変異試験は、最初の版で 22.86(閾値 60 を下回った)**。`applyProps` をブラウザの試験でしか確かめておらず、ブラウザの試験は変異試験から外しているため、生き残り 54 件のうち 49 件がこの関数だった。Node の上の単体のテスト(要素の偽物を渡す)を 28 件足して 92.86(検出 65 / 生き残り・未被覆 5)。閾値は変えていない\n> - カバレッジ: 全体 lines 95.02% / branches 88.73%、`packages/dom` 100% / 100%、`react` 100% / 100%、`svelte` 100% / 100%、`vue` 100% / 50%(効果の範囲の外で呼んだ場合の分岐を通していない)\n> - **非機能の要求「アダプタは 1 つにつき 2 KB 以下」**(gzip): React 164 バイト、Vue 175、Svelte 100、素の JS 374\n> - `g5-local.mjs --no-install`: 通過。`npm ci` が通ることを確かめた\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR1\n\n確定した者: 区分は、公開インタフェース(アダプタの公開 API)を置く変更として AI の担い手が R1 と書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-004 / Task-5\nADR: ADR-0007\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "feature/F-004-task-5",
+  "merge_commit_sha": "863e9d635eb18d6eaa81c752a3ca6a647f404703",
+  "head_sha": "423857ca0e650350fa02a367dd0db887b819ea1d",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-27T22:16:49Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-27T22:17:06Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 161152927010,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-27T13:40:19Z",
+      "head_sha": "423857ca0e650350fa02a367dd0db887b819ea1d",
+      "runs": [
+        {
+          "id": 52116732508,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
