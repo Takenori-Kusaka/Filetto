@@ -1,0 +1,58 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 63,
+  "title": "docs: 参照実装の画面の枠組みの判断記録(ADR-0008)を置き、ADR-0003 を置き換える",
+  "body": "## 対応タスク\n\n参照実装の画面の枠組みについての G-3 の判定を、判断記録 ADR-0008 として置く。ADR-0003(WebUI を SvelteKit の静的出力で作る)を置き換える。\n\n## 変更の概要\n\n- `context/decisions/0008-reference-ui-no-framework.md`: 決定1(参照実装は、枠組みを使わず TypeScript と `@filetto/dom` で書く)、決定2(Vite でまとめた静的なファイルをサーバーから配る)、決定3(ADR-0003 を置き換える)\n- ADR-0003 を保管領域(`context/_archive/decisions/`)へ移し、状態を「置き換え(→ ADR-0008)」へ\n- **ADR-0007 の「置き換える決定」の欄を「ADR-0003(一部)」から「なし」へ改めた**。置き換えの両側の参照をそろえる検査(`check-decisions`)が、「ADR-0003 の後継は 1 つ」の形を求めるため。ADR-0007 の決定の内容は変えていない(冒頭へ追記で経緯を書いた)。**G-3 で判定された判断記録の欄を、記録の整合のために書き換えている**\n- `specs/F-004/plan.md`: 「参照実装の枠組みは決まっていない」を ADR-0008 への参照へ改め、Task-7 の依存から「枠組みの判定」を外した。Task-1 の依存の列を「—」へ(別の機能のタスク(F-001 Task-14)を書いていたため、`/pit` が F-004 を「判定できない」と出していた。F-001 Task-14 は取り込み済み)\n- `context/projects/P-001.md`: 判断の表を更新\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `check-decisions`: 採用 5 件 / 置き換え 2 件、不一致 0 件。参照切れ 0 件、`spec-lint` 0 件検出\n> - 判定は、判断記録の本文を起こす前に受けた。質問には AI の担い手の推奨と理由を付けた(R2)\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nADR: 0008\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "docs/adr-0008-reference-ui",
+  "merge_commit_sha": "1854ab87f3eb6de568f5590621b92f8f354f9958",
+  "head_sha": "77893c28c90d312613aa3cc5d2dc484f93257b3a",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-27T13:24:44Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-27T13:24:59Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 161142615911,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-27T13:13:06Z",
+      "head_sha": "77893c28c90d312613aa3cc5d2dc484f93257b3a",
+      "runs": [
+        {
+          "id": 52113726409,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [
+    {
+      "author_association": "OWNER",
+      "body": "G-3: 通過\n確認した項目: 判定者が基準の項目ごとに書いた確認は無い(下の写しのとおり、質問への回答で判定した)\n判定した判断記録: ADR-0008\n\n---\n\n**この判定は、判定者(技術判断者の席の責任者 Takenori Kusaka)が質問のツール(AskUserQuestion)への回答で行ったものです。AI の担い手(Claude Code のセッション)が、質問の文と選ばれた回答を写しています。** AI の判断ではありません(構成の `guard.performerRecord: true`)。\n\n- 回答の日: 2026-12-27\n- **判定は、判断記録の本文を起こす前に受けた。** 質問は事実と選択肢を示したもので、選ばれた選択肢には AI の担い手の推奨の印と理由が付いていた\n- 質問(要旨): 「【G-3 技術設計判断: 参照実装の画面をどの枠組みで作るか(ADR-0007 決定4 で未決のままだった点。F-004 Task-7 の前提)】参照実装は、Filetto が同梱する画面(ファイルの一覧とゴミ箱)で、利用者が写して直す見本です。いま効力があるのは ADR-0003(SvelteKit の静的出力)。事実: コアはどの枠組みからも使える。S0-025 の見本では、一覧 1 つを描くのに React 34 行・素の HTML/JS 38 行・Vue 33 行・Svelte 31 行。机上調査では、組み込み前提の既存製品のうち React の部品を配るものが 20、Vue 3、Svelte 1。React の見本アプリは Task-6 で別に作ります。リスク区分は R2 と見ています。」\n- 回答(原文): 「枠組みなし(TypeScript + 素の DOM) (Recommended)」 — 選択肢の説明: 「(G-3: 通過・R2)参照実装を、枠組みを使わず TypeScript と素の JS のアダプタ(@filetto/dom)で書き、Vite でまとめてサーバーから配る。ADR-0003 を置き換える。推奨の理由: どの枠組みの利用者も読める見本になり、参照実装が特定の枠組みの版の更新に追随する必要が無い。React の利用者向けの見本は Task-6 が別に受ける。弱い点: 画面が大きくなると、手で DOM を更新するコードが増える。」\n- ADR-0007 の「置き換える決定」の欄を「なし」へ改めた点は、判定者の回答に無い。記録の整合のための変更で、AI の担い手が行った(PR の本文に明記)\n- リスク区分: R2。確定した者: Takenori Kusaka(上の回答による)\n",
+      "commit_id": "77893c28c90d312613aa3cc5d2dc484f93257b3a",
+      "id": 6521464770,
+      "state": "COMMENTED",
+      "submitted_at": "2026-12-27T13:12:23Z",
+      "user": {
+        "id": 22556919,
+        "login": "Takenori-Kusaka",
+        "type": "User"
+      },
+      "edited_by": null
+    }
+  ],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
