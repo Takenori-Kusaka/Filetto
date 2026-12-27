@@ -1,0 +1,58 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 46,
+  "title": "chore: 変異試験の段を有効にする(採用者の側のアダプタ filetto-node、閾値 60)",
+  "body": "## 対応タスク\n\n変異試験(G-5 の段 mutation)を有効にする。2026-12-27 の回答「導入する。閾値 60」による。道具は PR #45 で入れた。\n\n## 変更の概要\n\n- `adapters/filetto-node.json`(新設): `adapters/node.json` の写しに、変異試験のコマンド(`node scripts/mutation/run.mjs`)を足した採用者の側のアダプタ\n- 構成のアダプタを `node` → `filetto-node` へ切り替え、変異試験の閾値を 60 に置いた(どちらも `/process-change` の種別 settings。閾値は厳しくする向き)。`process.config.json` と `PROCESS-PROFILE.md` は生成されたもの\n- **`adapters/node.json` へ直接書かなかった理由**: テンプレートの自己試験(`test-adapter.mjs`)が「node のアダプタの mutation は空」と定めており、書くと週次の自己試験が毎回 1 件落ちる。スタック(Node.js / TypeScript)は変えていない\n- `node.json` がテンプレートの更新で変わったら、写しへ手で反映する必要がある(本家へ起票する)\n- 変異試験の対象は、PR が変えた `src/**/*.ts`(`src/version/lore/**` を除く。PR #45)。段が必須になるのは R1 の変更の PR\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - 契約検査「整合しています」、`adapter.mjs runtime` が `filetto-node` / Node 26 を返す\n> - Task-14 のブランチで道具を流した値は 75.33(PR #45)。この PR の取り込みの後、PR #44 を流し直して確かめる\n> - CI(Linux)で Stryker が動くこと・所要時間は、まだ確かめていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n## 統制の設定の陰性の確認(統制の設定を変えるときだけ書く)\n\n通した違反の場面: 分岐を持つ関数と、戻り値の型だけを見る弱いテストを一時のブランチに置き、リスク区分 R1 の PR として変異試験の段(node scripts/gate/adapter.mjs run mutation)を走らせた\n結果: 止まった\n確かめた者: Takenori Kusaka\n\n> 上の欄は、Takenori Kusaka(AI維持管理者・技術判断者の席の責任者)が、2026-12-27 に質問のツール(AskUserQuestion)への回答「この内容で記入して取り込む」で確認した内容を、AI の担い手がそのまま写したものです(構成の `guard.performerRecord`)。場面を実際に流したのは AI の担い手で、結果は「スコア 14.29 が閾値 60 に届きません」・終了コード 1 でした。テストが 1 件も無いコードの場合は、Stryker が「No tests were executed」で異常終了し、これも段は止まりました。一時のブランチは消してあり、この PR には含まれません。\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "chore/mutation-gate",
+  "merge_commit_sha": "c48d12a2ee115714cd6553b38be2298a22ce9eb0",
+  "head_sha": "6c9743b3c6b6becb638abd70b901ae3873d3ca4f",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-27T03:23:29Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-27T03:23:43Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 160930319982,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-27T02:57:36Z",
+      "head_sha": "6c9743b3c6b6becb638abd70b901ae3873d3ca4f",
+      "runs": [
+        {
+          "id": 52047334245,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [
+    {
+      "author_association": "OWNER",
+      "body": "統制の設定の変更の承認(AI維持管理者・技術判断者の席の責任者 Takenori Kusaka の自己申告の写し)\n\nこのレビューは、AI の担い手(Claude Code のセッション)が、Takenori Kusaka の質問のツール(AskUserQuestion)への回答を写して出したものです(構成の `guard.performerRecord: true`)。AI の判断による承認ではありません。対象は PR の先頭 6c9743b。\n\n- 質問 1(2026-12-27。要旨): 「【AI維持管理者・技術判断者の決定: 変異試験(mutation)の導入】Task-14 の PR #44 が G-5 で止まりました…Stryker 10.2.0 は、このリポジトリで動きました。いまのテストでの変異スコア: 設定の読み取り 92.3% / 原本アクセス層 80.4% / API の経路 67.9% / 台帳 62.1%…」\n  - 回答(原文): 「導入する。閾値 60 (Recommended)」\n- 質問 2(2026-12-27。要旨): 「【AI維持管理者・技術判断者の確認: 変異試験の段を有効にする PR の「陰性の確認」欄と、アダプタの切り替え】…node.json は元のまま残し、その写しに変異試験のコマンドを足した採用者側のアダプタ adapters/filetto-node.json を置き、構成のアダプタを node → filetto-node へ切り替える形にしました…陰性の確認として次を記入してよいですか。」(内容は PR 本文の「統制の設定の陰性の確認」の節のとおり)\n  - 回答(原文): 「この内容で記入して取り込む」\n",
+      "commit_id": "6c9743b3c6b6becb638abd70b901ae3873d3ca4f",
+      "id": 6518832106,
+      "state": "COMMENTED",
+      "submitted_at": "2026-12-27T02:56:15Z",
+      "user": {
+        "id": 22556919,
+        "login": "Takenori-Kusaka",
+        "type": "User"
+      },
+      "edited_by": null
+    }
+  ],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
