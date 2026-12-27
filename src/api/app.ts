@@ -10,6 +10,7 @@ import { readFileSync } from 'node:fs';
 import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
+import type { Retention } from '../config/retention.js';
 import { OutsideRootError, SourceNotFoundError } from '../storage/index.js';
 import type { SourceRoot } from '../storage/index.js';
 import { TrashError } from '../trash/index.js';
@@ -25,6 +26,10 @@ export interface AppDeps {
   readonly basePath?: string;
   /** ゴミ箱。渡さないと、削除の経路は 503 を返す */
   readonly trash?: Trash;
+  /** 保持期間(設定から渡す)。渡さないと、ゴミ箱の一覧の経路は 503 を返す */
+  readonly retention?: Retention;
+  /** 残日数の計算に使う現在時刻。省略は現在時刻 */
+  readonly clock?: () => Date;
 }
 
 export interface ApiRoute {
@@ -126,6 +131,34 @@ const restoreRoute = createRoute({
     503: errorResponse('ゴミ箱が設定されていない'),
   },
 });
+
+const TrashListSchema = z
+  .object({
+    retention: z.enum(['days', 'unlimited']),
+    retentionDays: z.number().int().nullable(),
+    items: z.array(TrashItemSchema.extend({ remainingDays: z.number().int().nullable() })),
+  })
+  .openapi('TrashList');
+
+const trashListRoute = createRoute({
+  method: 'get',
+  path: '/api/trash',
+  description:
+    'ゴミ箱の項目(削除の古い順)と、完全削除までの残日数。保持期間が無期限の間は、remainingDays と retentionDays は null。読み取りだけで、項目を消さない',
+  responses: {
+    200: { description: 'ゴミ箱の一覧', content: { 'application/json': { schema: TrashListSchema } } },
+    503: errorResponse('ゴミ箱または保持期間が設定されていない'),
+  },
+});
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** 完全削除までの残日数(端数は切り上げ。期限を過ぎた項目は 0)。無期限の間は null */
+function remainingDaysOf(deletedAt: string, retention: Retention, now: Date): number | null {
+  if (retention.kind === 'unlimited') return null;
+  const remaining = Date.parse(deletedAt) + retention.days * DAY_MS - now.getTime();
+  return Math.max(0, Math.ceil(remaining / DAY_MS));
+}
 
 const openapiRoute = createRoute({
   method: 'get',
@@ -233,6 +266,25 @@ export function createApp(deps: AppDeps): Hono {
     return c.json({ id: item.id, originalPath: item.originalPath, deletedAt: item.deletedAt, size: item.size }, 200);
   });
 
+  api.openapi(trashListRoute, async (c) => {
+    const { trash, retention } = deps;
+    if (trash === undefined || retention === undefined) {
+      return fail(c, 503, 'trash-unavailable', 'ゴミ箱または保持期間が設定されていません') as never;
+    }
+    const now = (deps.clock ?? (() => new Date()))();
+    const items = (await trash.list()).map((item) => ({
+      id: item.id,
+      originalPath: item.originalPath,
+      deletedAt: item.deletedAt,
+      size: item.size,
+      remainingDays: remainingDaysOf(item.deletedAt, retention, now),
+    }));
+    return c.json(
+      { retention: retention.kind, retentionDays: retention.kind === 'days' ? retention.days : null, items },
+      200,
+    );
+  });
+
   api.openapi(openapiRoute, (c) =>
     c.json(
       api.getOpenAPI31Document({
@@ -248,7 +300,7 @@ export function createApp(deps: AppDeps): Hono {
   else app.route(basePath, api);
   apiRoutes.set(
     app,
-    [healthRoute, filesRoute, deleteFileRoute, restoreRoute, openapiRoute].map((route) => ({ method: route.method.toUpperCase(), path: route.path })),
+    [healthRoute, filesRoute, deleteFileRoute, trashListRoute, restoreRoute, openapiRoute].map((route) => ({ method: route.method.toUpperCase(), path: route.path })),
   );
 
   app.notFound((c) => fail(c, 404, 'not-found', '指された経路はありません'));
