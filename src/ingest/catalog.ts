@@ -188,7 +188,10 @@ export function openCatalog(options: CatalogOptions): Catalog {
     }
 
     const presentPaths = new Set(present.map((entry) => entry.path));
-    const gone = [...known.values()].filter((file) => !presentPaths.has(file.path));
+    // 同じ大きさの新しいファイルが次へ回っている間は、移動の途中かもしれない。消えたと決めずに次の走査まで待つ
+    const postponed = new Set([...deferred, ...failed.map((failure) => failure.path)]);
+    const undecidedSizes = new Set(present.filter((entry) => postponed.has(entry.path) && !known.has(entry.path)).map((entry) => entry.size));
+    const gone = [...known.values()].filter((file) => !presentPaths.has(file.path) && !undecidedSizes.has(file.size));
     const moves = matchMoves(gone, arrivals);
     store(
       changed,
