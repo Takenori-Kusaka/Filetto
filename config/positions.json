@@ -1,0 +1,14 @@
+{
+  ".pdf": "page-box",
+  ".png": "image-quad",
+  ".jpg": "image-quad",
+  ".jpeg": "image-quad",
+  ".xlsx": "sheet-cell",
+  ".xls": "sheet-cell",
+  ".pptx": "slide",
+  ".docx": "ordinal",
+  ".doc": "ordinal",
+  ".md": "ordinal",
+  ".txt": "ordinal",
+  ".csv": "ordinal"
+}

@@ -1,0 +1,47 @@
+/** 子プロセスが返した文書を、読む順の「文字列 + 原本内の位置」へ直す(F-002 基準8・29〜33) */
+import type { Segment } from '../derived/index.js';
+import { pdfLines } from './pdf-lines.js';
+import type { RawDocument, RawSheet } from './protocol.js';
+
+/** 位置の取り方。形式(拡張子)ごとに決まる */
+export type PositionSource = 'page' | 'slide' | 'sheet' | 'image' | 'order';
+
+const finite = (values: readonly number[], length: number): boolean => values.length === length && values.every((value) => Number.isFinite(value));
+
+function sheetSegments(sheet: RawSheet, kind: string): Segment[] {
+  return sheet.rows.flatMap((cells, index): Segment[] => {
+    const filled = cells.flatMap((value, column) => (value.trim() === '' ? [] : [{ value: value.trim(), column }]));
+    if (filled.length === 0) return [];
+    const values = filled.map((cell) => cell.value).join(' | ');
+    const { origin } = sheet;
+    if (origin === null) return [{ text: `${sheet.name}: ${values}`, position: null }];
+    const row = origin.row + index;
+    return [{ text: `${sheet.name} 行${row}: ${values}`, position: { kind, sheet: sheet.name, row, columns: filled.map((cell) => origin.column + cell.column) } }];
+  });
+}
+
+export function toSegments(document: RawDocument, source: PositionSource, kind: string): Segment[] {
+  const segments = ((): Segment[] => {
+    switch (source) {
+      case 'sheet':
+        return document.sheets.flatMap((sheet) => sheetSegments(sheet, kind));
+      case 'image':
+        return document.lines
+          .filter((line) => line.text.trim() !== '')
+          .map((line) => ({ text: line.text, position: line.points !== null && finite(line.points, 8) ? { kind, points: line.points } : null }));
+      case 'page':
+        return pdfLines(document.blocks, document.pdfPages).map((line) => ({
+          text: line.text,
+          position: line.page !== null && line.box !== null && finite(line.box, 4) ? { kind, page: line.page, box: line.box } : null,
+          ...(line.continues ? { continues: true as const } : {}),
+        }));
+      case 'slide':
+        return document.blocks.map((block) => ({ text: block.text, position: block.page === null ? null : { kind, slide: block.page } }));
+      case 'order':
+        return document.blocks.map((block, index) => ({ text: block.text, position: { kind, index } }));
+    }
+  })();
+  // 構造が取れず、文字だけが在る場合。位置は分からない
+  if (segments.length === 0 && document.content.trim() !== '') return [{ text: document.content.trim(), position: null }];
+  return segments;
+}
