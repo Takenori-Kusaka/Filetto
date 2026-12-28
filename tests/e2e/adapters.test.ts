@@ -126,29 +126,41 @@ describe('[16] 試験の組', () => {
   });
 });
 
-describe('[17] ページの側で、属性の組のキーを読み替えていない', () => {
+describe('[17] ページは、包んだストアを展開するだけで、読み替えも購読も自分ではしていない', () => {
   /** The names a page would need to write to translate the keys of the handlers by itself */
   const TRANSLATED = ['onKeydown', 'onDblclick', 'onkeydown', 'ondblclick', 'onclick'];
+  /** The exports of the adapters a page had to call by itself before `useFiletto` */
+  const FORMER = ['toVueProps', 'toSvelteProps', 'useFilettoStore', 'toReadable'];
+  /** The runes of Svelte: they start with `$`, and are not references to a store */
+  const RUNES = ['$state', '$derived', '$effect', '$props', '$bindable', '$inspect', '$host'];
 
   it.each([
-    { host: 'vue', fn: 'toVueProps', from: '@filetto/vue' },
-    { host: 'svelte', fn: 'toSvelteProps', from: '@filetto/svelte' },
+    { host: 'vue', from: '@filetto/vue' },
+    { host: 'svelte', from: '@filetto/svelte' },
   ])(
-    'F-004/AC-30 [17] $host のページのソースは、読み替えた後の名前($TRANSLATED)を含まず、$from の $fn を import している',
-    ({ host, fn, from }) => {
+    'F-004/AC-31 F-004/AC-32 [17] $host のページのソースは、$from の useFiletto を import していて、読み替えの関数・購読の関数・読み替えた後の名前・$ で始まるストアの参照を含まない',
+    ({ host, from }) => {
       const files = filesBelow(path.join(HOSTS_DIR, host));
       expect(files.length).toBeGreaterThan(0);
       const sources = files.map((file) => ({ file: path.basename(file), code: fs.readFileSync(file, 'utf8') }));
 
+      const imported = new RegExp(`import\\s*\\{[^}]*\\buseFiletto\\b[^}]*\\}\\s*from\\s*['"]${from}['"]`);
+      expect(sources.filter(({ code }) => imported.test(code)).map(({ file }) => file)).not.toEqual([]);
+
       for (const { file, code } of sources) {
+        for (const name of FORMER) expect(code.includes(name), `${file} が ${name} を含む`).toBe(false);
+
         // The page's own buttons (go-missing・load-trash) register their handler with the attribute `onclick={…}` of Svelte.
         // That is not a translation of a key of the core, so the attribute itself is left out of the search.
         const searched = code.replaceAll('onclick={', '');
         for (const name of TRANSLATED) expect(searched.includes(name), `${file} が ${name} を含む`).toBe(false);
-      }
 
-      const imported = new RegExp(`import\\s*\\{[^}]*\\b${fn}\\b[^}]*\\}\\s*from\\s*['"]${from}['"]`);
-      expect(sources.filter(({ code }) => imported.test(code)).map(({ file }) => file)).not.toEqual([]);
+        if (host === 'svelte') {
+          // `$name` reads a store in a Svelte component (`${…}` of a template literal does not match)
+          const references = (code.match(/\$[A-Za-z_][A-Za-z0-9_]*/g) ?? []).filter((name) => !RUNES.includes(name));
+          expect(references, `${file} が $ で始まるストアの参照を含む`).toEqual([]);
+        }
+      }
     },
   );
 });

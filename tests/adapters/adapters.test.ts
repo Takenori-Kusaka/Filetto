@@ -162,23 +162,32 @@ describe('アダプタ(@filetto/react・@filetto/vue・@filetto/svelte・@filett
     });
   });
 
-  describe('[2] svelte: svelte への依存が無い', () => {
-    it('F-004/AC-12 [2] package.json の dependencies・peerDependencies に svelte が無い', () => {
+  describe('[2] svelte: svelte への依存は svelte/reactivity だけ', () => {
+    it('F-004/AC-31 [2] package.json の peerDependencies に svelte が在り、dependencies には無い', () => {
       const manifest = readPackage('svelte');
 
+      expect(keysOf(manifest['peerDependencies'])).toContain('svelte');
       expect(keysOf(manifest['dependencies'])).not.toContain('svelte');
-      expect(keysOf(manifest['peerDependencies'])).not.toContain('svelte');
     });
 
-    it("F-004/AC-12 [2] packages/svelte/src のファイルは、'svelte' で始まるモジュールを import していない", () => {
+    it("F-004/AC-31 [2] packages/svelte/src のファイルが import してよい svelte のモジュールは 'svelte/reactivity' だけで、.svelte・.svelte.ts・.svelte.js のファイルが無い", () => {
       const files = sourceFiles(path.join(PACKAGES, 'svelte', 'src'));
       expect(files.length).toBeGreaterThan(0);
 
-      const offending = files.filter((file) => {
+      // Every module specifier that is `svelte` itself or starts with `svelte/` (static import, re-export, dynamic import, require)
+      const imported = files.flatMap((file) => {
         const code = fs.readFileSync(file, 'utf8');
-        return /\bfrom\s*['"]svelte/.test(code) || /\bimport\s*\(?\s*['"]svelte/.test(code) || /\brequire\s*\(\s*['"]svelte/.test(code);
+        const found = [
+          ...code.matchAll(/\bfrom\s*['"](svelte(?:\/[^'"]*)?)['"]/g),
+          ...code.matchAll(/\bimport\s*\(?\s*['"](svelte(?:\/[^'"]*)?)['"]/g),
+          ...code.matchAll(/\brequire\s*\(\s*['"](svelte(?:\/[^'"]*)?)['"]/g),
+        ];
+        return found.map((match) => ({ file: path.basename(file), module: match[1] }));
       });
-      expect(offending).toEqual([]);
+      expect(imported.filter(({ module }) => module !== 'svelte/reactivity')).toEqual([]);
+
+      // Readable without the compiler of Svelte
+      expect(files.map((file) => path.basename(file)).filter((file) => /\.svelte(\.ts|\.js)?$/.test(file))).toEqual([]);
     });
   });
 
@@ -434,8 +443,8 @@ describe('アダプタ(@filetto/react・@filetto/vue・@filetto/svelte・@filett
   describe('[7] 公開の名前', () => {
     it.each([
       { name: '@filetto/react', module: reactAdapter as Record<string, unknown>, expected: ['useFilettoStore'] },
-      { name: '@filetto/vue', module: vueAdapter as Record<string, unknown>, expected: ['toVueProps', 'useFilettoStore'] },
-      { name: '@filetto/svelte', module: svelteAdapter as Record<string, unknown>, expected: ['toReadable', 'toSvelteProps'] },
+      { name: '@filetto/vue', module: vueAdapter as Record<string, unknown>, expected: ['toVueProps', 'useFiletto', 'useFilettoStore'] },
+      { name: '@filetto/svelte', module: svelteAdapter as Record<string, unknown>, expected: ['toReadable', 'toSvelteProps', 'useFiletto'] },
       { name: '@filetto/dom', module: domAdapter as Record<string, unknown>, expected: ['applyProps', 'bind'] },
     ])('F-004/AC-13 [7] $name の値の export は $expected だけ', ({ module, expected }) => {
       expect(Object.keys(module).sort()).toEqual(expected);
@@ -453,7 +462,7 @@ describe('アダプタ(@filetto/react・@filetto/vue・@filetto/svelte・@filett
     it.each([
       { directory: 'react', name: '@filetto/react', peers: ['@filetto/core', 'react'] },
       { directory: 'vue', name: '@filetto/vue', peers: ['@filetto/core', 'vue'] },
-      { directory: 'svelte', name: '@filetto/svelte', peers: ['@filetto/core'] },
+      { directory: 'svelte', name: '@filetto/svelte', peers: ['@filetto/core', 'svelte'] },
       { directory: 'dom', name: '@filetto/dom', peers: ['@filetto/core'] },
     ])('F-004/AC-13 [9] packages/$directory: name は $name、private、dependencies は無いか空、peerDependencies は $peers だけ', ({ directory, name, peers }) => {
       const manifest = readPackage(directory);

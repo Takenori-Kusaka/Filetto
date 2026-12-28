@@ -1,3 +1,5 @@
+import { createSubscriber } from 'svelte/reactivity';
+
 /** コアのストアの形(@filetto/core の FileBrowser・Trash のどちらも満たす) */
 export interface FilettoStore<State> {
   getState(): State;
@@ -37,4 +39,45 @@ export function toSvelteProps(props: object): Record<string, unknown> {
     else result[key] = value;
   }
   return result;
+}
+
+/** 属性の組を返す関数の名前の形(コアの約束: get で始まり Props で終わる) */
+const PROPS_GETTER = /^get.+Props$/;
+
+/**
+ * コアのストアを包んで返す。操作は同じ名前でそのまま呼べる。
+ * - 属性の組を返す関数(get…Props)の戻り値は、要素へそのまま展開できる形(toSvelteProps を通した形)になる
+ * - state と、get で始まる関数を読んだテンプレート・効果は、状態が変わると再実行される
+ * Svelte の反応性へは svelte/reactivity の createSubscriber でつなぐ(Svelte のコンパイラを通さずに読める)。
+ * 購読は、読んでいる効果が在る間だけ張られる。
+ */
+export function useFiletto<Store extends { getState(): unknown; subscribe(listener: never): () => void }>(
+  store: Store,
+): Store & { readonly state: ReturnType<Store['getState']> } {
+  const subscribable = store as unknown as FilettoStore<unknown>;
+  const track = createSubscriber((update) => subscribable.subscribe(() => update()));
+  return new Proxy(store, {
+    get(target, key) {
+      if (key === 'state') {
+        track();
+        return subscribable.getState();
+      }
+      const value = (target as Record<PropertyKey, unknown>)[key];
+      if (typeof value !== 'function' || typeof key !== 'string') return value;
+      const call = value as (...args: unknown[]) => unknown;
+      if (PROPS_GETTER.test(key)) {
+        return (...args: unknown[]) => {
+          track();
+          return toSvelteProps(call.apply(target, args) as object);
+        };
+      }
+      if (key.startsWith('get')) {
+        return (...args: unknown[]) => {
+          track();
+          return call.apply(target, args);
+        };
+      }
+      return call.bind(target);
+    },
+  }) as Store & { readonly state: ReturnType<Store['getState']> };
 }
