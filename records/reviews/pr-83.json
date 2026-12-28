@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 83,
+  "title": "feat: 埋め込みのモデルの取得と計算、全文検索との統合を置く(F-002 Task-5)",
+  "body": "## 対応タスク\n\nF-002 Task-5: モデルの取得と照合、チャンクの埋め込み、全文検索との統合。受入基準 12・19・20・28・37・41。\n\n## 変更の概要\n\n**実装の方針(コア機能の段階1)**: Takenori Kusaka が 2026-12-28 に、質問への回答「この案で進める」で選んだ(Task-4・5 をまとめた質問)。**方針の文は AI の担い手の案で、本人の言葉ではない。** このタスクに当たる部分: (4) モデルは Hugging Face の決まった版から取得し、記録した SHA-256 と照合する。置き場は環境変数。取得は起動のときだけで、あらかじめ置いておけば取得しない (5) 計算は、抽出とは別の子プロセスで行う (6) 統合は、0〜1 にそろえた重みつきの和。比率は環境変数(既定 3:7) (7) モデルが使えないときは、全文検索だけで返す。\n\n- `src/embed/`: モデルのファイルをそろえる(`ensureModelFiles`)、子プロセスでの計算(`openEmbedder`)\n- `src/index/vector-index.ts`: ベクトルの索引。モデルの版が変わったら、保存済みのベクトルを捨てる\n- `src/index/hybrid-search.ts`: 統合した検索\n- `config/models.json`: モデルの取得元(コミットまで固定)・大きさ・SHA-256\n- `src/config/model.ts`: `FILETTO_MODEL_PATH`(未設定なら派生物のディレクトリの下の `models`)・`FILETTO_SEARCH_WEIGHTS`(既定 `3:7`)\n- 依存: `onnxruntime-node` 1.31.1(MIT)、`@huggingface/tokenizers` 0.3.0(Apache-2.0)\n\n**作業上の選択(AI の担い手が決めた)**:\n\n- 調査で使った transformers.js ではなく、onnxruntime-node とトークナイザを直接使う。画像の部品などの余分な依存が付かない。同じ文で、transformers.js と同じ値(小数 6 桁まで)になることを 1 文で確かめた\n- 1 つの文に使うトークンの上限を 2,048 にした(モデルの上限は 8,192 だが、長文を渡すとメモリを 5 GB ほど使う。400 字のチャンクは 400 トークン前後)\n- 全文検索から受け取る候補を 1,000 件(または返す件数の多いほう)までにした。それより下位のチャンクは、全文検索の点を 0 とみなす\n\n**変異試験の設定の変更(検査を外す変更)**: `scripts/mutation/vitest.mutation.config.ts` で、「1 万件の検索が 100 ミリ秒以内」のテストを、変異試験の間だけ外した。変異試験の道具が足す印で計算が 10 倍ほど遅くなり、変異の有無に関わらず落ちるため。ふつうのテストとカバレッジの計測では動く。\n\n**この PR に無いもの・確かめていないこと**:\n\n- **本物のモデルでの検査は、CI では動かない**(モデルの置き場を環境変数で渡したときだけ流す)。CI でモデルを使い回す仕組みは、ワークフローの変更になるので別に扱う\n- OCR のモデルを、起動のときに取得し終えること(基準 28 の一部)。起動へのつなぎ(Task-9)で受ける\n- Linux での動作\n\n**テストと実装の分離**: テストは、公開の形と約束 14 項目だけを渡した別のエージェントが、実装を置く前に書いた。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - このタスクのテストは、本物のモデルを使うもの(手元だけ)を含めて全部通過。自己修正の反復は 0 回\n> - 変異試験: 88.58(検出 256 / 289。子プロセスの `embedder.ts`・`worker.ts` は対象に入れていない)\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n確定した者: 区分は、公開の経路を変えない内部の部品の追加として AI の担い手が R2 と書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-002 / Task-5\nADR: ADR-0009\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "feature/F-002-task-5",
+  "merge_commit_sha": "e78a56963d6dea908a748fe22aa70efba40b614f",
+  "head_sha": "3a351c87365a233b574e4dc41ed6c56b68a470b9",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-28T23:25:20Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-28T23:25:35Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 161800005907,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-28T14:35:01Z",
+      "head_sha": "3a351c87365a233b574e4dc41ed6c56b68a470b9",
+      "runs": [
+        {
+          "id": 52315800274,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
