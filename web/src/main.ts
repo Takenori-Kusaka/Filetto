@@ -1,7 +1,10 @@
 // 参照実装の入口。Filetto のコアと、素の JS のアダプタの公開の API だけを使う。
 // この画面は、写して自分のアプリに合わせて直すための見本でもある。
 import { createFilettoClient } from '@filetto/core';
+import { element } from './dom';
 import { mountFileList } from './file-list';
+import { MESSAGES } from './messages';
+import { mountTrashView } from './trash-view';
 
 /**
  * REST API の場所。この画面は、REST API と同じ場所(ベースパスの直下)から配られるので、
@@ -15,6 +18,58 @@ const container = document.getElementById('app');
 if (container !== null) {
   const client = createFilettoClient({ baseUrl: apiBase() });
   const browser = client.createFileBrowser();
-  mountFileList(container, browser);
+  const trash = client.createTrash();
+
+  // 画面の切り替え
+  const views = element('nav', { class: 'views', 'aria-label': MESSAGES.viewsLabel });
+  const filesButton = element('button', { type: 'button' }, MESSAGES.filesView);
+  const trashButton = element('button', { type: 'button' }, MESSAGES.trashView);
+  views.append(filesButton, trashButton);
+
+  // 操作の結果の知らせ。完全削除の予告には使わない
+  const status = element('p', { class: 'status', role: 'status' });
+  const announce = (text: string): void => {
+    status.textContent = text;
+  };
+
+  // 誤りの表示は 1 つ。表示している画面の誤りだけを出す
+  const alert = element('p', { class: 'error', role: 'alert' });
+  const errors = { files: '', trash: '' };
+  let active: 'files' | 'trash' = 'files';
+  const showError = (view: 'files' | 'trash', text: string): void => {
+    errors[view] = text;
+    alert.textContent = errors[active];
+  };
+
+  const filesView = element('section', { class: 'view' });
+  const trashView = element('section', { class: 'view' });
+  container.append(views, status, alert, filesView, trashView);
+
+  mountFileList(filesView, browser, { announce, showError: (text) => showError('files', text) });
+  mountTrashView(trashView, trash, { announce, showError: (text) => showError('trash', text) });
+
+  const show = (view: 'files' | 'trash'): void => {
+    active = view;
+    alert.textContent = errors[view];
+    filesView.hidden = view !== 'files';
+    trashView.hidden = view !== 'trash';
+    for (const [button, name] of [
+      [filesButton, 'files'],
+      [trashButton, 'trash'],
+    ] as const) {
+      if (name === view) button.setAttribute('aria-current', 'page');
+      else button.removeAttribute('aria-current');
+    }
+  };
+  filesButton.addEventListener('click', () => {
+    show('files');
+    void browser.refresh();
+  });
+  trashButton.addEventListener('click', () => {
+    show('trash');
+    void trash.load();
+  });
+
+  show('files');
   void browser.navigate('');
 }

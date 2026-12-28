@@ -86,3 +86,31 @@ button:disabled {
   opacity: 0.7;
   font-size: 0.875em;
 }
+
+.views {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  border-bottom: 1px solid GrayText;
+  padding-bottom: 0.5rem;
+}
+
+.views button[aria-current='page'] {
+  font-weight: 600;
+  border-width: 2px;
+}
+
+.status {
+  min-height: 1.5em;
+  margin: 0 0 0.5rem;
+}
+
+.view[hidden],
+.list[hidden],
+.empty[hidden] {
+  display: none;
+}
+
+.empty {
+  opacity: 0.7;
+}
