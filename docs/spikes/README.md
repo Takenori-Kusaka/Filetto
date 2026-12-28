@@ -106,7 +106,7 @@ Issue [#114](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/114) を�
 | **S0-024** | [S0-024-rest-mcp-ledger.md](./S0-024-rest-mcp-ledger.md) | **Hono・Fastify・node:http のどれでも REST の要件は満たせた。公式の MCP の SDK は 1 つのツール定義を stdio と Streamable HTTP の両方から同じ結果で返す。SQLite は複数の表にまたがる更新が原子的で、JSONL は 1 操作を複数行に分けると半端な操作が残った**(ADR-0005・ADR-0006 の材料) |
 | **S0-025** | [S0-025-embed-ui.md](./S0-025-embed-ui.md) | **UI を利用者のアプリへ組み込む方式を机上で 21 並べ、Web Components・ヘッドレスのコア+アダプタ・iframe と逆プロキシを見本で測った。6 つのカスタマイズの要求を全部満たしたのはヘッドレスのコア+アダプタだけ。https のページから http://localhost への接続は webkit で遮断された** |
 | **S0-026** | [S0-026-lore-read-after-write.md](./S0-026-lore-read-after-write.md) | **Lore は書き込みの命令の完了の通知の後も、店の索引の書き出しを裏で続ける。読むだけの命令はそれを待たず、直後の読み出しが一過性に「無い」と返る。内容は壊れない。間に repositoryFlush を呼ぶか、書き込みの命令に storeKeepAlive を付けると 0 回になった** |
-| **S0-027** | [S0-027-search-parts.md](./S0-027-search-parts.md) | **F-002 の検索の部品(埋め込み・日本語の BM25・ベクトルの置き場)を Node.js で測った。どれも Node.js だけで動いた。検索の質は、モデル・分かち書き・統合の比率のどれでも、25 問では差があるとは言えない。FTS5 の trigram は 2 文字の語を引けない** |
+| **S0-027** | [S0-027-search-parts.md](./S0-027-search-parts.md) | **F-002 の検索の部品(埋め込み・日本語の BM25・ベクトルの置き場)を Node.js で測った。どれも Node.js だけで動いた。検索の質は、モデル・分かち書き・統合の比率のどれでも、25 問では差があるとは言えない。FTS5 の trigram は 2 文字の語を引けない。PDF の矩形と Excel の行番号は、別の部品で補う必要が在る(7 節)** |
 
 **S0-014 は S1 の途中で生じた技術検証です。** 標準は技術検証を S0 探索ステージに置いており、**S1 で生じた検証の置き場を定義していません**([process-compass#250](https://github.com/Takenori-Kusaka/process-compass/issues/250))。**標準の改訂を待たず、S0 の記録形式を踏襲しています**([#146](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/146) の指示)。
 
