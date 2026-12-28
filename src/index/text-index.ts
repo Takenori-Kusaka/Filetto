@@ -1,0 +1,157 @@
+/**
+ * 全文検索の索引(F-002 基準18・21・40)。
+ * 単語に分けた結果を SQLite に保存し、起動のときに読み直して、メモリの上の転置索引で BM25 を計算する。
+ */
+import type { Position } from '../derived/index.js';
+import type { Ledger } from '../ledger/index.js';
+import type { Chunk } from './chunks.js';
+import type { Tokenizer } from './tokenizer.js';
+
+export interface TextHit {
+  readonly contentHash: string;
+  readonly ordinal: number;
+  readonly score: number;
+  readonly text: string;
+  readonly positions: readonly Position[];
+}
+
+/** 索引の境界。実装(BM25、SQLite)は、この型の外へ出さない */
+export interface TextIndex {
+  /** その内容のチャンクを加える。同じ contentHash が在れば丸ごと置き換える */
+  add(contentHash: string, chunks: readonly Chunk[]): void;
+  /** 消した場合 true、無ければ false */
+  remove(contentHash: string): boolean;
+  has(contentHash: string): boolean;
+  /** 点の高い順。当たらないチャンクは返さない */
+  search(query: string, options?: { readonly limit?: number; readonly only?: ReadonlySet<string> }): readonly TextHit[];
+}
+
+const K1 = 1.5;
+const B = 0.75;
+const DEFAULT_LIMIT = 20;
+
+const SCHEMA: readonly string[] = [
+  'CREATE TABLE indexed(content_hash TEXT PRIMARY KEY)',
+  `CREATE TABLE chunks(
+    content_hash TEXT NOT NULL,
+    ordinal INTEGER NOT NULL,
+    text TEXT NOT NULL,
+    positions TEXT NOT NULL,
+    tokens TEXT NOT NULL,
+    PRIMARY KEY(content_hash, ordinal)
+  )`,
+];
+
+interface Row {
+  content_hash: string;
+  ordinal: number;
+  tokens: string;
+}
+
+interface Entry {
+  readonly contentHash: string;
+  readonly ordinal: number;
+  /** 単語の数 */
+  readonly length: number;
+  readonly words: Iterable<string>;
+}
+
+export function openTextIndex(options: { readonly ledger: Ledger; readonly tokenizer: Tokenizer }): TextIndex {
+  const { ledger, tokenizer } = options;
+  ledger.migrate('text-index', SCHEMA);
+
+  /** 単語 → それを含むチャンクと、出る回数 */
+  const postings = new Map<string, Map<Entry, number>>();
+  const entries = new Map<string, Entry[]>();
+  let count = 0;
+  let totalLength = 0;
+
+  const load = (contentHash: string, ordinal: number, tokens: readonly string[]): void => {
+    const words = new Set(tokens);
+    const entry: Entry = { contentHash, ordinal, length: tokens.length, words };
+    for (const token of tokens) {
+      let posting = postings.get(token);
+      if (posting === undefined) postings.set(token, (posting = new Map()));
+      posting.set(entry, (posting.get(entry) ?? 0) + 1);
+    }
+    const own = entries.get(contentHash);
+    if (own === undefined) entries.set(contentHash, [entry]);
+    else own.push(entry);
+    count += 1;
+    totalLength += entry.length;
+  };
+  const unload = (contentHash: string): void => {
+    for (const entry of entries.get(contentHash) ?? []) {
+      for (const word of entry.words) {
+        const posting = postings.get(word);
+        posting?.delete(entry);
+        if (posting?.size === 0) postings.delete(word);
+      }
+      count -= 1;
+      totalLength -= entry.length;
+    }
+    entries.delete(contentHash);
+  };
+
+  for (const row of ledger.all<Row>('SELECT content_hash, ordinal, tokens FROM chunks ORDER BY content_hash, ordinal')) {
+    load(row.content_hash, row.ordinal, JSON.parse(row.tokens) as string[]);
+  }
+
+  const has = (contentHash: string): boolean => ledger.get('SELECT 1 FROM indexed WHERE content_hash = ?', contentHash) !== undefined;
+  const erase = (contentHash: string): void => {
+    ledger.run('DELETE FROM chunks WHERE content_hash = ?', contentHash);
+    ledger.run('DELETE FROM indexed WHERE content_hash = ?', contentHash);
+  };
+
+  return Object.freeze({
+    has,
+    add(contentHash: string, chunks: readonly Chunk[]): void {
+      const analyzed = chunks.map((chunk) => ({ chunk, tokens: tokenizer.tokens(chunk.text) }));
+      ledger.transaction(() => {
+        erase(contentHash);
+        ledger.run('INSERT INTO indexed(content_hash) VALUES(?)', contentHash);
+        for (const { chunk, tokens } of analyzed) {
+          ledger.run(
+            'INSERT INTO chunks(content_hash, ordinal, text, positions, tokens) VALUES(?, ?, ?, ?, ?)',
+            contentHash,
+            chunk.ordinal,
+            chunk.text,
+            JSON.stringify(chunk.positions),
+            JSON.stringify(tokens),
+          );
+        }
+      });
+      // 保存できてから、メモリの側を替える
+      unload(contentHash);
+      for (const { chunk, tokens } of analyzed) load(contentHash, chunk.ordinal, tokens);
+    },
+    remove(contentHash: string): boolean {
+      if (!has(contentHash)) return false;
+      ledger.transaction(() => erase(contentHash));
+      unload(contentHash);
+      return true;
+    },
+    search(query: string, searchOptions: { readonly limit?: number; readonly only?: ReadonlySet<string> } = {}): readonly TextHit[] {
+      const { limit = DEFAULT_LIMIT, only } = searchOptions;
+      const averageLength = totalLength / count;
+      const scores = new Map<Entry, number>();
+      for (const token of tokenizer.tokens(query)) {
+        const posting = postings.get(token);
+        if (posting === undefined) continue;
+        const idf = Math.log(1 + (count - posting.size + 0.5) / (posting.size + 0.5));
+        for (const [entry, frequency] of posting) {
+          if (only !== undefined && !only.has(entry.contentHash)) continue;
+          const score = (idf * frequency) / (frequency + K1 * (1 - B + (B * entry.length) / averageLength));
+          scores.set(entry, (scores.get(entry) ?? 0) + score);
+        }
+      }
+      return [...scores]
+        .sort(([a, scoreA], [b, scoreB]) => scoreB - scoreA || (a.contentHash < b.contentHash ? -1 : a.contentHash > b.contentHash ? 1 : a.ordinal - b.ordinal))
+        .slice(0, limit)
+        .map(([entry, score]) => {
+          const row = ledger.get<{ text: string; positions: string }>('SELECT text, positions FROM chunks WHERE content_hash = ? AND ordinal = ?', entry.contentHash, entry.ordinal);
+          return { contentHash: entry.contentHash, ordinal: entry.ordinal, score, text: row?.text ?? '', positions: JSON.parse(row?.positions ?? '[]') as Position[] };
+        });
+    },
+  });
+}

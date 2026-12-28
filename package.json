@@ -45,6 +45,7 @@
     "@lore-vcs/sdk": "0.16.0",
     "@modelcontextprotocol/sdk": "1.32.3",
     "hono": "5.0.5",
+    "kuromojin": "3.1.0",
     "opencc-js": "1.4.2",
     "zod": "4.6.7"
   },

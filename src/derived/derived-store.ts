@@ -19,6 +19,8 @@ export interface Segment {
   readonly text: string;
   /** 取得できなかったときは null(推定した位置を入れない) */
   readonly position: Position | null;
+  /** 直前の segment と同じ段落の続き。続きでなければ欄が無い */
+  readonly continues?: true;
 }
 
 export type DerivedStatus = 'ok' | 'unreadable' | 'failed' | 'unsupported';
@@ -47,6 +49,8 @@ export interface DerivedStore {
   /** 消した場合 true、無ければ false */
   delete(contentHash: string): boolean;
   close(): void;
+  /** 同じ SQLite のファイル。索引など、原本から作り直せるものを一緒に置くために使う */
+  readonly ledger: Ledger;
 }
 
 export class DerivedStoreError extends Error {
@@ -98,6 +102,7 @@ export function openDerivedStore(options: { derivedPath: string; clock?: () => D
   const ledger = open(options.derivedPath);
 
   return Object.freeze({
+    ledger,
     put(record: Omit<DerivedRecord, 'processedAt'>): void {
       if (!HASH.test(record.contentHash)) throw new DerivedStoreError('内容のハッシュが SHA-256 の形ではありません');
       if (record.segments.some((segment) => typeof segment.text !== 'string')) throw new DerivedStoreError('抽出テキストが文字列ではありません');
