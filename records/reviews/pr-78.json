@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 78,
+  "title": "feat: 字形の置き換えと、紛らわしい文字の検出を置く(F-002 Task-3)",
+  "body": "## 対応タスク\n\nF-002 Task-3: 字形の置き換えと、残った字・紛らわしい字の検出。受入基準 13・13-2・13-3・14・15・16。\n\n## 変更の概要\n\n**実装の方針(コア機能の段階1)**: Takenori Kusaka が 2026-12-28 に、質問への回答「この案で進める」で選んだ(Task-1・3 をまとめた質問)。**方針の文は AI の担い手の案で、本人の言葉ではない。** このタスクに当たる部分: opencc-js の簡体字→繁体字→日本の新字体の変換を、CP932 に無い漢字だけに当てる。追加の対応をデータのファイルで足せるようにする。紛らわしい文字は、Unicode の公式のデータを同梱し、検出して記録するだけにする。\n\n- `src/glyph/`: `openGlyphNormalizer`・`isCp932Encodable`・`openConfusableDetector`\n- `config/glyph/extra.json`(追加の対応。いまは空)、`config/glyph/confusables.txt`(Unicode の公式のデータ、版 18.0.0。変更せずに置いた)、出どころと条件を書いた `README.md`\n- `src/support/package-version.ts`: 入れてある部品の版を調べる(派生物に「何で作ったか」を記録するため)\n- 依存: `opencc-js` 1.4.2(MIT・Apache-2.0)\n\n**作業上の選択**: 変換しても CP932 に無い字になる場合は、変えずに残し、残った字として記録する。\n\n**基準 13-2 の対象の改め**: 最初の版は、ふつうの日本語の文書のほとんどで検出が出た(Unicode の一覧に「一」「。」「ロ」「0」が入っているため)。2026-12-28 の判定(PR #76。回答「日本語と英数字の文字だけを除く」)に合わせ、漢字・ひらがな・カタカナ・日本語の記号・ASCII を除いた。「日本語の記号」には、CP932 に在る記号のほか、復号の対応の違いで一覧に入らない「—」「〜」「−」などの一般の句読点を含めた(作業上の選択)。キリル文字・ギリシャ文字は検出する。\n\n**テストと実装の分離**: テスト(75 件)は、公開の形と約束だけを渡した別のエージェントが、実装を置く前に書いた(うち 18 件は、基準 13-2 の改めを受けて足した)。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - このタスクのテスト: 75 件が通過。CP932 に在る漢字の全部が変わらないことも含む。全体のテストも通過\n> - 最初の実装は、opencc-js が package.json を公開していないため版を読めず失敗し、版の調べ方を直した(この失敗は、自己修正の記録に数えていない)。記録に在る失敗 1 回は、2 つの作業ツリーで全体のテストを同時に流して、既存の Lore のテストが時間切れになったもの。手元の G-5 検査は、同じ理由でカバレッジの計測の回だけが落ちた(CI の結果で確かめる)\n> - 変異試験: 82.95(検出 180 / 217)\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n確定した者: 区分は、公開の経路と設定を変えない内部の部品の追加として AI の担い手が R2 と書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-002 / Task-3\nADR: ADR-0009\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "feature/F-002-task-3",
+  "merge_commit_sha": "359d9d92d6a36503477dc18931685fa469d731a1",
+  "head_sha": "f1ed110cdc853381238c2437651fe3b0d7775916",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-28T14:03:46Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-28T14:04:01Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 161780536902,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-28T14:03:20Z",
+      "head_sha": "f1ed110cdc853381238c2437651fe3b0d7775916",
+      "runs": [
+        {
+          "id": 52310202478,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
