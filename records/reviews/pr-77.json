@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 77,
+  "title": "fix: 名前が .. で始まるファイルとフォルダを、原本の外とみなさない",
+  "body": "## 対応タスク\n\nF-001 の修正(基準 31 の判定。原本ディレクトリの読み取りは Task-3 で置いた)。\n\n## 変更の概要\n\n「原本ディレクトリの中か外か」の判定が、`..` で始まるだけの名前(`..notes.txt`、`..trash` など)を「外」とみなしていた。影響は 2 つ:\n\n- 原本ディレクトリの中に在る、名前が `..` で始まるファイルを、読めず・消せず・戻せず・動かせなかった\n- ゴミ箱の設定が、原本ディレクトリの中の、名前が `..` で始まるディレクトリを受け付けていた\n\n同じ判定が 5 か所に写されていたので、`src/support/paths.ts` の `isWithin` 1 つにまとめた(`src/config/derived.ts` は正しい形だったが、同じ関数に替えた)。\n\n見つけたのは、F-002 Task-1 のテストを書いた別のエージェント。このテストと修正は、このセッションが書いた。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - 足したテストのうち、ゴミ箱の設定と原本の読み取りの 2 件は、直す前のコードで落ち、直した後に通ることを確かめた\n> - 全体のテスト・変異試験の結果: 全体のテスト 1,372 件が通過。変異試験は、新しい関数(`src/support/paths.ts`)だけを対象に流した: 100(13 件中 13 件を検出)。変えたファイル全部を対象にすると約 20 分かかるため、途中で止めた\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n確定した者: 区分は、公開の経路の形を変えない不具合の修正として AI の担い手が R2 と書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-001 / Task-3\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "fix/trash-path-inside-source",
+  "merge_commit_sha": "88bf92ce0828db465c8319653fbcf92aea89aa49",
+  "head_sha": "54ccaec58b3546b24a3441e135e28509f09e2952",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-28T14:03:39Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-28T14:03:55Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 161778787639,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-28T14:00:12Z",
+      "head_sha": "54ccaec58b3546b24a3441e135e28509f09e2952",
+      "runs": [
+        {
+          "id": 52309796199,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
