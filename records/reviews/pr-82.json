@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 82,
+  "title": "chore: テストの 1 件の上限の時間を 20 秒に延ばす",
+  "body": "## 対応タスク\n\nテストの 1 件の上限の時間を延ばす(`package.json` の `test` と `coverage`)。製品のコードは変えない。\n\n## 変更の概要\n\n- 1 件の上限を 5 秒(Vitest の既定)から 20 秒へ、前後の準備の上限を 10 秒から 30 秒へ延ばした\n- 理由: バージョンの保管(Lore)の既存のテストが、手元の Windows でほかの処理と重なると 5 秒を超え、変更と関係なく落ちることが続いた(2026-12-28 に 5 回以上)。テストの数が増えて、起きやすくなっている\n- 期待値は変えていない。時間を測るテスト(検索の時間など)は、上限の時間ではなく自分で測っているので、影響しない\n- 弱点: 本当に止まってしまうテストに気づくのが、15 秒遅くなる\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `npm test` が通ることを、push の前の検査で確かめた\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR3\n\n確定した者: 区分は、テストの実行の設定だけの変更として AI の担い手が R3 と書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "chore/test-timeout",
+  "merge_commit_sha": "1d84ecaf6ee352ed676f5fe58eefb726b5ff178b",
+  "head_sha": "c81e57ea454bc710eeb831efd967497b39a90162",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-28T23:25:13Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-28T23:25:28Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 161799294768,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-28T14:33:50Z",
+      "head_sha": "c81e57ea454bc710eeb831efd967497b39a90162",
+      "runs": [
+        {
+          "id": 52315600764,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
