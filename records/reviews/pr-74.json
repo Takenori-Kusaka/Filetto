@@ -1,0 +1,72 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 74,
+  "title": "docs: F-002 の仕様と実装計画を書き直す(ADR-0009 の部品に合わせる)",
+  "body": "## 対応タスク\n\nF-002(置いた瞬間から読める状態にするインデクシング)の機能仕様と実装計画の書き直し。製品のコードは変えない。\n\n## 変更の概要\n\nF-002 の仕様は Python の部品を名指ししていて、未確定事項が 5 件あった。ADR-0004(TypeScript、Xberg)と ADR-0009(検索の部品)に合わせて書き直し、未確定事項を閉じた。**文は AI の担い手の起案**。\n\n- `specs/F-002/spec.md`: 受入基準 44 件。番号は振り直していない(欠番は 7-2・9・10・34)。変えた基準と理由は、仕様の「前の版からの変更」の表\n- `specs/F-002/plan.md`: 9 タスク\n- `context/projects/P-001.md`: 前提 16〜19 を登録した\n- `docs/project-brief.md`: 5.3。品質条件 QC-03 の派生物の置き場の文言(`.filetto/` → 原本のディレクトリの外の、設定したディレクトリ)\n\n意味の変わる点:\n\n- 原本の削除の後も派生物を残す定めを、**ゴミ箱に在る間だけ**へ改めた(完全に消したファイルの抽出テキストが残らないように)\n- 「100 字未満は読み取れなかったもの」を、画像と PDF に限った\n- 上書き更新の前の内容をバージョンとして保管する呼び出し(F-001 基準 15)を、この機能が受ける。**走査の間に 2 回以上書き換えられた途中の内容は残らない**\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `spec-lint`・`check-context-refs`: 通過\n> - 受入基準 44 件が、9 タスクのどれか 1 つに重なりなく対応することを、スクリプトで照合した\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n確定した者: 区分は、受入基準とデータの持ち方を定める文書の変更として AI の担い手が R2 と書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nADR: ADR-0009\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "docs/f002-rewrite",
+  "merge_commit_sha": "f94851497cfc2f93027eb63e1fe2865d1e45497a",
+  "head_sha": "fa48d054020570d5abcfa329d6a6eb682bc17d09",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-28T11:35:54Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-28T11:36:08Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 161699566558,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-28T11:35:39Z",
+      "head_sha": "fa48d054020570d5abcfa329d6a6eb682bc17d09",
+      "runs": [
+        {
+          "id": 52286523905,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [
+    {
+      "author_association": "OWNER",
+      "body": "G-2: 通過\n確認した項目: 判定者が基準の項目ごとに書いた確認は無い(下の写しのとおり、質問への回答で判定した)\n引き受けた前提: なし(未検証の前提は、仕様の前提の表と P-001 の前提 6・16〜19 に在る)\n\n---\n\n**この判定は、判定者(価値責任者の席の責任者 Takenori Kusaka)が質問のツール(AskUserQuestion)への回答で行ったものです。AI の担い手(Claude Code のセッション)が、質問の文と選ばれた回答を写しています。** AI の判断ではありません(構成の `guard.performerRecord: true`)。\n\n- 回答の日: 2026-12-28。対象: この PR の `specs/F-002/spec.md`(受入基準 44 件。文は AI の担い手の起案)\n- 質問(要旨): 「【G-2 要件合意: F-002(…)の受入基準 44 件】…前の版から意味を変えた主な点: (1) 完全に消したファイルの抽出テキストは残さない… (2) 100 字未満を『読み取れなかったもの』とするのは、画像と PDF だけにする… (3) 上書き更新の前の内容をバージョンとして保管する呼び出しを、この機能が受ける。原本のフォルダを一定の間隔(既定 60 秒)で走査して変化を見つけるので、走査の間に 2 回以上書き換えられた途中の内容は残らない。(4) PowerPoint の位置は、スライド番号までになる… 確かめていただきたい 1 問: この基準をすべて満たしても、作りたかったものにならない場合はありませんか。」\n- 回答(原文): 「G-2: 通過」 — 選択肢の説明: 「受入基準 44 件を承認する。この回答を PR #74 のレビューへ写す。」\n- 企画書の改訂(5.3)は、同じときの別の質問「【事業決裁者・価値責任者の決定: 企画書の品質条件 QC-03 の文言】」への回答(原文)「5.3 として改める」による(2026-12-28)\n",
+      "commit_id": "fa48d054020570d5abcfa329d6a6eb682bc17d09",
+      "id": 6529807140,
+      "state": "COMMENTED",
+      "submitted_at": "2026-12-28T11:35:48Z",
+      "user": {
+        "id": 22556919,
+        "login": "Takenori-Kusaka",
+        "type": "User"
+      },
+      "edited_by": null
+    },
+    {
+      "author_association": "OWNER",
+      "body": "G-4: 通過\n確認した項目: 判定者が基準の項目ごとに書いた確認は無い(下の写しのとおり、質問への回答で判定した)\n\n---\n\n**この判定は、判定者(価値責任者の席の責任者 Takenori Kusaka)が質問のツール(AskUserQuestion)への回答で行ったものです。AI の担い手(Claude Code のセッション)が、質問の文と選ばれた回答を写しています。** AI の判断ではありません(構成の `guard.performerRecord: true`)。\n\n- 回答の日: 2026-12-28。対象: この PR の `specs/F-002/plan.md`(9 タスク。文は AI の担い手の起案)\n- 質問(要旨): 「【G-4 機能仕様承認: F-002 の実装計画(9 タスク)】…Task-1 派生物の置き場 / Task-2 抽出 / Task-3 字形の置き換え / Task-4 分かち書きと全文検索 / Task-5 モデルの取得・埋め込み・統合 / Task-6 走査と処理待ちの列 / Task-7 バージョンの保管へつなぐ / Task-8 通しの処理と付記 / Task-9 派生物の削除と起動へのつなぎ・計測。44 件の基準が、どれか 1 つのタスクに重なりなく対応することを機械で照合しました。…検索の画面と API は F-003 なので、この計画が終わっても、利用者から見える検索はまだ出来ません。」\n- 回答(原文): 「G-4: 通過」 — 選択肢の説明: 「実装計画を承認する。取り込んだ後、Task-1〜3 の実装の方針をお聞きして着手する。」\n",
+      "commit_id": "fa48d054020570d5abcfa329d6a6eb682bc17d09",
+      "id": 6529807496,
+      "state": "COMMENTED",
+      "submitted_at": "2026-12-28T11:35:50Z",
+      "user": {
+        "id": 22556919,
+        "login": "Takenori-Kusaka",
+        "type": "User"
+      },
+      "edited_by": null
+    }
+  ],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
