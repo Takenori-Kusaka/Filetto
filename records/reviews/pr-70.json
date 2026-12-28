@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 70,
+  "title": "feat: Vue と Svelte のアダプタに、ストアを包んで返す入口を置く(F-004 Task-10)",
+  "body": "## 対応タスク\n\nF-004 Task-10: Vue と Svelte のアダプタに、コアのストアを包んで返す入口を置く。コアの属性の組を返す関数の名前の規則を検査する。試験用のホストのページを、包んだストアを展開するだけの書き方へ改める。受入基準 31・32・33・29。\n\n## 変更の概要\n\n基準 31〜33 と Task-10 は、Takenori Kusaka が 2026-12-28 に G-2・G-4 を通過と判定した(PR #68 のレビュー)。\n\n- `@filetto/vue` と `@filetto/svelte` に `useFiletto(store)` を足した。**入口の名前と、状態を `.state` で読む形は、作業上の選択として AI の担い手が決めた**(判定の質問の選択肢の説明に書いて示してある)\n  - 戻り値は、渡したストアと同じ操作を同じ名前で持つ。名前が `get` で始まり `Props` で終わる関数の戻り値は、その枠組みの要素へそのまま展開できる形(Task-9 の `toVueProps`・`toSvelteProps` を通した形)になる\n  - `.state` と、`get` で始まる関数を読んだテンプレート・効果は、状態が変わると再実行される。利用者は、読み替えの関数も、状態を式へ渡す書き方も書かない\n  - 個別の関数の名前はアダプタに書いていない(名前の規則で見分ける。コアへ操作を足しても、アダプタは変えなくて済む)\n- **Svelte のアダプタは、Svelte 5 へ依存するようになった**(`peerDependencies` に `svelte >=5.7`)。Svelte の反応性へは、Svelte が公開している `svelte/reactivity` の `createSubscriber` でつなぐ。**Svelte のコンパイラを通すファイル(`.svelte`・`.svelte.ts`)は使っていない**(ふつうの TypeScript のまま)。そのため、PR #68 に書いた「利用者のビルドがアダプタのファイルを Svelte のコンパイラへ通せるかは未確認」という懸念は、この実装には当たらない\n- 試験用のページ(`tests/e2e/hosts/vue/App.vue`・`svelte/App.svelte`)を、`useFiletto` で包んでそのまま展開する書き方へ改めた\n- いまの入口(`useFilettoStore`・`toReadable`・`toVueProps`・`toSvelteProps`)は残した\n\n**既存のテストの期待値の改め(基準 31 の承認による。改めたのは、実装を置く前に、テストを書いた別のエージェント)**:\n\n| `tests/adapters/adapters.test.ts` の箇所 | 改める前 | 改めた後 |\n| --- | --- | --- |\n| `[7] 公開の名前` | `@filetto/vue` は `toVueProps`・`useFilettoStore`、`@filetto/svelte` は `toReadable`・`toSvelteProps` | それぞれへ `useFiletto` を足した |\n| `[2]` の 1 件目 | `dependencies`・`peerDependencies` のどちらにも `svelte` が無い | `peerDependencies` に在り、`dependencies` には無い |\n| `[2]` の 2 件目 | `svelte` で始まるモジュールを import していない | import してよいのは `svelte/reactivity` だけで、`.svelte`・`.svelte.ts`・`.svelte.js` のファイルが無い |\n| `[9] package.json` の svelte の行 | `peerDependencies` は `@filetto/core` だけ | `@filetto/core` と `svelte` |\n\n`tests/e2e/adapters.test.ts` の `[17]`(Task-9 で足した、ページが `toVueProps`・`toSvelteProps` を import していることの検査)も、ページが `useFiletto` だけを使い、読み替えの関数と Svelte の `$` のストアの参照を含まないことの検査へ改めた。\n\n**実装の途中で見つかった誤り(直してある)**: `useFiletto` の引数の型の制約を、このセッションが誤った形(`subscribe(listener: (state: never) => void)`)でテストの担当へ渡していた。その形では、コアのストアを TypeScript から型つきで渡せない。実行時の振る舞いには出ないため、単体のテストとブラウザの試験は通り、型検査だけが落ちた。テストの担当が、キャストで隠さずに原因を報告した。制約を `subscribe(listener: never)` へ直し、利用者の書き方のままで戻り値の状態に型が付くことを確かめる検査を 2 件足した(`state` の型が `any` へ崩れた場合は、この検査では検出できない)。\n\n**残ること**:\n\n- Vue の `useFiletto` を、効果の範囲(コンポーネント)の外で呼んだ場合、購読は解除されない(`useFilettoStore` と同じ)\n- 配る形(JS と型定義へまとめたパッケージ)は、まだ無い\n\n**テストと実装の分離**: 単体のテスト(包む入口 48 件・名前の規則 7 件)、既存のテストの改め、ページの書き換えは、約束 9 項目だけを渡した別のエージェントが、実装を置く前に書いた(型の検査 2 件と `StoreLike` の 1 行は、上の誤りを直した後に同じエージェントが足した)。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `npm test`: 1293 件が通過、1 件が skip。ブラウザの試験(アダプタ): 66 件が通過、9 件が skip。Vue と Svelte のページは、`useFiletto` で包んで展開するだけで、一覧・ダブルクリックでの移動・削除と復元・キーボード操作(選択が変わると `aria-selected` が替わる)・誤りの表示が働いた。chromium・firefox・webkit(手元の Windows)\n> - 自己修正(`self-heal`): 失敗の反復 0 回で通過(型検査の失敗は、上のとおり別に直した)\n> - 変異試験: 83.61(検出 51 / 生き残り・未被覆 10)\n> - アダプタの大きさ(gzip。枠組みは含めない): Vue 493 バイト、Svelte 428 バイト(要求は各 2 KB 以下)\n> - `g5-local.mjs --no-install`: 通過。`npm ci` が通ることを確かめた\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR1\n\n確定した者: 区分は、公開インタフェース(アダプタの公開 API)へ足す変更として AI の担い手が R1 と書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-004 / Task-10\nADR: ADR-0007\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n",
+  "head_ref": "feature/F-004-task-10",
+  "merge_commit_sha": "51fabe443fc6b38445b973ffc3e47ad1df616938",
+  "head_sha": "5eab39568ce8df87cee923d1eb87c08880b677e0",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-28T08:05:50Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-28T08:06:06Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 161399901932,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-28T00:19:10Z",
+      "head_sha": "5eab39568ce8df87cee923d1eb87c08880b677e0",
+      "runs": [
+        {
+          "id": 52192816236,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
