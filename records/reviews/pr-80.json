@@ -1,0 +1,49 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 80,
+  "title": "feat: 文書から文字と原本内の位置を取り出す抽出器を置く(F-002 Task-2)",
+  "body": "## 対応タスク\n\nF-002 Task-2: 抽出を子プロセスで行い、形式ごとのテキストと原本内の位置を返す。受入基準 7・8・25・26・29・30・31・32・33・38・39。\n\n## 変更の概要\n\n**実装の方針(コア機能の段階1)**: Takenori Kusaka が 2026-12-28 に、質問への回答「この案で進める」で選んだ。**方針の文は AI の担い手の案で、本人の言葉ではない。** 案の内容: (1) サーバーが抽出用の子プロセスを起こし、中で Xberg を動かす。数は環境変数(既定 1) (2) 1 件の上限の時間は環境変数(既定 300 秒)。超えたか落ちたら、その 1 件を失敗として記録し、起こし直して次へ進む (3) 戻り値は、読む順の「文字列 + 原本内の位置」。位置の定義はデータのファイルに置く (4) Excel は、空でないセルを行ごとに並べる (5) 画像は常に OCR、PDF はテキスト層が無ければ OCR(判定は Xberg に任せる) (6) 子プロセスは原本を直接開かず、サーバーが読んだ内容を渡す。PDF の矩形は ADR-0010(pdf.js で補う)。\n\n- `src/extract/extractor.ts`: 子プロセスの管理(列、上限の時間、落ちたときの起こし直し)\n- `src/extract/worker.ts`: 子プロセスの中身(Xberg・SheetJS・pdf.js)\n- `src/extract/pdf-lines.ts`: PDF の段落を、文字の座標で行に分けて矩形を付ける。1 字ずつ空白の入る文書の空白を詰める\n- `src/extract/segments.ts`: 「文字列 + 位置」への組み立て\n- `config/positions.json`: 形式 → 位置の表現の名前\n- `src/config/extract.ts`: `FILETTO_EXTRACT_CONCURRENCY`・`FILETTO_EXTRACT_TIMEOUT_SECONDS`\n- 依存: `@xberg-io/xberg` 1.5.5(MIT)、`pdfjs-dist` 6.5.438(Apache-2.0)、`xlsx`(SheetJS)0.20.3(Apache-2.0)\n\n**作業上の選択(AI の担い手が決めた)**:\n\n- **SheetJS を足した**。Xberg の Excel の格子は先頭の空の行と列を落とすので、添字が実際の行番号と合わない(コーパスの 14 シート中 8 シートでずれた)。SheetJS で値の始まる位置を求めて補い、格子の値がその位置に在ることを確かめる。食い違えば位置なしにする(推定しない)。npm に在る版は古いので、公式の配布元(`cdn.sheetjs.com`)から版を固定して入れる\n- 100 字の判定は、空白を含む全部の文字の数で行う\n- 一部のページだけ OCR を使った PDF でも、テキスト層の在るページは行ごとの矩形にする\n\n**分かっている弱点**:\n\n- テキスト層のある PDF でも、Xberg の判定で OCR が動いて時間のかかるものが在る(28 ページの digital-04.pdf で約 9 秒、47 ページの digital-03.pdf で約 20 秒。OCR を切ると 1 秒未満だが、digital-03.pdf は文字が 2 割減る)\n- 矩形は、行の文字の半分以上が一致すれば付ける(ADR-0010 決定3)。一致が低い行の矩形は、行の一部しか囲まないことがある\n- `worker.ts` は子プロセスの中で動くので、カバレッジと変異試験に数えられない\n\n**テストと実装の分離**: テスト(166 件)は、公開の形と約束だけを渡した別のエージェントが書いた。最初の 80 件は実装を置く前。PDF の行ごとの矩形の 18 件は、その実装を置く前。行分けと組み立ての単体テスト(68 件)は、実装の後に、関数の本体を読ませずに書かせた。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - このタスクのテストは全部通過。ビルドした形(`dist/`)でも Excel 1 件の抽出が動いた\n> - 単体テストが実装の誤りを 1 件見つけ、直した(並びの末尾の短い断片が、離れた場所の同じ字に当たると、別の行として分けていた)\n> - 変異試験(単体テストだけで流した。`worker.ts`・`extractor.ts` は対象外): 85.59(検出 386 / 451)。抽出の全部のテストを使う形では約 18 分かかるため、途中で止めた\n> - コーパスの PDF での矩形の付いた行: kochi-04・05・09・10 と digital-01・04 は全部、kakei-02 は 1,054 行中 1,033、kaminokawa-03 は 106 行中 99(最後の修正の前の計測)\n> - OCR のテストは、CI で毎回 OCR のモデルを取得する\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n確定した者: 区分は、公開の経路を変えない内部の部品の追加として AI の担い手が R2 と書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-002 / Task-2\nADR: ADR-0010\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "feature/F-002-task-2",
+  "merge_commit_sha": "6f8f55f6c070b4eabf395767278cb3adc3d80104",
+  "head_sha": "36a31b414a3241fc38ea62d4b3498c67d2fa67a6",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-28T14:19:44Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-28T14:20:00Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 161790104475,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-28T14:18:52Z",
+      "head_sha": "36a31b414a3241fc38ea62d4b3498c67d2fa67a6",
+      "runs": [
+        {
+          "id": 52312924110,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 52312898983,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
