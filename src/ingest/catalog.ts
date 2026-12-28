@@ -40,6 +40,8 @@ export interface Catalog {
   next(): { readonly contentHash: string; readonly file: CatalogFile } | undefined;
   /** その内容の処理が済んだ(成功でも失敗でも) */
   complete(contentHash: string): void;
+  /** 処理済みの内容を、列の最後へ戻す。一覧に無い内容なら何もしない。もともと処理待ちなら順番も変えない */
+  requeue(contentHash: string): void;
   /** 処理待ちの内容を持つファイルの数 */
   pendingCount(): number;
   isPending(path: string): boolean;
@@ -228,6 +230,9 @@ export function openCatalog(options: CatalogOptions): Catalog {
     },
     complete(contentHash: string): void {
       ledger.run('UPDATE source_contents SET done = 1 WHERE content_hash = ?', contentHash);
+    },
+    requeue(contentHash: string): void {
+      ledger.run('UPDATE source_contents SET done = 0, sequence = (SELECT MAX(sequence) + 1 FROM source_contents) WHERE content_hash = ? AND done = 1', contentHash);
     },
     pendingCount(): number {
       const row = ledger.get<{ count: number }>('SELECT COUNT(*) AS count FROM source_files JOIN source_contents USING(content_hash) WHERE done = 0');
