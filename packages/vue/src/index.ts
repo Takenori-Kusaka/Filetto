@@ -38,3 +38,44 @@ export function toVueProps(props: object): Record<string, unknown> {
   }
   return result;
 }
+
+/** 属性の組を返す関数の名前の形(コアの約束: get で始まり Props で終わる) */
+const PROPS_GETTER = /^get.+Props$/;
+
+/**
+ * コアのストアを包んで返す。操作は同じ名前でそのまま呼べる。
+ * - 属性の組を返す関数(get…Props)の戻り値は、v-bind でそのまま展開できる形(toVueProps を通した形)になる
+ * - state と、get で始まる関数を読んだテンプレート・効果は、状態が変わると再実行される
+ * 効果の範囲(コンポーネント)が破棄されると、購読を解除する。
+ */
+export function useFiletto<Store extends { getState(): unknown; subscribe(listener: never): () => void }>(
+  store: Store,
+): Store & { readonly state: ReturnType<Store['getState']> } {
+  const subscribable = store as unknown as FilettoStore<unknown>;
+  const current = shallowRef(subscribable.getState());
+  const stop = subscribable.subscribe((next) => {
+    current.value = next;
+  });
+  if (getCurrentScope() !== undefined) onScopeDispose(stop);
+  return new Proxy(store, {
+    get(target, key) {
+      if (key === 'state') return current.value;
+      const value = (target as Record<PropertyKey, unknown>)[key];
+      if (typeof value !== 'function' || typeof key !== 'string') return value;
+      const call = value as (...args: unknown[]) => unknown;
+      if (PROPS_GETTER.test(key)) {
+        return (...args: unknown[]) => {
+          void current.value;
+          return toVueProps(call.apply(target, args) as object);
+        };
+      }
+      if (key.startsWith('get')) {
+        return (...args: unknown[]) => {
+          void current.value;
+          return call.apply(target, args);
+        };
+      }
+      return call.bind(target);
+    },
+  }) as Store & { readonly state: ReturnType<Store['getState']> };
+}

@@ -3,11 +3,12 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Filetto のコアの状態を、Svelte のストアの約束へ合わせるアダプタ(Svelte への依存は無い)",
+  "description": "Filetto のコアの状態を、Svelte のストアの約束と Svelte 5 の反応性へつなぐアダプタ",
   "exports": {
     ".": "./src/index.ts"
   },
   "peerDependencies": {
-    "@filetto/core": "0.0.0"
+    "@filetto/core": "0.0.0",
+    "svelte": ">=5.7"
   }
 }
