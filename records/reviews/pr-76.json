@@ -1,0 +1,72 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 76,
+  "title": "docs: F-002 の位置の表と基準 13-2 を改め、ADR-0010(PDF の座標を pdf.js で補う)を足す",
+  "body": "## 対応タスク\n\nF-002 の機能仕様の改訂(基準 30 の表・基準 13-2)と、判断記録 ADR-0010。製品のコードは変えない。\n\n## 変更の概要\n\nTask-2・3 の実装の準備で分かったことを受けた改訂。**文は AI の担い手の起案**。\n\n- `specs/F-002/spec.md`\n  - 基準 30 の表の PDF の行: 矩形を、テキスト層のある PDF では行ごとに持つことを書いた\n  - 基準 13-2: 検出の対象から、漢字・ひらがな・カタカナ・日本語の記号・ASCII の文字を除いた\n- `context/decisions/0010-pdf-positions-pdfjs.md`(新設): PDF の文字の座標を pdf.js で補う\n- `docs/spikes/S0-027-search-parts.md`: **6 節の誤りの訂正**(PDF の矩形は多くの文書で取れない。Excel の格子の添字は実際の行番号ではない)と、pdf.js での実測、文字の間に空白の入る PDF の件\n- `context/projects/P-001.md`・`docs/spikes/README.md`: 参照を足した\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `spec-lint`・`check-decisions`・`check-context-refs`: 通過\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n確定した者: ADR-0010 の区分 R2 は、Takenori Kusaka が質問の選択肢に示した区分を含めて選んだ。仕様の改訂の区分は AI の担い手が R2 と書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nADR: ADR-0010\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "docs/f002-positions",
+  "merge_commit_sha": "cf529d101473102ccd0d299801468c971d1486e5",
+  "head_sha": "0acf56add9f87997816375d40290c3ffd59eaeec",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-28T13:35:37Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-28T13:36:01Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 161747089504,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-28T13:04:34Z",
+      "head_sha": "0acf56add9f87997816375d40290c3ffd59eaeec",
+      "runs": [
+        {
+          "id": 52300757648,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [
+    {
+      "author_association": "OWNER",
+      "body": "G-2: 通過\n確認した項目: 判定者が基準の項目ごとに書いた確認は無い(下の写しのとおり、質問への回答で判定した)\n引き受けた前提: なし\n\n---\n\n**この判定は、判定者(Takenori Kusaka)が質問のツール(AskUserQuestion)への回答で行ったものです。AI の担い手(Claude Code のセッション)が、質問の文と選ばれた回答を写しています。** AI の判断ではありません(構成の `guard.performerRecord: true`)。回答の日: 2026-12-28。\n\n- 質問 1(要旨): 「【G-2 要件合意: F-002 基準 30 の位置の表の改め(PDF)】…手元の PDF 16 件を調べると、11 件はページ番号だけが取れ、矩形が 1 つも取れませんでした…改訂案: 『ページ番号 + 矩形。矩形が取れない部分は、ページ番号だけ』。…」 — 選択肢: G-2: 通過(ページ番号だけも認める) / 矩形まで必ず取る / 差し戻し。回答(原文): 「矩形まで必ず取る」。**改訂案は採られず、基準 30 の「ページ番号 + 矩形」が保たれた**。この PR の表の変更(行ごと・段落ごとの補い)は、続く G-3 の質問に「矩形は、段落ではなく行ごとに持ちます」と示し、その回答で受けたもの\n- 質問 2(要旨): 「【G-2 要件合意: F-002 基準 13-2(紛らわしい文字の検出)の改め】…一覧には『一』『正』『。』、カタカナの『イ』『ロ』、数字の『0』『1』など、ふつうの日本語の文書の文字が多く入っています…」 — 選択肢: 日本語と英数字の文字だけを除く / CP932 に無い文字に限る / 今の定めのまま / 検出をやめる。回答(原文): 「日本語と英数字の文字だけを除く」 — 選択肢の説明: 「G-2: 通過。対象から、漢字・ひらがな・カタカナ・日本語の記号・ASCII の文字を除く。キリル文字やギリシャ文字は検出される。」\n",
+      "commit_id": "0acf56add9f87997816375d40290c3ffd59eaeec",
+      "id": 6530725615,
+      "state": "COMMENTED",
+      "submitted_at": "2026-12-28T13:03:51Z",
+      "user": {
+        "id": 22556919,
+        "login": "Takenori-Kusaka",
+        "type": "User"
+      },
+      "edited_by": null
+    },
+    {
+      "author_association": "OWNER",
+      "body": "G-3: 通過\n確認した項目: 判定者が基準の項目ごとに書いた確認は無い(下の写しのとおり、質問への回答で判定した)\n判定した判断記録: ADR-0010\n\n---\n\n**この判定は、判定者(Takenori Kusaka)が質問のツール(AskUserQuestion)への回答で行ったものです。AI の担い手(Claude Code のセッション)が、質問の文と選ばれた回答を写しています。** AI の判断ではありません(構成の `guard.performerRecord: true`)。回答の日: 2026-12-28。 質問には AI の担い手の推奨と理由が付いていました(リスク区分 R2)。判定は、ADR-0010 の本文を起こす前に受けています。\n\n- 質問(要旨): 「【G-3 技術設計判断: PDF の矩形を求める部品】…PDF の文字の座標だけを Mozilla の pdf.js(pdfjs-dist 6.5.438、Apache-2.0)で読んで、行ごとに照らし合わせます。結果: …9,010 行のうち、8,945 行(99.3%)で文字の 9 割以上が一致し、矩形が求まりました。…一致が半分に満たない行は、基準 32 のとおり『位置なし』と記録し、推測の矩形は入れません。…」 — 選択肢: pdf.js で座標を補う (Recommended) / PDFium(WebAssembly)も測ってから決める\n- 回答(原文): 「pdf.js で座標を補う (Recommended)」\n",
+      "commit_id": "0acf56add9f87997816375d40290c3ffd59eaeec",
+      "id": 6530726100,
+      "state": "COMMENTED",
+      "submitted_at": "2026-12-28T13:03:53Z",
+      "user": {
+        "id": 22556919,
+        "login": "Takenori-Kusaka",
+        "type": "User"
+      },
+      "edited_by": null
+    }
+  ],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
