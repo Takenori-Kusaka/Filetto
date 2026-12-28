@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 75,
+  "title": "feat: 派生物の置き場(内容のハッシュを主キーにした保存)を置く(F-002 Task-1)",
+  "body": "## 対応タスク\n\nF-002 Task-1: 派生物の置き場(設定の読み取りと、内容ハッシュを主キーにした保存・取り出し・削除)。受入基準 1・2・4・6・36。\n\n## 変更の概要\n\n**実装の方針(コア機能の段階1)**: Takenori Kusaka が 2026-12-28 に、質問への回答「この案で進める」で選んだ(Task-1・3 をまとめた質問)。**方針の文は AI の担い手の案で、本人の言葉ではない。** このタスクに当たる部分: 環境変数 `FILETTO_DERIVED_PATH`(必須。未設定か、原本と同じ・その中なら起動を中止)。その中に SQLite のファイルを 1 つ置き、内容の SHA-256 を主キーに持つ。F-001 の台帳とは別のファイルにし、丸ごと消しても原本から作り直せる形にする。道具の版を一緒に記録する。\n\n- `src/config/derived.ts`: 設定の読み取り\n- `src/derived/`: `openDerivedStore`(`derived.db`)と `contentHashOf`。抽出テキストと原本内の位置・状態・道具の版・処理の記録を持つ\n- チャンクと埋め込みの置き場は、使う側と同じ変更(Task-4・5)で足す\n\n**この PR に無いもの**:\n\n- **起動の入口へのつなぎ(基準 36 の「起動を中止する」)**。設定の読み取りが誤りを投げるところまで。つなぐのは計画のとおり Task-9 で、テストは `it.todo` として名前だけ置いた\n- 位置と処理の記録の欄へ、画像のバイト列などを入れることの検査(抽出テキストの欄だけを検査している)\n\n**見つけたこと(この PR では直していない)**: 原本の中に在る、名前が `..` で始まるディレクトリ(`<原本>/..x`)を、ゴミ箱の設定(`src/config/trash.ts`)は「原本の外」と判定して受け付ける。この PR の `derived.ts` では拒む。ゴミ箱の側は別の PR で直す。\n\n**テストと実装の分離**: テスト(46 件)は、公開の形と約束 10 項目だけを渡した別のエージェントが、実装を置く前に書いた。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - このタスクのテスト: 46 件が通過、1 件が todo。全体のテストと手元の G-5 検査も通過\n> - 自己修正の記録に失敗が 1 回在る。このタスクのテストの失敗ではなく、2 つの作業ツリーで全体のテストを同時に流したため、既存の Lore のテストが 5 秒の上限を超えたもの。順に流し直して通過した\n> - 変異試験: 92.31(検出 84 / 生き残り・未被覆 7)\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n確定した者: 区分は、公開の経路と設定を変えない内部の部品の追加として AI の担い手が R2 と書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-002 / Task-1\nADR: ADR-0009\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "feature/F-002-task-1",
+  "merge_commit_sha": "6eccdccdf6e5c324671f4bbeccab5c9ce20f5ab0",
+  "head_sha": "9a90f4fd9ebabff73571b9d228c388640616d298",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-28T13:35:44Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-28T13:35:58Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 161748011862,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-28T13:06:15Z",
+      "head_sha": "9a90f4fd9ebabff73571b9d228c388640616d298",
+      "runs": [
+        {
+          "id": 52300671923,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
