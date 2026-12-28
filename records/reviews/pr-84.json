@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 84,
+  "title": "feat: 走査で見つけた内容をバージョンとして保管する(F-002 Task-7)",
+  "body": "## 対応タスク\n\nF-002 Task-7: 新しい内容を見つけたときに、バージョンとして保管する。受入基準 43・44(F-001 基準 15 の呼び出し元)。\n\n## 変更の概要\n\n**実装の方針(コア機能の段階1)**: Takenori Kusaka が 2026-12-28 に、質問への回答「この案で進める」で選んだ(Task-6・7 をまとめた質問)。**方針の文は AI の担い手の案で、本人の言葉ではない。** このタスクに当たる部分: (6) 新しい内容を見つけたら、抽出の前にバージョンとして保管する(対応しない形式のファイルも対象)。保管領域は原本と同じくらいの容量を使う(最初の内容も保管するため) (7) 保管に失敗したら記録して、次の走査でやり直す。\n\n- `src/ingest/version-keeper.ts`: `openVersionKeeper`。一覧のファイルのうち、最後に保管したバージョンと内容が違うものを保管する。読んだ内容のハッシュが一覧と違うとき(走査の後の書き換え)は保管せず、次の回へ回す\n- `src/ingest/read-source.ts`: 原本を読み、内容とハッシュを返す\n- **`src/ingest/catalog.ts` の修正**: Filetto の外で移動したファイルの移動先が「書き込みの途中かもしれない」として次の走査へ回ると、消えた側だけが先に記録され、識別子と保管済みのバージョンが引き継がれなかった。同じ大きさの新しいファイルが次へ回っている間は、消えた側も次まで待つようにした。見つけたのは、Task-6 のテストを書いた別のエージェント\n\n**この PR に無いもの**:\n\n- 起動へのつなぎ(Task-9)。それまでは、上書きの前の内容はまだ保管されない\n- 失敗を標準エラー出力へ記録すること(基準 44 の一部)。つなぐ側(Task-9)で行う\n\n**テストと実装の分離**: 保管のテスト(28 件)は、公開の形と約束 9 項目だけを渡した別のエージェントが、実装を置く前に書いた。移動の修正のテスト(3 件)は、このセッションが、直す前に書いた(2 件が落ちることを確かめてから直した)。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `tests/ingest` の 75 件と、全体のテストが通過。自己修正の反復は 0 回\n> - 本物のバージョンの保管(Lore)を使うテストは 1 件で、ほかは偽物の保管を使う\n> - 変異試験(新しい 2 ファイル): 95.45(検出 42 / 44)\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n確定した者: 区分は、公開の経路を変えない内部の部品の追加として AI の担い手が R2 と書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-002 / Task-7\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "feature/F-002-task-7",
+  "merge_commit_sha": "d09a2ac937baa56673255ddf72b350760c5835ac",
+  "head_sha": "ec36f6044c857b54c5cff710547cae1a071ab738",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-28T23:36:02Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-28T23:36:38Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 162118078263,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-28T23:35:55Z",
+      "head_sha": "ec36f6044c857b54c5cff710547cae1a071ab738",
+      "runs": [
+        {
+          "id": 52409013757,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
