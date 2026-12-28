@@ -1,5 +1,6 @@
 /** 派生物(抽出テキスト・索引など)の置き場の設定。運用に依る値は環境変数から読む(context/standards/extensibility.md) */
 import path from 'node:path';
+import { isWithin } from '../support/paths.js';
 import { ConfigError } from './index.js';
 
 /** 派生物のディレクトリ。原本ディレクトリの外に置く */
@@ -14,8 +15,6 @@ export function loadDerivedConfig(env: Readonly<Record<string, string | undefine
   const raw = env[ENV_DERIVED_PATH];
   if (raw === undefined || raw === '') throw new ConfigError([ENV_DERIVED_PATH]);
   const derivedPath = path.resolve(raw);
-  const relative = path.relative(path.resolve(options.sourcePath), derivedPath);
-  const outside = relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative);
-  if (!outside) throw new ConfigError([ENV_DERIVED_PATH]);
+  if (isWithin(derivedPath, path.resolve(options.sourcePath))) throw new ConfigError([ENV_DERIVED_PATH]);
   return { derivedPath };
 }

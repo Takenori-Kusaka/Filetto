@@ -3,6 +3,7 @@ import path from 'node:path';
 import type { History, OperationVia } from '../history/index.js';
 import { SourceNotFoundError } from '../storage/index.js';
 import type { SourceRoot } from '../storage/index.js';
+import { isWithin } from '../support/paths.js';
 import type { FileKeys } from './file-keys.js';
 
 /**
@@ -48,11 +49,6 @@ function isPresent(target: string): boolean {
   } catch {
     return false;
   }
-}
-
-function isWithin(inner: string, outer: string): boolean {
-  const relative = path.relative(outer, inner);
-  return relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative));
 }
 
 export function openFileMover(options: { source: SourceRoot; history: History; fileKeys?: FileKeys }): FileMover {

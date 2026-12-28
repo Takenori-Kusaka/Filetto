@@ -48,6 +48,7 @@ describe('ゴミ箱の置き場の設定の読み取り(loadTrashConfig)', () =>
     it.each([
       ['原本ディレクトリと同じ', (): string => sourcePath],
       ['原本ディレクトリの中(<sourcePath>/trash)', (): string => path.join(sourcePath, 'trash')],
+      ['原本ディレクトリの中の、名前が .. で始まるもの(<sourcePath>/..trash)', (): string => path.join(sourcePath, '..trash')],
       ['原本ディレクトリの中の深い階層(<sourcePath>/a/trash)', (): string => path.join(sourcePath, 'a', 'trash')],
     ] as ReadonlyArray<readonly [string, () => string]>)(
       'Task-4 値が %s のとき、ConfigError を投げ、missing に FILETTO_TRASH_PATH を含む',

@@ -6,6 +6,7 @@ import * as fs from 'node:fs';
 import * as fsp from 'node:fs/promises';
 import * as path from 'node:path';
 import type { Readable } from 'node:stream';
+import { isWithin } from '../support/paths.js';
 
 /** 原本ディレクトリの外を指すパス */
 export class OutsideRootError extends Error {
@@ -72,11 +73,6 @@ function normalize(requested: string): string {
   return kept.join('/');
 }
 
-function isInside(realRoot: string, realTarget: string): boolean {
-  const relative = path.relative(realRoot, realTarget);
-  return relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative));
-}
-
 function toEntry(normalized: string, fallbackName: string, stats: fs.Stats): SourceEntry {
   const isDirectory = stats.isDirectory();
   return {
@@ -108,7 +104,7 @@ export async function openSourceRoot(rootPath: string): Promise<SourceRoot> {
     } catch {
       throw new SourceNotFoundError(requested);
     }
-    if (!isInside(realRoot, real)) throw new OutsideRootError(requested);
+    if (!isWithin(real, realRoot)) throw new OutsideRootError(requested);
     let stats: fs.Stats;
     try {
       stats = await fsp.stat(real);
