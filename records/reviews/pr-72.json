@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 72,
+  "title": "docs: 調査記録 S0-027(F-002 の検索の部品の実測)を足す",
+  "body": "## 対応タスク\n\n調査記録 S0-027(F-002 の検索の部品)。製品のコードは変えない。\n\n## 変更の概要\n\nADR-0004 が「解決しないこと」に挙げた、埋め込みと日本語の BM25 の TypeScript での経路を実測し、候補の漏れを机上調査で確かめた。技術設計判断(G-3)の材料で、推奨は書いていない。\n\n- `docs/spikes/S0-027-search-parts.md`: 要点(モデル 6 種・量子化違いを含め 8 通り、分かち書き、ベクトルの置き場、統合の比率、実装で当たる不具合)\n- `docs/spikes/S0-027/`: 実測の全部の数値と条件、机上調査。**測定のスクリプトは置いていない**(最初の版に入れたところ、G-5 が製品のコードとして数えて止めたので外した。チャンクの切り方と統合の式は本文に書いてある)\n\n主な事実:\n\n- 埋め込み・BM25・ベクトルの検索は Node.js だけで動いた。検索の質は、25 問ではどの候補にも差があるとは言えない。差が出たのは速さ・大きさ・メモリ・保守の状態\n- SQLite の FTS5 の trigram は、2 文字の日本語を 1 件も引けない\n- Windows では、Xberg を先に読み込んだプロセスで onnxruntime-node を読み込めない(逆の順か、別のプロセスなら読み込める)\n\nLinux・コンテナでは測っていない。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - 実測は別のエージェントが行った。このセッションが流し直して再現したのは、FTS5 の trigram が 2 文字の語を引けないことと、読み込みの順序の失敗の 2 件。ほかの数値は流し直していない\n> - `check-context-refs`: 参照切れ 0 件\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR3\n\n確定した者: 区分は、調査の記録だけを足す変更として AI の担い手が R3 と書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "docs/s0027-search-parts",
+  "merge_commit_sha": "4e06537d1924db47ca206021bf666cef87d2cf82",
+  "head_sha": "53d03a1e01b5a8b39999501fdc531f557dd0ed7f",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-28T11:30:24Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-28T11:30:40Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 161694990718,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-28T11:26:59Z",
+      "head_sha": "53d03a1e01b5a8b39999501fdc531f557dd0ed7f",
+      "runs": [
+        {
+          "id": 52285122801,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
