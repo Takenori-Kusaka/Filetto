@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 85,
+  "title": "feat: 列から抽出・字形・索引・埋め込みを通し、検索の結果に付記を付ける(F-002 Task-8)",
+  "body": "## 対応タスク\n\nF-002 Task-8: 列から取り出して抽出・字形・索引・埋め込みを通し、検索の結果に未処理の件数と付記を付ける。受入基準 17・23・24・27。\n\n## 変更の概要\n\n**実装の方針(コア機能の段階1)**: Takenori Kusaka が 2026-12-29 に、質問への回答「この案で進める」で選んだ。**方針の文は AI の担い手の案で、本人の言葉ではない。** 案の内容: (1) 1 件ずつ、読む → ハッシュを確かめる → 抽出 → 字形 → チャンク → 全文検索 → 埋め込みの順に処理し、全部済んでから検索の候補に入れる (2) 失敗は原因の種類を記録して列から外す。時間の超過と異常終了は、次の起動で 1 回だけやり直す (3) モデルが使えないときは全文検索だけで候補に入れ、使えるようになった起動で埋め込みを足す (4) 抽出器・変換表・分かち書き・モデル・チャンクの字数のどれかが変わったら、起動のときに処理待ちへ戻す (5) 検索の結果は、未処理の件数と候補。付記は 2 種類のコード。同じ内容のファイルは候補 1 件にパスを全部付ける (6) ゴミ箱と未処理のファイルは候補に入れない。\n\n- `src/ingest/pipeline.ts`: `openPipeline`(`processNext`・`drain`・`stop`・`refresh`)\n- `src/ingest/document-search.ts`: `openDocumentSearch`\n- `src/ingest/catalog.ts`: `requeue`(処理済みの内容を列の最後へ戻す)\n\n**作業上の選択(AI の担い手が決めた)**:\n\n- 同じ内容で拡張子の違うファイルが在れば、対応する形式の名前が見つかるまで順に試す\n- 版かチャンクの設定が変わったら、失敗したものも含めてやり直す\n- 索引への書き込みなどの内部の失敗が、同じ内容で 3 回続いたら列から外す。次の起動の `refresh` で、索引に無いものとして列へ戻る\n- 埋め込みの計算だけが失敗したときは、`ok` として全文検索の候補に入れ、「埋め込みが無い」と記録する\n\n**この PR に無いもの・弱点**:\n\n- 起動へのつなぎ、派生物の後始末(Task-9)\n- 原本を一時的に読めなかった内容は、列から外れる。次の起動の `refresh` で戻る(動いている間に戻す仕組みは Task-9 で足す)\n- `refresh` は、全部の派生物の記録を読む。文書が多いと起動に時間がかかる(まだ測っていない)\n\n**テストと実装の分離**: テスト(64 件)は、公開の形と約束 16 項目だけを渡した別のエージェントが、実装を置く前に書いた。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `tests/ingest` の 139 件と、全体のテストが通過。自己修正の反復は 0 回。抽出器と埋め込みは偽物で、ほかの部品は本物を使っている\n> - 変異試験: 91.04(検出 254 / 279)\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n確定した者: 区分は、公開の経路を変えない内部の部品の追加として AI の担い手が R2 と書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-002 / Task-8\nADR: ADR-0009\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "feature/F-002-task-8",
+  "merge_commit_sha": "bb36626ffa9e939fbe3859a124ac181943b84242",
+  "head_sha": "32568d06c32fa92f3b17938caae24f59109711ff",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-28T23:45:38Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-28T23:45:53Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 162122617931,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-28T23:45:30Z",
+      "head_sha": "32568d06c32fa92f3b17938caae24f59109711ff",
+      "runs": [
+        {
+          "id": 52410423027,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
