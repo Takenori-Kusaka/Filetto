@@ -22,6 +22,8 @@ export interface TextIndex {
   /** 消した場合 true、無ければ false */
   remove(contentHash: string): boolean;
   has(contentHash: string): boolean;
+  /** そのチャンクの本文と位置。無ければ undefined */
+  chunk(contentHash: string, ordinal: number): { readonly text: string; readonly positions: readonly Position[] } | undefined;
   /** 点の高い順。当たらないチャンクは返さない */
   search(query: string, options?: { readonly limit?: number; readonly only?: ReadonlySet<string> }): readonly TextHit[];
 }
@@ -103,8 +105,14 @@ export function openTextIndex(options: { readonly ledger: Ledger; readonly token
     ledger.run('DELETE FROM indexed WHERE content_hash = ?', contentHash);
   };
 
+  const chunk = (contentHash: string, ordinal: number): { readonly text: string; readonly positions: readonly Position[] } | undefined => {
+    const row = ledger.get<{ text: string; positions: string }>('SELECT text, positions FROM chunks WHERE content_hash = ? AND ordinal = ?', contentHash, ordinal);
+    return row === undefined ? undefined : { text: row.text, positions: JSON.parse(row.positions) as Position[] };
+  };
+
   return Object.freeze({
     has,
+    chunk,
     add(contentHash: string, chunks: readonly Chunk[]): void {
       const analyzed = chunks.map((chunk) => ({ chunk, tokens: tokenizer.tokens(chunk.text) }));
       ledger.transaction(() => {
@@ -148,9 +156,9 @@ export function openTextIndex(options: { readonly ledger: Ledger; readonly token
       return [...scores]
         .sort(([a, scoreA], [b, scoreB]) => scoreB - scoreA || (a.contentHash < b.contentHash ? -1 : a.contentHash > b.contentHash ? 1 : a.ordinal - b.ordinal))
         .slice(0, limit)
-        .map(([entry, score]) => {
-          const row = ledger.get<{ text: string; positions: string }>('SELECT text, positions FROM chunks WHERE content_hash = ? AND ordinal = ?', entry.contentHash, entry.ordinal);
-          return { contentHash: entry.contentHash, ordinal: entry.ordinal, score, text: row?.text ?? '', positions: JSON.parse(row?.positions ?? '[]') as Position[] };
+        .flatMap(([{ contentHash, ordinal }, score]) => {
+          const found = chunk(contentHash, ordinal);
+          return found === undefined ? [] : [{ contentHash, ordinal, score, ...found }];
         });
     },
   });
