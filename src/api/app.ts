@@ -20,6 +20,7 @@ import type { FileKeys, FileMover } from '../files/index.js';
 import type { History } from '../history/index.js';
 import { OutsideRootError, SourceNotFoundError } from '../storage/index.js';
 import type { SourceRoot } from '../storage/index.js';
+import { isWithin } from '../support/paths.js';
 import { describeTrash, TrashError } from '../trash/index.js';
 import type { Trash } from '../trash/index.js';
 import { VersionStoreError } from '../version/index.js';
@@ -352,7 +353,7 @@ async function serveUiFile(c: Context, uiRoot: string, relative: string | null):
   if (relative === null) return missing();
   const file = path.resolve(uiRoot, relative);
   const inside = path.relative(uiRoot, file);
-  if (inside === '' || inside.startsWith('..') || path.isAbsolute(inside)) return missing();
+  if (inside === '' || !isWithin(file, uiRoot)) return missing();
   if (relative !== 'index.html' && !inside.split(path.sep).join('/').startsWith('assets/')) return missing();
   let body: Buffer;
   try {

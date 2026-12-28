@@ -7,6 +7,7 @@ import type { History, OperationVia } from '../history/index.js';
 import type { Ledger } from '../ledger/index.js';
 import { SourceNotFoundError } from '../storage/index.js';
 import type { SourceRoot } from '../storage/index.js';
+import { isWithin } from '../support/paths.js';
 import type { VersionStore } from '../version/index.js';
 
 /**
@@ -89,11 +90,6 @@ function realish(target: string): string {
   }
 }
 
-/** inner が outer と同じか、その中にあるか */
-function isWithin(inner: string, outer: string): boolean {
-  const relative = path.relative(outer, inner);
-  return relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative));
-}
 
 /** リンクの先が無くても、名前が在れば true */
 function isPresent(target: string): boolean {

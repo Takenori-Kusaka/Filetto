@@ -632,3 +632,16 @@ describe('SourceRoot(原本ディレクトリの読み取り)', () => {
     });
   });
 });
+
+describe('名前が .. で始まるファイル', () => {
+  it('F-001/AC-31 原本ディレクトリの直下に在る「..notes.txt」を、外とみなさずに読める', async () => {
+    const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'filetto-dots-')));
+    try {
+      fs.writeFileSync(path.join(root, '..notes.txt'), 'x');
+      const source = await openSourceRoot(root);
+      expect((await source.stat('..notes.txt')).size).toBe(1);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+});

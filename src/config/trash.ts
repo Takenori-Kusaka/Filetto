@@ -1,5 +1,6 @@
 /** ゴミ箱の置き場の設定。運用に依る値は環境変数から読む(context/standards/extensibility.md) */
 import path from 'node:path';
+import { isWithin } from '../support/paths.js';
 import { ConfigError } from './index.js';
 
 /** ゴミ箱のディレクトリ。原本ディレクトリの外で、同じボリュームに置く */
@@ -14,7 +15,6 @@ export function loadTrashConfig(env: Readonly<Record<string, string | undefined>
   const raw = env[ENV_TRASH_PATH];
   if (raw === undefined || raw === '') throw new ConfigError([ENV_TRASH_PATH]);
   const trashPath = path.resolve(raw);
-  const relative = path.relative(path.resolve(options.sourcePath), trashPath);
-  if (relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative))) throw new ConfigError([ENV_TRASH_PATH]);
+  if (isWithin(trashPath, path.resolve(options.sourcePath))) throw new ConfigError([ENV_TRASH_PATH]);
   return { trashPath };
 }
