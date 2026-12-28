@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 79,
+  "title": "feat: チャンクと、日本語の全文検索の索引を置く(F-002 Task-4)",
+  "body": "## 対応タスク\n\nF-002 Task-4: 索引の境界と、分かち書きによる全文検索。受入基準 18・21・40。\n\n## 変更の概要\n\n**実装の方針(コア機能の段階1)**: Takenori Kusaka が 2026-12-28 に、質問への回答「この案で進める」で選んだ(Task-4・5 をまとめた質問)。**方針の文は AI の担い手の案で、本人の言葉ではない。** このタスクに当たる部分: 抽出テキストを 400 字・重なり 100 字のチャンクに切る(字数は環境変数)。位置はチャンクへ引き継ぐ。kuromojin で単語に分け、BM25 は自前で計算する。索引は境界の背後に置く。\n\n- `src/index/chunks.ts`: チャンクに切る。段落の続き(`continues`)の日本語は、行の折り返しで切れた語がつながるように、間に何も挟まない\n- `src/index/tokenizer.ts`: kuromojin(名詞・動詞・形容詞の原形。NFKC と小文字にそろえてから分ける。記号だけの語は除く)\n- `src/index/text-index.ts`: `TextIndex`(境界)と BM25 の実装。分けた結果を派生物と同じ SQLite に保存し、起動のときに読み直す(文書を分け直さない)\n- `src/config/chunk.ts`: `FILETTO_CHUNK_CHARACTERS`(既定 400)・`FILETTO_CHUNK_OVERLAP_CHARACTERS`(既定 100)\n- `src/derived/`: `DerivedStore.ledger`(同じ SQLite のファイルに索引を置くため)と、`Segment.continues` を足した\n- 依存: `kuromojin` 3.1.0(MIT・Apache-2.0。同梱の IPADIC の著作権表示と条文は、パッケージの `dict/NOTICE.md` に在る)\n\n**作業上の選択**: BM25 の式は、単語のまれさ(idf)が負にならない形(bm25s の既定と同じ)にした。調査では 2 つの式を測っていて、もう一方(rank-bm25)は、文書が数件しか無いと点が負になる。\n\n**この PR に無いもの**: 埋め込みとの統合(Task-5)、起動へのつなぎ(Task-8・9)。配布物に IPADIC の条文を同梱する手順(配布の形を作るとき)。\n\n**テストと実装の分離**: テスト(101 件)は、公開の形と約束 13 項目だけを渡した別のエージェントが、実装を置く前に書いた。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - このタスクのテスト: 101 件が通過。自己修正の反復は 0 回\n> - 変異試験: 90.44(検出 246 / 272)\n> - 2,000 チャンクの索引で、検索 1 回が 200 ミリ秒以内(テストに含む)\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n確定した者: 区分は、公開の経路を変えない内部の部品の追加として AI の担い手が R2 と書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-002 / Task-4\nADR: ADR-0009\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "feature/F-002-task-4",
+  "merge_commit_sha": "3542e5d80dac0ef06e5cbfff7c5c75fbfde4e872",
+  "head_sha": "58f94362454383cec3a5130245c6772a556c265d",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-28T14:08:30Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-28T14:08:45Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 161783545595,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-28T14:08:12Z",
+      "head_sha": "58f94362454383cec3a5130245c6772a556c265d",
+      "runs": [
+        {
+          "id": 52311163930,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
