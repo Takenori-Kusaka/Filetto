@@ -1,0 +1,58 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 73,
+  "title": "docs: 判断記録 ADR-0009(検索の部品)を足す",
+  "body": "## 対応タスク\n\n判断記録 ADR-0009(検索の部品)。製品のコードは変えない。\n\n## 変更の概要\n\n- `context/decisions/0009-search-parts.md`(新設): 埋め込みのモデル(bekko-embedding-v1-a8m)、分かち書き(kuromojin + IPADIC)、ベクトルの置き場と統合(SQLite + メモリ上の総当たり、3:7)、取り込みのプロセス(サーバーとは別の子プロセス)\n- `context/projects/P-001.md`: 採った判断の表へ 1 行\n\n材料は S0-027(PR #72)。判定は、質問のツールへの回答で受けた(下のレビューに写す)。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `check-decisions`・`check-context-refs`: 通過\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n確定した者: Takenori Kusaka が、質問の選択肢に示した区分 R2 を含めて選んだ。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nADR: ADR-0009\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "docs/adr-0009-search-parts",
+  "merge_commit_sha": "4e984fd0046af3451b478d2ba59585109a82de10",
+  "head_sha": "b836e9ab8640305f50295fb77799432557fb96cb",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-28T11:33:56Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-28T11:34:15Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 161698285910,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-28T11:33:12Z",
+      "head_sha": "b836e9ab8640305f50295fb77799432557fb96cb",
+      "runs": [
+        {
+          "id": 52286128082,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [
+    {
+      "author_association": "OWNER",
+      "body": "G-3: 通過\n確認した項目: 判定者が基準の項目ごとに書いた確認は無い(下の写しのとおり、質問への回答で判定した)\n判定した判断記録: ADR-0009\n\n---\n\n**この判定は、判定者(技術判断者の席の責任者 Takenori Kusaka)が質問のツール(AskUserQuestion)への回答で行ったものです。AI の担い手(Claude Code のセッション)が、質問の文と選ばれた回答を写しています。** AI の判断ではありません(構成の `guard.performerRecord: true`)。質問には AI の担い手の推奨と理由が付いていました(リスク区分 R2)。判定は、ADR-0009 の本文を起こす前に受けています。\n\n- 回答の日: 2026-12-28\n- 質問 1(要旨)「【G-3 技術設計判断(1/4): 文書の意味を比べる埋め込みモデル】…検索の質の差は 0〜2 問で、差があるとは言えません。差が出たのは速さと大きさです。…」 — 選択肢: bekko-embedding-v1-a8m (Recommended) / ruri-v3-30m(int8) / multilingual-e5-small(int8)。回答(原文): 「bekko-embedding-v1-a8m (Recommended)」\n- 質問 2(要旨)「【G-3 技術設計判断(2/4): 日本語を単語へ分ける部品と辞書】…IPADIC は使用・複製・再配布を認めていますが、MIT や Apache ではない独自の文面で、著作権表示と条文の同梱が条件です。「許可型のライセンスだけを使う」方針に含めてよいかの判断を兼ねます(法的な確認はしていません)。」 — 選択肢: kuromojin + IPADIC (Recommended) / lindera + UniDic か SudachiDict / 辞書なし(2 文字ずつに切る)。回答(原文): 「kuromojin + IPADIC (Recommended)」\n- 質問 3(要旨)「【G-3 技術設計判断(3/4): ベクトルの置き場と、全文検索との統合】…統合の比率は、いまの仕様の 3:7 が良いとも悪いとも、25 問からは言えませんでした。」 — 選択肢: SQLite + メモリ上の総当たり、3:7 のまま (Recommended) / sqlite-vec を使う。回答(原文): 「SQLite + メモリ上の総当たり、3:7 のまま (Recommended)」\n- 質問 4(要旨)「【G-3 技術設計判断(4/4): 取り込みを動かす場所】…読み取りと埋め込みを別のプロセスに分ければ、どちらも読み込めることを確かめています。」 — 選択肢: サーバーとは別の子プロセスで動かす (Recommended) / サーバーと同じプロセスで動かす。回答(原文): 「サーバーとは別の子プロセスで動かす (Recommended)」\n",
+      "commit_id": "658a234368f1af060d0898c1e1fa9b9df2715618",
+      "id": 6529764140,
+      "state": "COMMENTED",
+      "submitted_at": "2026-12-28T11:31:18Z",
+      "user": {
+        "id": 22556919,
+        "login": "Takenori-Kusaka",
+        "type": "User"
+      },
+      "edited_by": null
+    }
+  ],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
