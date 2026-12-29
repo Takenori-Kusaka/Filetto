@@ -1,0 +1,49 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 91,
+  "title": "feat: 安定 ID で本文と原本を取得する API を足す(F-003 Task-2)",
+  "body": "## 対応タスク\n\nF-003 Task-2: 安定 ID を指定した、抽出テキストと原本の取得。受入基準 6・13・15・18・28・45・46。\n\n## 変更の概要\n\n**実装の方針(コア機能の段階1)**: Takenori Kusaka が 2026-12-29 に、質問への回答「この案で進める」で選んだ。**方針の文は AI の担い手の案で、本人の言葉ではない。** 案の内容(Task-2 の分): 本文は `GET /api/documents/{id}/text`(start と length で範囲を指定)、原本は `GET /api/documents/{id}/content`。本文の応答に、その版の内容のハッシュを添え、画面が「候補を返した後に内容が変わった」ことに気づけるようにする。\n\n- `src/documents/`: 本文の組み立て(`body.ts`)と、取得の関数\n- `src/api/app.ts`: 2 つの経路。OpenAPI の文書とコアの型を作り直した\n- `src/config/search.ts`: 1 回に返す字数の上限(`FILETTO_TEXT_LIMIT_CHARACTERS`、既定 20000)\n\n**作業上の選択(AI の担い手が決めた)**:\n\n- 字数は Unicode のコードポイントで数える。上限は「返すことになる字数」に掛ける。長い文書も、範囲を指定すれば読める\n- `revision` を渡すと、内容が変わっていたときに 409(`changed`)を返す。原本の側は、大きさか更新時刻が変わっていれば、読み直して確かめる\n- まだ読み取っていない(409 `not-ready`)、抽出テキストが無い(409 `no-text` と理由)を分けて返す\n- 原本は、抽出に失敗したファイルや対象外の形式でも返す\n\n**この PR に無いもの**: 位置と付記の文言(Task-3)、MCP(Task-4)、画面(Task-10)。\n\n**テストと実装の分離**: テスト(15 件)は、公開の形と約束だけを渡した別のエージェントが書いた。実装はその間に並行して書き、テストを見ずに置いた。テストの担当の報告(更新時刻だけが変わったときの扱いが約束に無い)を受けて、読み直して確かめる処理を実装に足した。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - 新しいテスト 15 件は、最初の実装のまま通った。テストは変えていない\n> - 変異試験(`documents.ts`・`body.ts`): 96.32(検出 131 / 136)\n> - 名前に改行・二重引用符を含むファイルは、Windows では作れないので、CI(Linux)だけで確かめる\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n確定した者: 区分は、読み取りの経路を足す変更として AI の担い手が書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-003 / Task-2\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "feature/F-003-task-2",
+  "merge_commit_sha": "ed1d3072c04982d60185653f0b396a35fd4eef55",
+  "head_sha": "da77243f125983c81d5e8e8e7620ee1c2ed503a6",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-29T09:55:27Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-29T09:55:59Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 162404466032,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-29T09:55:21Z",
+      "head_sha": "da77243f125983c81d5e8e8e7620ee1c2ed503a6",
+      "runs": [
+        {
+          "id": 52442168066,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 52441577035,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
