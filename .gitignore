@@ -61,3 +61,6 @@ CLAUDE.local.md
 # 変異試験(Stryker)の作業用と出力
 .stryker-tmp/
 reports/
+
+# 検査のために取得したモデル(scripts/offline)
+/.models/
