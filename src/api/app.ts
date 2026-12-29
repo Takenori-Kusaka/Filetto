@@ -425,6 +425,18 @@ const documentContentRoute = createRoute({
   },
 });
 
+const documentViewRoute = createRoute({
+  method: 'post',
+  path: '/api/documents/{id}/views',
+  description: '画面が該当箇所を表示したことを記録する。時刻と安定 ID だけを手元の台帳に残す',
+  request: { params: documentIdParam },
+  responses: {
+    204: { description: '記録した' },
+    404: errorResponse('そのファイルが無い(ゴミ箱に在るものも)'),
+    503: errorResponse('文書の取り込みと検索を使えない'),
+  },
+});
+
 const openapiRoute = createRoute({
   method: 'get',
   path: '/api/openapi.json',
@@ -634,6 +646,12 @@ export function createApp(deps: AppDeps): Hono {
     }) as never;
   });
 
+  api.openapi(documentViewRoute, async (c) => {
+    if (deps.documents === undefined) return documentsUnavailable(c) as never;
+    await deps.documents.view(c.req.valid('param').id);
+    return c.body(null, 204);
+  });
+
   /** そのパスのファイルの fileKey と、保管済みのバージョン。応答を返すべきときは Response */
   const versionsOf = async (c: Context, requested: string): Promise<Response | { fileKey: string; path: string; records: readonly VersionRecord[] }> => {
     if (deps.versions === undefined || deps.fileKeys === undefined) {
@@ -714,7 +732,7 @@ export function createApp(deps: AppDeps): Hono {
   else app.route(basePath, api);
   apiRoutes.set(
     app,
-    [healthRoute, filesRoute, deleteFileRoute, moveRoute, trashListRoute, restoreRoute, historyRoute, versionListRoute, versionContentRoute, searchRoute, documentTextRoute, documentContentRoute, openapiRoute].map((route) => ({ method: route.method.toUpperCase(), path: route.path })),
+    [healthRoute, filesRoute, deleteFileRoute, moveRoute, trashListRoute, restoreRoute, historyRoute, versionListRoute, versionContentRoute, searchRoute, documentTextRoute, documentContentRoute, documentViewRoute, openapiRoute].map((route) => ({ method: route.method.toUpperCase(), path: route.path })),
   );
 
   app.notFound((c) => fail(c, 404, 'not-found', '指された経路はありません'));
