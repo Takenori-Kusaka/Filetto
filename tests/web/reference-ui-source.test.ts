@@ -10,6 +10,9 @@ const INDEX_HTML = path.join(WEB_DIR, 'index.html');
 /** The public entries of the core and of the adapter; nothing below them */
 const PUBLIC_PACKAGES: readonly string[] = ['@filetto/core', '@filetto/dom'];
 
+/** The one outside library the reference UI uses: it draws the page of a PDF (F-003 Task-10) */
+const ALLOWED_LIBRARIES: readonly string[] = ['pdfjs-dist', 'pdfjs-dist/build/pdf.worker.min.mjs?worker'];
+
 /** Ways to make the browser parse a string as HTML */
 const HTML_SINKS: ReadonlyArray<readonly [string, RegExp]> = [
   ['innerHTML', /innerHTML/],
@@ -68,7 +71,7 @@ function opaqueDynamicImports(text: string): string[] {
 
 /** Why the specifier is not allowed; null if it is allowed */
 function violationOf(file: string, specifier: string): string | null {
-  if (PUBLIC_PACKAGES.includes(specifier)) return null;
+  if (PUBLIC_PACKAGES.includes(specifier) || ALLOWED_LIBRARIES.includes(specifier)) return null;
   if (specifier.startsWith('./') || specifier.startsWith('../')) {
     if (/(^|\/)packages\//.test(specifier)) return 'packages/ を含む';
     const withoutQuery = specifier.replace(/[?#].*$/, '');
@@ -76,7 +79,7 @@ function violationOf(file: string, specifier: string): string | null {
     if (target !== SRC_DIR && !target.startsWith(SRC_DIR + path.sep)) return 'web/src/ の外へ出る';
     return null;
   }
-  return '@filetto/core・@filetto/dom・web/src/ の中の相対パスのいずれでもない';
+  return '@filetto/core・@filetto/dom・pdfjs-dist・web/src/ の中の相対パスのいずれでもない';
 }
 
 describe('参照実装のソース(web/)', () => {
@@ -84,7 +87,7 @@ describe('参照実装のソース(web/)', () => {
     expect(sourceFiles().length).toBeGreaterThanOrEqual(1);
   });
 
-  it('F-004/AC-21 web/src/ の .ts の import の指定子は、@filetto/core・@filetto/dom・web/src/ の中に解決される相対パスだけ', () => {
+  it('F-004/AC-21 web/src/ の .ts の import の指定子は、@filetto/core・@filetto/dom・pdfjs-dist・web/src/ の中に解決される相対パスだけ', () => {
     const files = sourceFiles();
     expect(files.length).toBeGreaterThanOrEqual(1);
 
@@ -157,6 +160,9 @@ describe('検査の道具(指定子の取り出しと判定)', () => {
     ['../../../packages/core/src/index.js', false],
     ['../../outside.js', false],
     ['../../../src/api/index.js', false],
+    ['pdfjs-dist', true],
+    ['pdfjs-dist/build/pdf.worker.min.mjs?worker', true],
+    ['pdfjs-dist/legacy/build/pdf.mjs', false],
     ['react', false],
     ['vue', false],
     ['svelte', false],

@@ -1,0 +1,7 @@
+日時	操作	機能	タスク	反復	内容
+2026-12-29T11:18:51.916Z	start	F-003	Task-10	0	
+2026-12-29T11:19:43.015Z	iterate	F-003	Task-10	1	F-004/AC-21 web/src/ の .ts の import の指定子は、@filetto/core・@filetto/dom・web/src/ の中に解決される相対パスだけ | tests/web/reference-ui-source.test.ts > 参照実装のソース(web/) > F-004/AC-21 web/src/ の .ts の import の指定子は、@filetto/core・@filetto/dom・web/src/ の中に解決される相対パスだけ ⟨164d720b⟩(理由を読めず識別だけで比べた: F-004/AC-21 web/src/ の .ts の import の指定子は、@filetto/core・@filetto/dom・web/src/ の中に解決される相対パスだけ)
+2026-12-29T11:26:33.839Z	hold	F-003	Task-10	1	test-change
+2026-12-29T11:49:08.162Z	release	F-003	Task-10	1	Takenori Kusaka(テストの修正を要すると判明した)
+2026-12-29T11:49:08.294Z	start	F-003	Task-10	0	
+2026-12-29T11:52:14.232Z	stop	F-003	Task-10	0	pass(iterate でテストが通った)

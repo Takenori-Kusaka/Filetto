@@ -79,6 +79,11 @@ function pageUrl(stack: Stack, opening: Opening): string {
   return opening === 'direct' ? `${stack.apiOrigin}/` : `${stack.origin}/filetto/`;
 }
 
+/** The search is the screen that is opened first: moves to the files */
+async function openFiles(page: Page): Promise<void> {
+  await page.getByRole('navigation', { name: '画面', exact: true }).getByRole('button', { name: 'ファイル', exact: true }).click();
+}
+
 function listOf(page: Page): Locator {
   return page.getByRole('listbox', { name: 'ファイルの一覧', exact: true });
 }
@@ -261,6 +266,7 @@ describe.each(BROWSERS)('参照実装 × $engine', ({ engine, type }) => {
       const { page, stack } = session;
 
       await page.goto(pageUrl(stack, opening));
+      await openFiles(page);
 
       await expectRows(page, ROOT);
       expect(await page.title()).toBe('Filetto');
@@ -291,6 +297,7 @@ describe.each(BROWSERS)('参照実装 × $engine', ({ engine, type }) => {
     async () => {
       const { page, stack } = session;
       await page.goto(pageUrl(stack, 'proxy'));
+      await openFiles(page);
       await expectRows(page, ROOT);
       expect(await crumbOf(page, 'ルート').count()).toBe(1);
       expect(await crumbOf(page, 'docs').count()).toBe(0);
@@ -328,6 +335,7 @@ describe.each(BROWSERS)('参照実装 × $engine', ({ engine, type }) => {
     async () => {
       const { page, stack } = session;
       await page.goto(pageUrl(stack, 'proxy'));
+      await openFiles(page);
       await expectRows(page, ROOT);
 
       // Tab reaches the list
@@ -370,6 +378,7 @@ describe.each(BROWSERS)('参照実装 × $engine', ({ engine, type }) => {
     async () => {
       const { page, stack } = session;
       await page.goto(pageUrl(stack, 'proxy'));
+      await openFiles(page);
       await expectRows(page, ROOT);
       await rowOf(page, 'docs').dblclick();
       await expectRows(page, DOCS);
@@ -398,6 +407,7 @@ describe.each(BROWSERS)('参照実装 × $engine', ({ engine, type }) => {
       const { page, stack } = session;
 
       const response = await page.goto(pageUrl(stack, opening));
+      await openFiles(page);
 
       expect(response?.status()).toBe(200);
       expect(response?.headers()['content-security-policy'] ?? '').toContain("frame-ancestors 'self'");
