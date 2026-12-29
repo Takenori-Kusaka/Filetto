@@ -1,0 +1,49 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 95,
+  "title": "feat: 検索と本文の取得を MCP のツールに足す(F-003 Task-4)",
+  "body": "## 対応タスク\n\nF-003 Task-4: MCP のツール(検索・本文の取得)。受入基準 19〜23。\n\n## 変更の概要\n\n**実装の方針(コア機能の段階1)**: Takenori Kusaka が 2026-12-29 に、質問への回答「この案で進める」で選んだ。**方針の文は AI の担い手の案で、本人の言葉ではない。** 案の内容(Task-4 の分): MCP のツールを 2 つ足す(`search_documents` と `read_document`)。応答は REST と同じ内容。既にある 4 つのツールは変えない。\n\n- `src/mcp/server.ts`: 2 つのツール。HTTP(`/mcp`)と標準入出力の両方で使える\n- 検索語の検査(空・1,000 字まで)を `src/documents` へ移し、REST と MCP が同じものを使う\n\n**既存のテストの期待値の変更**: ツールの一覧を確かめるテスト(`tests/mcp/tools.test.ts`・`tests/server/start.test.ts`)の数を、4 から 6 に改めた。基準 22 でツールが増えるため。\n\n**テストと実装の分離**: 新しいテスト(`tests/mcp/documents.test.ts`)は、公開の形と約束だけを渡した別のエージェントが書いた。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - 新しいテストは、最初の実装のまま通った。関わる範囲(tests/mcp ほか)は 111 件通過\n> - 変異試験(`src/mcp/server.ts` の、足した 2 つのツールの範囲): 96.88(検出 62 / 64)\n> - 全体のテストは、1 回目に `tests/version/ledger-migration.test.ts` の 2 件が落ち(ほかの抽出のテストを同時に流していた)、流し直すと 2,078 件すべて通った。落ちた原因は特定していない\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n確定した者: 区分は、既にある経路と同じ内容を、MCP からも返す変更として AI の担い手が書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-003 / Task-4\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "feature/F-003-task-4",
+  "merge_commit_sha": "62dd5ee1995ce3147ccaa6ac16172b040a7f3463",
+  "head_sha": "9d55d27d1f7fc5658a930b459aa0287fe48feb34",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-29T10:17:55Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-29T10:18:11Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 162416767447,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-29T10:17:27Z",
+      "head_sha": "9d55d27d1f7fc5658a930b459aa0287fe48feb34",
+      "runs": [
+        {
+          "id": 52498663778,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 52498270615,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
