@@ -1,0 +1,72 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 107,
+  "title": "docs: 配る形(コンテナ)の仕様と実装計画 F-005 を置く",
+  "body": "## 対応タスク\n\nF-005(自分の PC に 1 コマンドで立てられる配布の形)の仕様と実装計画。\n\n## 変更の概要\n\n配布をコンテナとすることは ADR-0006 の決定 3 で決まっているが、受入基準が無かった。受入基準 14 件と、3 つのタスクの計画を置く。文は AI の担い手の起案で、確定は価値責任者の G-2・G-4 の判定で行う。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `spec-lint` は 0 件、`check-context-refs` は 0 件\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR3\n\n確定した者: 区分は、文書だけの変更として AI の担い手が書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "docs/F-005-spec",
+  "merge_commit_sha": "9c182db87aa5aab80e05f560637274a670502400",
+  "head_sha": "af9806a7a42a7175626b7fa25ddf1ac18d7e3c8b",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-29T13:01:08Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-29T13:01:25Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 162499559418,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-29T12:47:31Z",
+      "head_sha": "af9806a7a42a7175626b7fa25ddf1ac18d7e3c8b",
+      "runs": [
+        {
+          "id": 52522443919,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [
+    {
+      "author_association": "OWNER",
+      "body": "G-2: 通過\n確認した項目: 判定者が基準の項目ごとに書いた確認は無い(下の写しのとおり、質問への回答で判定した)\n引き受けた前提: F-005 前提1・2。仕様の「前提」の表のとおり、いずれも未検証\n\n---\n\n**この判定は、判定者(価値責任者の席の責任者 Takenori Kusaka)が質問のツール(AskUserQuestion)への回答で行ったものです。AI の担い手(Claude Code のセッション)が、質問の文と選ばれた回答を写しています。** AI の判断ではありません(構成の `guard.performerRecord: true`)。回答の日: 2026-12-29。選択肢に AI の担い手の推奨は付けていません。\n\n- 質問(要旨): 「【G-2 要件合意: F-005(自分の PC に 1 コマンドで立てられる配布の形)の受入基準 14 件】…(1) リポジトリを取得して docker compose up -d --build を実行すると、設定なしで起動し、127.0.0.1:8787 で画面が開く。ほかの PC からは使えない。(2) 初めての起動でモデルを取得し、画像の中の文字まで検索できる。(3) コンテナを作り直しても、履歴・バージョン・索引・モデルが残る。(4) root でない利用者で動く。(5) 第三者の部品のライセンスの条文を全部入れ、見つからないものが在ればイメージの作成を失敗させる。(6) 利用の手引きを置く。入れないもの: Docker Hub などへの公開、Docker を使わないインストーラー、自動の更新、Linux の実機と Apple シリコンでの確認。…この基準をすべて満たしても、作りたかったものにならない場合はありませんか。」 — 選択肢: G-2: 通過 / 差し戻し\n- 回答(原文): 「G-2: 通過」\n",
+      "commit_id": "af9806a7a42a7175626b7fa25ddf1ac18d7e3c8b",
+      "id": 6545171103,
+      "state": "COMMENTED",
+      "submitted_at": "2026-12-29T13:00:42Z",
+      "user": {
+        "id": 22556919,
+        "login": "Takenori-Kusaka",
+        "type": "User"
+      },
+      "edited_by": null
+    },
+    {
+      "author_association": "OWNER",
+      "body": "G-4: 通過\n確認した項目: 判定者が基準の項目ごとに書いた確認は無い(下の写しのとおり、質問への回答で判定した)\n\n---\n\n**この判定は、判定者(価値責任者の席の責任者 Takenori Kusaka)が質問のツール(AskUserQuestion)への回答で行ったものです。AI の担い手(Claude Code のセッション)が、質問の文と選ばれた回答を写しています。** AI の判断ではありません(構成の `guard.performerRecord: true`)。回答の日: 2026-12-29。選択肢に AI の担い手の推奨は付けていません。\n\n- 質問(要旨): 「【G-4 機能仕様承認: F-005 の実装計画(3 タスク)】…Task-1 コンテナの定義・手引き・通しの試験 / Task-2 第三者のライセンスの条文を集める道具 / Task-3 サブパスで開いたときに末尾の / を補う。14 件の基準は、どれか 1 つのタスクに対応します。イメージを作って動かす試験は数分掛かるので、PR のたびには流さず、週 1 回と手元で流す計画です(定期実行を足す変更の内容は、別にお聞きします)。」 — 選択肢: G-4: 通過 / 差し戻し\n- 回答(原文): 「G-4: 通過」\n",
+      "commit_id": "af9806a7a42a7175626b7fa25ddf1ac18d7e3c8b",
+      "id": 6545171266,
+      "state": "COMMENTED",
+      "submitted_at": "2026-12-29T13:00:43Z",
+      "user": {
+        "id": 22556919,
+        "login": "Takenori-Kusaka",
+        "type": "User"
+      },
+      "edited_by": null
+    }
+  ],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
