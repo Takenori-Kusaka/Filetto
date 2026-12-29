@@ -1,0 +1,58 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 93,
+  "title": "docs: 認可の判断記録(ADR-0011)を足す",
+  "body": "## 対応タスク\n\nF-003 Task-7・8 の前提になる判断記録 ADR-0011(JWT の検証の部品と、見せる範囲の適用の組み方)を足す。\n\n## 変更の概要\n\n- `context/decisions/0011-authorization-jose-scoped-parts.md`(新規): JWT は `jose` で検証し、見せる範囲は、部品を包んで絞る\n\nG-3 の判定は、この PR のレビューに写す。判定は、本文を起こす前に受けた。質問に AI の担い手の推奨は付けていない。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `check-decisions`・`check-context-refs`: 不一致 0 件\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR1\n\n確定した者: Takenori Kusaka が、質問に示した区分を含めて選んだ。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nADR: ADR-0011\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "docs/adr-0011-authorization",
+  "merge_commit_sha": "fb0e62732b5da141a4d50417c5478b3bceb0a667",
+  "head_sha": "0022debdd386a7cf2d6fb1cd5bdeb85646a0d414",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-29T09:58:40Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-29T09:58:57Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 162404642669,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-29T09:55:39Z",
+      "head_sha": "0022debdd386a7cf2d6fb1cd5bdeb85646a0d414",
+      "runs": [
+        {
+          "id": 52495588070,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [
+    {
+      "author_association": "OWNER",
+      "body": "G-3: 通過\n確認した項目: 判定者が基準の項目ごとに書いた確認は無い(下の写しのとおり、質問への回答で判定した)\n判定した判断記録: ADR-0011\n\n---\n\n**この判定は、判定者(技術判断者の席の責任者 Takenori Kusaka)が質問のツール(AskUserQuestion)への回答で行ったものです。AI の担い手(Claude Code のセッション)が、質問の文と選ばれた回答を写しています。** AI の判断ではありません(構成の `guard.performerRecord: true`)。回答の日: 2026-12-29。**判定は、判断記録の本文を起こす前に受けた。** リスク区分は R1 で、選択肢に AI の担い手の推奨は付けていません。\n\n1. 質問(要旨): 「【G-3 技術設計判断(リスク区分 R1): F-003 の JWT の検証に使う部品】…どの案でも共通の決まり: 受理する署名の方式は設定ではなくコードで RS256・PS256・ES256・EdDSA の 4 つに限る。公開鍵は環境変数で指したファイル(JWK Set の JSON)から起動のときに読み、外部へは取りに行かない…」 — 選択肢: jose を使う / Hono の JWT の機能を使う / Node.js の標準の暗号で自作する\n   - 回答(原文): 「jose を使う」\n2. 質問(要旨): 「【G-3 技術設計判断(リスク区分 R1): 見せる範囲(スコープ)の適用の組み方。Task-7・8】…どの案でも共通の決まり: 認可の設定は FILETTO_AUTH=on と、公開鍵・発行者・宛先・ローカルポリシーの場所の環境変数。ローカルポリシーは起動のときに読む(変えたら再起動)。範囲の外は「無い」ときと同じ 404 を返す。監査の記録は、要求ごとに時刻・経路・ポリシーの版・判定(通した/401/範囲の外)を台帳へ残し、JWT と sub は残さない。試験は、公開している経路を OpenAPI の文書と MCP のツールの一覧から数え、すべてに範囲の外の要求を送る…」 — 選択肢: 部品を包んで渡す / 経路ごとに確かめる\n   - 回答(原文): 「部品を包んで渡す」\n",
+      "commit_id": "0022debdd386a7cf2d6fb1cd5bdeb85646a0d414",
+      "id": 6543081616,
+      "state": "COMMENTED",
+      "submitted_at": "2026-12-29T09:54:49Z",
+      "user": {
+        "id": 22556919,
+        "login": "Takenori-Kusaka",
+        "type": "User"
+      },
+      "edited_by": null
+    }
+  ],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
