@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 112,
+  "title": "feat: 第三者のライセンスの条文を集めて、イメージと画面へ入れる(F-005 Task-2)",
+  "body": "## 対応タスク\n\nF-005 Task-2: 第三者のライセンスの条文を集め、イメージと画面へ入れる。受入基準 10〜12。\n\n## 変更の概要\n\n- `scripts/licenses/collect.mjs`: `node_modules` の下の全パッケージの名前・版・ライセンスの名前・条文を 1 つにまとめる。どれかが見つからなければ、名前を示して終了コード 1 で止まる\n- パッケージに条文が入っていない `onnxruntime-node`・`onnxruntime-common`・`@napi-rs/canvas-*` は、配布元の条文を `scripts/licenses/texts/` に置いて登録した\n- イメージ: `/app/THIRD_PARTY_LICENSES.txt` に入る。条文が欠けるとイメージの作成が失敗する\n- 画面: pdf.js と、その文字の対応表・フォント・復号の部品の条文を、`/assets/licenses.txt` から読める\n\n**残っている弱点**: 登録した条文は、部品の版が上がっても自動では変わらない。土台のイメージ(Debian・Node.js)と、起動のときに取得するモデルの条文は、この道具の対象に入らない。条文の中身が正しいかの法的な確認はしていない。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - 作ったイメージの中で、`node_modules` のパッケージ 128 件の名前と版が、すべてまとめのファイルに在ることを照合した\n> - hono の条文を消すと、イメージの作成が「hono 5.0.5: ライセンスの条文が見つかりません」で失敗した\n> - テスト 58 件は、約束だけを渡した別のエージェントが書いた。最初は 2 件(オプションの値の不足で終了コードが 1 になる)が落ち、道具を直して通した\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n確定した者: 区分は、配布物に入れる第三者のライセンスの扱いを決める変更として AI の担い手が書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-005 / Task-2\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "feature/F-005-task-2",
+  "merge_commit_sha": "d3b11b53612ffa63c0ef1c145f86ed5d95016c48",
+  "head_sha": "12d846fee1c1c3769bdc6cecca9203e353abcab3",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-29T14:10:27Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-29T14:10:47Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 162548490645,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-29T14:10:16Z",
+      "head_sha": "12d846fee1c1c3769bdc6cecca9203e353abcab3",
+      "runs": [
+        {
+          "id": 52537008415,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
