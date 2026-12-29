@@ -1,0 +1,78 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 89,
+  "title": "docs: F-003 の仕様を書き直し、実装計画を置く",
+  "body": "## 対応タスク\n\nF-003(人と AI が同じ実体を検索する入口)の仕様の書き直しと、実装計画の新設。\n\n## 変更の概要\n\n- `specs/F-003/spec.md`: 受入基準 57 件(前の版は 42 件)。未確定事項 5 件を閉じた。変えた基準と理由は、仕様の「前の版からの変更」の表に在る\n- `specs/F-003/plan.md`: 10 タスク。57 件の基準が、どれか 1 つのタスクに重なりなく対応することを機械で照合した\n- `context/projects/P-001.md`: 前提 20〜22 を登録。前提 18(派生物の大きさ)に、F-002 Task-9 の計測を書いた\n\n**範囲の決定(2026-12-29、Takenori Kusaka の回答)**: 認可の基準は「いまの仕様のまま入れる」/ 内容の渡し方は「ふつうの URL で直接渡す」/ 該当箇所の見せ方は「PDF・画像は原本、ほかは文字」。\n\n**文は AI の担い手の起案**で、受入基準の確定は G-2・G-4 の判定による。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `spec-lint` 0 件、`check-context-refs` 0 件、`check-decisions` 0 件\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n確定した者: 区分は、仕様と計画の文書の変更として AI の担い手が R2 と書いた。認可の実装(Task-7・8)の区分は、その PR であらためて書く。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "docs/F-003-rewrite",
+  "merge_commit_sha": "d4771ee2e9fbd76f8a0a83b7e890536f3926fd85",
+  "head_sha": "03107483a2ebec7047d8092e2502ab3da561cecc",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-29T02:51:20Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-29T02:51:35Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 162207971908,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-29T02:51:09Z",
+      "head_sha": "03107483a2ebec7047d8092e2502ab3da561cecc",
+      "runs": [
+        {
+          "id": 52436188577,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 52435872909,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "failure"
+        }
+      ]
+    }
+  },
+  "reviews": [
+    {
+      "author_association": "OWNER",
+      "body": "G-2: 通過\n確認した項目: 判定者が基準の項目ごとに書いた確認は無い(下の写しのとおり、質問への回答で判定した)\n引き受けた前提: F-003 前提1〜3(P-001 前提20〜22)。仕様の「前提」の表のとおり、いずれも未検証\n\n---\n\n**この判定は、判定者(価値責任者の席の責任者 Takenori Kusaka)が質問のツール(AskUserQuestion)への回答で行ったものです。AI の担い手(Claude Code のセッション)が、質問の文と選ばれた回答を写しています。** AI の判断ではありません(構成の `guard.performerRecord: true`)。回答の日: 2026-12-29。選択肢に AI の担い手の推奨は付けていません。\n\n- 質問(要旨): 「【G-2 要件合意: F-003(人と AI が同じ実体を検索する入口)の受入基準 57 件】…前の版から変えた主な点: (1) 検索の応答に、未処理のファイルだけでなく、読み取りに失敗したファイルと理由も出す。(2) 本文が長すぎるとき(既定 2 万字超)は返さずに全体の字数を知らせ、範囲を指定して読めるようにする。(3) 原本は「保存」の形で返し…(4) 標準入出力の MCP だけで使っても取り込みが動き、サーバーと同時に動かしても二重に処理しない。(5) 検索・取得・該当箇所の表示を手元に記録する。検索語と本文は記録しない。(6) 認可が有効なときは、標準入出力の MCP は起動しない…確かめていただきたい 1 問: この基準をすべて満たしても、作りたかったものにならない場合はありませんか。」 — 選択肢: G-2: 通過 / 差し戻し\n- 回答(原文): 「G-2: 通過」\n- これに先立つ範囲の決定(同日): 認可は「いまの仕様のまま入れる」/ 内容の渡し方は「ふつうの URL で直接渡す (Recommended)」/ 見せ方は「PDF・画像は原本、ほかは文字 (Recommended)」(この 3 問には、AI の担い手の推奨が付いていました。認可の推奨は「最初の版では外す」で、判定者は別の選択肢を選んでいます)\n",
+      "commit_id": "03107483a2ebec7047d8092e2502ab3da561cecc",
+      "id": 6539348978,
+      "state": "COMMENTED",
+      "submitted_at": "2026-12-29T02:49:46Z",
+      "user": {
+        "id": 22556919,
+        "login": "Takenori-Kusaka",
+        "type": "User"
+      },
+      "edited_by": null
+    },
+    {
+      "author_association": "OWNER",
+      "body": "G-4: 通過\n確認した項目: 判定者が基準の項目ごとに書いた確認は無い(下の写しのとおり、質問への回答で判定した)\n\n---\n\n**この判定は、判定者(価値責任者の席の責任者 Takenori Kusaka)が質問のツール(AskUserQuestion)への回答で行ったものです。AI の担い手(Claude Code のセッション)が、質問の文と選ばれた回答を写しています。** AI の判断ではありません(構成の `guard.performerRecord: true`)。回答の日: 2026-12-29。選択肢に AI の担い手の推奨は付けていません。\n\n- 質問(要旨): 「【G-4 機能仕様承認: F-003 の実装計画(10 タスク)】…57 件の基準が、どれか 1 つのタスクに重なりなく対応することを機械で照合しました。JWT の検証と適用(Task-7・8)は、使う部品と組み方の技術判断(G-3)を別にお聞きしてから着手します。」 — 選択肢: G-4: 通過 / 差し戻し\n- 回答(原文): 「G-4: 通過」\n",
+      "commit_id": "03107483a2ebec7047d8092e2502ab3da561cecc",
+      "id": 6539349159,
+      "state": "COMMENTED",
+      "submitted_at": "2026-12-29T02:49:47Z",
+      "user": {
+        "id": 22556919,
+        "login": "Takenori-Kusaka",
+        "type": "User"
+      },
+      "edited_by": null
+    }
+  ],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
