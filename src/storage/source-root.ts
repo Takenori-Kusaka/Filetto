@@ -98,6 +98,36 @@ export function passesLink(rootPath: string, relativePath: string): boolean {
   return false;
 }
 
+/** directory の中で、name で届くものの、ディスクに在る名前。リンクはたどらない(指す先の名前ではなく、リンクの名前を返す) */
+function entryNameOf(directory: string, name: string): string {
+  const names = fs.readdirSync(directory);
+  if (names.includes(name)) return name;
+  const reached = fs.lstatSync(path.join(directory, name), { bigint: true });
+  const same = names.filter((candidate) => fs.lstatSync(path.join(directory, candidate), { bigint: true }).ino === reached.ino);
+  // 同じ実体を指すハードリンクが並んでいれば、大文字と小文字だけが違うものを採る
+  return same.find((candidate) => candidate.toLowerCase() === name.toLowerCase()) ?? same[0] ?? name;
+}
+
+/**
+ * ディスクに在る名前の表記にそろえたパス。大文字と小文字を区別しないファイルシステムでは、違う表記でも同じものに届くため。
+ * 途中から無ければ、そこから先は渡された表記のまま返す。
+ */
+export function spelledOnDisk(rootPath: string, normalizedPath: string): string {
+  let current = rootPath;
+  const spelled: string[] = [];
+  for (const name of normalizedPath === '' ? [] : normalizedPath.split('/')) {
+    let actual = name;
+    try {
+      actual = entryNameOf(current, name);
+    } catch {
+      // 無いものは、渡された表記のまま
+    }
+    spelled.push(actual);
+    current = path.join(current, actual);
+  }
+  return spelled.join('/');
+}
+
 /**
  * rootPath が無い・ディレクトリでないときは SourceNotFoundError。
  * followLinks が false なら、リンクを通るパスは無いものとして扱う(パスで決めた見せる範囲を、リンクで抜けられないようにする)
@@ -123,6 +153,10 @@ export async function openSourceRoot(rootPath: string, { followLinks = true }: {
       throw new SourceNotFoundError(requested);
     }
     if (!isWithin(real, realRoot)) throw new OutsideRootError(requested);
+    // 違う表記で届いたものは、無いものとして扱う(一覧・識別子・見せる範囲は、ディスクの表記で引くため)。リンクを通るときだけ、1 段ずつ確かめる
+    if (path.relative(realRoot, real).split(path.sep).join('/') !== normalized && spelledOnDisk(realRoot, normalized) !== normalized) {
+      throw new SourceNotFoundError(requested);
+    }
     let stats: fs.Stats;
     try {
       stats = await fsp.stat(real);

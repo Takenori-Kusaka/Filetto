@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { History, OperationVia } from '../history/index.js';
-import { SourceNotFoundError } from '../storage/index.js';
+import { SourceNotFoundError, spelledOnDisk } from '../storage/index.js';
 import type { SourceRoot } from '../storage/index.js';
 import { isWithin } from '../support/paths.js';
 import type { FileKeys } from './file-keys.js';
@@ -60,7 +60,7 @@ export function openFileMover(options: { source: SourceRoot; history: History; f
     async move(fromInput: string, toInput: string, moveOptions: { via: OperationVia }): Promise<MoveResult> {
       // 検査を先に行う。どちらかが外を指すパスなら、ディスクに触れない(基準 31)
       const from = source.resolve(fromInput);
-      const to = source.resolve(toInput);
+      let to = source.resolve(toInput);
       if (from === '') throw new MoveError('not-a-file', '原本ディレクトリそのものは動かせません');
       try {
         const entry = await source.stat(from);
@@ -81,6 +81,8 @@ export function openFileMover(options: { source: SourceRoot; history: History; f
         fs.mkdirSync(parent, { recursive: true });
         if (!isWithin(fs.realpathSync.native(parent), rootPath)) throw new Error('変更後のパスが原本ディレクトリの外を指しています');
         fs.renameSync(fromPath, toPath);
+        // 既に在るフォルダを違う表記で指されても、次の走査が見つける表記で記録する
+        to = spelledOnDisk(rootPath, to);
       } catch (error) {
         throw new MoveError('failed', `動かせません: ${reasonOf(error)}`);
       }

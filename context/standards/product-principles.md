@@ -33,7 +33,7 @@ scope: '**'
 
 **初回のモデル取得だけが例外である。** それも起動時に完了し、抽出の最中には行わない。
 
-**ライセンスは AGPL-3.0。** 外部サービスへ送信する経路を持たない。
+**ライセンスは MIT**(2026-12-29 に AGPL-3.0 から変更。[技術負債台帳](../../docs/debt-ledger.md) D-007)。 外部サービスへ送信する経路を持たない。
 
 ---
 
@@ -140,7 +140,7 @@ scope: '**'
 | 軸 | 主な出所 |
 | --- | --- |
 | 1 | [着手決裁の正本](../../docs/decisions/P-001-kickoff-decision.md) 第2章 / `specs/F-001/spec.md` 基準1 / `specs/F-002/spec.md` 基準1 |
-| 2 | `LICENSE`(AGPL-3.0)/ `specs/F-002/spec.md` 基準11・12・28 / `specs/F-003/spec.md` 基準12 |
+| 2 | `LICENSE`(MIT)/ `specs/F-002/spec.md` 基準11・12・28 / `specs/F-003/spec.md` 基準12 |
 | 3 | `specs/F-001/spec.md` 基準1〜22 |
 | 4 | [`docs/ux/F-003-verification-journey.md`](../../docs/ux/F-003-verification-journey.md) / `specs/F-003/spec.md` 基準35〜40 |
 | 5 | `specs/F-002/spec.md` 基準13-3・26・27 / `specs/F-003/spec.md` 基準10・11・28・38 |

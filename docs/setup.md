@@ -4,10 +4,28 @@ Filetto は、フォルダに置いたファイルを、人には画面で、AI 
 
 ## 要るもの
 
-- Node.js 26 以上
+- Docker(Docker Desktop など)、または Node.js 26 以上
 - 初めての起動のときのネットワーク。検索と文字の読み取り(OCR)のモデル約 200 MB を取得します。**ファイルの中身は外へ送りません。** 取得が済めば、つながらない所でも動きます
 
-## 始める
+## Docker で使う
+
+リポジトリを取得して、その中で次を実行します。
+
+```sh
+docker compose up -d --build
+```
+
+`http://127.0.0.1:8787/` を開くと画面が出ます。文書は `data/files` に置きます。
+
+| 変えたいこと | 方法 |
+| --- | --- |
+| 文書を置く場所 | 環境変数 `FILETTO_DATA` に、`files` と `trash` を持つフォルダを指します(例 `FILETTO_DATA=D:/filetto docker compose up -d`) |
+| ポート | 環境変数 `FILETTO_PORT` |
+| そのほかの設定 | `compose.yaml` の `filetto` に `environment` を足します。設定の一覧は下にあります |
+
+`files` と `trash` が無ければ、起動のときに作ります。Linux で自分で作ったフォルダを使うときは、コンテナの中の利用者(UID 1000)が書き込めるようにしてください。
+
+## Node.js で使う
 
 ```sh
 npm ci
@@ -62,7 +80,7 @@ npm run build:web
 ## 自分のアプリへ組み込む
 
 - 画面の部品は、見た目を持たないコア(`packages/core`)と、React・Vue・Svelte・DOM のアダプタ(`packages/`)です。見た目を変える例は [`examples/react-customize`](../examples/react-customize/README.md) にあります
-- **部品のライセンスは決めていません。** 決まるまで、npm などへは公開しません。リポジトリの中の部品は AGPL-3.0 です
+- 部品のライセンスは、本体と同じ MIT です。npm などへは公開していないので、リポジトリから取り込みます
 - REST API の形は、動いているサーバーの `/api/openapi.json` で得られます
 - 自分のアプリと同じオリジンのサブパスへ載せるとき(逆プロキシ)は、`FILETTO_BASE_PATH` にそのパス(例 `/filetto`)を指し、プロキシはパスを削らずに渡します。**画面は、末尾に `/` を付けて開きます**(例 `/filetto/`)
 
@@ -128,6 +146,6 @@ JWT には、期限 `exp` と、次のクレームを入れます。署名の方
 
 ## 控えと、やめるとき
 
-- 控えを取るもの: 文書のフォルダ、ゴミ箱、`FILETTO_LORE_PATH`(台帳とバージョン)。Filetto を止めてから写します。
+- 控えを取るもの: 文書のフォルダ、ゴミ箱、`FILETTO_LORE_PATH`(台帳とバージョン)。Filetto を止めてから写します。Docker では、最後の 1 つはボリューム `state` の中に在ります
 - `FILETTO_DERIVED_PATH` は、消しても作り直されます(文書の数に応じた時間が掛かり、モデルも取得し直します)
 - 文書は、置いたままの形でフォルダに残っています。Filetto をやめても、そのまま使えます
