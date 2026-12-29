@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 90,
+  "title": "feat: 検索の REST API を足す(F-003 Task-1)",
+  "body": "## 対応タスク\n\nF-003 Task-1: 検索の REST API。受入基準 1〜5・7〜10・41〜44。\n\n## 変更の概要\n\n**実装の方針(コア機能の段階1)**: Takenori Kusaka が 2026-12-29 に、質問への回答「この案で進める」で選んだ。**方針の文は AI の担い手の案で、本人の言葉ではない。** 案の内容(Task-1 の分): 検索は `GET /api/search?q=…&limit=…`。候補ごとに、抜粋・点・ファイルの一覧(安定 ID・名前・パス)を返す。安定 ID は、検索の応答に初めて出るときに発番して台帳に残す(F-001 がバージョンの保管に使う識別子と同じ)。失敗の一覧は理由をコードで返す。\n\n- `src/documents/`: 検索の入口。REST と、後のタスクの MCP が、同じ関数から同じ内容を返す\n- `src/api/app.ts`: 経路と OpenAPI の定義。文書と、コアの型(`packages/core`)を作り直した\n- `src/ingest/follow-operations.ts`: Filetto の中での削除と移動を、次の走査を待たずに検索へ反映する\n- `src/config/search.ts`: 応答に載せる未処理の一覧の件数(`FILETTO_SEARCH_UNPROCESSED_LIMIT`、既定 20)\n\n**実装の前に気づいた穴**: いままでは、Filetto で削除・移動した直後から次の走査(最大 60 秒)まで、検索の一覧に古いパスが残っていた。ゴミ箱のファイルが候補に出て、基準 8 に反する。削除・移動の間はそのファイルを一覧から外し、終わったら結果に合わせて入れ直すようにした。\n\n**作業上の選択(AI の担い手が決めた)**:\n\n- 応答に `mode`(埋め込みを使えたか)と `revision`(内容の版)を足した。`revision` は内容のハッシュで、ファイルの識別子ではない\n- 検索語は 1,000 字まで、件数は 1〜100(省略は 10)\n- ゴミ箱からの復元と、Filetto の外での変更は、いままでどおり次の走査で反映する\n\n**この PR に無いもの**: 本文と原本の取得(Task-2)、位置と付記の文言(Task-3)、MCP(Task-4)、画面(Task-10)。\n\n**テストと実装の分離**: テスト(26 件)は、公開の形と約束だけを渡した別のエージェントが書いた。実装はその間に並行して書き、テストを見ずに置いた。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `npm test`: 2,040 件が通過、9 件が skip。新しいテスト 26 件は、最初の実装のまま通った。テストは変えていない\n> - 変異試験(新しい 3 ファイル): 92.68(検出 76 / 82)\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n確定した者: 区分は、読み取りの経路を足す変更として AI の担い手が書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-003 / Task-1\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "feature/F-003-task-1",
+  "merge_commit_sha": "7a3a99a1f2adfec9380f3aab4ea09f4374a80082",
+  "head_sha": "71fe73f2aec2280c88f8172fc5a96328f73d1034",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-29T03:13:39Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-29T03:14:00Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 162215922562,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-29T03:09:08Z",
+      "head_sha": "71fe73f2aec2280c88f8172fc5a96328f73d1034",
+      "runs": [
+        {
+          "id": 52438144465,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
