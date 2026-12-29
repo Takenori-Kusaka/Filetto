@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 110,
+  "title": "feat: docker compose の 1 コマンドで起動できるようにする(F-005 Task-1)",
+  "body": "## 対応タスク\r\n\r\nF-005 Task-1: コンテナの定義と compose の定義、利用の手引き。受入基準 1〜9・14。\r\n\r\n## 変更の概要\r\n\r\n- `Dockerfile`・`compose.yaml`: `docker compose up -d --build` だけで起動する。公開先は 127.0.0.1 だけ。台帳・バージョン・索引・モデルは名前つきのボリュームに残る\r\n- 文書とゴミ箱のフォルダが無ければ、最初に 1 回だけ動く `prepare` が作る。`prepare` だけは root で動く(Docker の作った root の所有のフォルダの中に、一般の利用者が書けるフォルダを作るため)。ネットワークは切ってあり、在るフォルダには触れない。サーバーは uid 1000 で動く\r\n- サーバーの実行に要らない画面用の部品の依存(Svelte・Vue など)を、イメージから外した\r\n- 土台は `node:26-slim`(ADR-0006 決定 3)。モデルの取得に要る証明書の一覧を足した\r\n- `scripts/container/verify.mjs`: イメージを作って動かし、基準 1〜9 を確かめる。数分掛かるので PR では流さない。週 1 回の定期実行は、統制の設定の変更として別に出す\r\n- `docs/setup.md`・`README.md`: Docker での始め方。`data/` を git と Docker の対象から外した\r\n\r\n**見つけて直したもの**: 最初の定義は、取得したばかりのリポジトリでは `data/files` が無く、起動を繰り返していた。試験を書いた担当が見つけた。\r\n\r\n**残っている弱点**: Linux の Docker と arm64 では、まだ流していない。イメージの大きさは 1.35 GB。土台のイメージはタグで指しており、ダイジェストでは固定していない。\r\n\r\n## 検証方法と結果\r\n\r\n<!-- 人が書く欄です -->\r\n\r\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\r\n> - 試験は、仕様と約束を渡した別のエージェントが書いた。Windows 11 の Docker Desktop で、基準 1〜9 がすべて通過(242 秒)\r\n> - 停止は、待機中が 0.7 秒、文書の読み取り中が 0.8 秒。どちらも終了コード 0\r\n> - 最初の push では、この変更と関わらないテスト 1 件(tests/api/search.test.ts の F-003/AC-9・AC-10)が、8 秒の待ちに間に合わず落ちた。同じテストを 4 つ同時に 3 回流すと 12 回とも通過。PC の負荷とみているが、原因は確かめていない\r\n> - G-6(独立した人の確認)は未達で、行われていない\r\n\r\n## 作成を指示した者\r\n\r\nTakenori Kusaka\r\n\r\n## リスク区分\r\n\r\nR2\r\n\r\n確定した者: 区分は、配布の形と既定の公開の範囲を決める変更として AI の担い手が書いた。名簿に、作成を指示した者以外の人はいない\r\n\r\n---\r\n\r\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\r\n\r\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\r\n\r\nSpec: F-005 / Task-1\r\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\r\n",
+  "head_ref": "feature/F-005-task-1",
+  "merge_commit_sha": "057c7def33d8d8c55a4734583a05c1533ba1fda7",
+  "head_sha": "d0c70d059301615c6839d539bc3d48932bcfbd08",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-29T13:34:16Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-29T13:34:34Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 162526605987,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-29T13:34:00Z",
+      "head_sha": "d0c70d059301615c6839d539bc3d48932bcfbd08",
+      "runs": [
+        {
+          "id": 52530658546,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
