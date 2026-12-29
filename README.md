@@ -21,7 +21,11 @@ Filetto は、**フォルダにファイルを置くという既存の習慣の�
 
 ## セットアップ
 
-Node.js 26 以上で動きます。始め方、AI(MCP)からの使い方、設定、アプリへの組み込みは [利用の手引き](docs/setup.md) にあります。**まだ出荷の前の版です。**
+```sh
+docker compose up -d --build
+```
+
+`http://127.0.0.1:8787/` を開き、`data/files` に文書を置くと検索できます。Node.js での動かし方、AI(MCP)からの使い方、設定、アプリへの組み込みは [利用の手引き](docs/setup.md) にあります。**まだ出荷の前の版です。**
 
 2026-10 までの Python + SvelteKit の試作は、旧リポジトリ [Filetto-legacy](https://github.com/Takenori-Kusaka/Filetto-legacy) にあります。
 

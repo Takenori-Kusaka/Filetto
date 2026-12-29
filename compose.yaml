@@ -1,0 +1,29 @@
+# docker compose up -d --build で起動する。使い方は docs/setup.md
+services:
+  # 文書とゴミ箱のフォルダが無ければ作る。在るものには触れない。作ったら終わる
+  prepare:
+    build: .
+    image: filetto
+    user: root
+    network_mode: none
+    command: ["sh", "-c", "for d in files trash; do [ -d /data/$$d ] || { mkdir /data/$$d && chown node:node /data/$$d; } || exit 1; done"]
+    healthcheck:
+      disable: true
+    volumes:
+      - "${FILETTO_DATA:-./data}:/data"
+  filetto:
+    image: filetto
+    depends_on:
+      prepare:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    ports:
+      # 自分の PC の中だけで待ち受ける。外へ開くときは、先に docs/setup.md の「外から使う」を読む
+      - "127.0.0.1:${FILETTO_PORT:-8787}:8787"
+    volumes:
+      # この下の files が原本、trash がゴミ箱。2 つは同じ場所に置く(削除を、複製なしの移動で行うため)
+      - "${FILETTO_DATA:-./data}:/data"
+      - state:/state
+volumes:
+  # 台帳・バージョン・検索の索引・モデル
+  state:
