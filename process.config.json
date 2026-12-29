@@ -4,7 +4,7 @@
   "configured": true,
   "profileName": null,
   "projectId": "P-001",
-  "generatedAt": "2026-12-27T11:53:44+09:00",
+  "generatedAt": "2026-12-30T07:05:21+09:00",
   "answers": {
     "q-team-size": "size-1-2",
     "q-biz-phase": "poc",
@@ -700,7 +700,7 @@
     "structureDecider": "biz-approver",
     "catalogRegistrar": "biz-approver"
   },
-  "d0Version": "1.1",
+  "d0Version": "1.2",
   "unmet": [
     {
       "gate": "g6",
@@ -802,7 +802,11 @@
       "mode": "collab",
       "modeCeiling": "delegated",
       "delegable": true,
-      "performer": null,
+      "performer": {
+        "model": "Claude Opus 5.6",
+        "instructions": "pit-in-template 7e82973 + Filetto の変更@b65143547186",
+        "permissions": ".claude/settings.json と .claude/guard.json のとおり(ブランチへの push・PR の作成・検査が通った PR のマージを含む)"
+      },
       "performerAccount": {
         "kind": "shared"
       },
@@ -1237,6 +1241,38 @@
       "notice": null,
       "prevHash": "8548655fa078ea3af76024d3c2f8ba1c70c8e79ce7da8e9db954780277ecea41",
       "stateHash": "f21967449a7c5d30eac3cff283262e3bc930b5745ed568bf24bb8219b7f23127"
+    },
+    {
+      "date": "2026-12-30",
+      "at": "2026-12-30T07:05:21+09:00",
+      "kind": "performer",
+      "changePoint": 4,
+      "summary": "開発者の席の AI の担い手を宣言する",
+      "result": "changed",
+      "direction": "none",
+      "d0Before": "1.1",
+      "d0After": "1.2",
+      "diff": [
+        "開発者(検証者): AI の担い手を宣言する"
+      ],
+      "rowKinds": [
+        "none"
+      ],
+      "arising": [],
+      "separationRecheck": "兼務禁止への抵触 0 件 / 代償措置つきの例外 0 件 / 記録した成立しない兼務禁止(逸脱の閉じた列挙に無い) 2 件 / 同一人物のため独立が成立しない組 1 件 / 責任者が未記入の席 0 席",
+      "invalidatedChecks": [],
+      "expired": [],
+      "recheckDue": null,
+      "decidedBy": "Takenori Kusaka",
+      "reason": "実際の開発の形に、宣言を合わせる。運用形態は協働のまま変えない(2026-12-30 の質問への回答)",
+      "ruleApprovedBy": null,
+      "ruleApproval": null,
+      "nameOverrides": [],
+      "sgRecord": null,
+      "outage": null,
+      "notice": null,
+      "prevHash": "a580beb91b6dbf7cdd761715d6e839caec01f4bc81290e1bf4785e611ee8f3f8",
+      "stateHash": "40a1c7efe6637d574631ceb34f0fc9f4797a928533aaf30570abab35d994e1b1"
     }
   ],
   "guard": {
