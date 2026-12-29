@@ -10,9 +10,12 @@ COPY tsconfig.json tsconfig.build.json ./
 COPY config ./config
 COPY src ./src
 COPY web ./web
+COPY scripts/licenses ./scripts/licenses
 RUN npm run build && npm run build:web
 # サーバーの実行に要る依存だけを残す。packages/ の部品は画面へまとめ済みで、その依存(Svelte・Vue など)はサーバーでは使わない
 RUN npm pkg delete workspaces && npm prune --omit=dev
+# 条文の見つからない部品が在れば、ここで作成が失敗する
+RUN node scripts/licenses/collect.mjs node_modules THIRD_PARTY_LICENSES.txt
 
 FROM node:26-slim
 # モデルを取得するときの TLS の検証に使う(slim には無い)
@@ -30,6 +33,7 @@ COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/config ./config
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/web/dist ./web/dist
+COPY --from=build /app/THIRD_PARTY_LICENSES.txt ./
 COPY LICENSE NOTICE ./
 RUN mkdir -p /state && chown node:node /state
 USER node

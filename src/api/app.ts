@@ -482,6 +482,7 @@ function hostnameOf(host: string): string {
 }
 
 const UI_CONTENT_TYPES: Readonly<Record<string, string>> = {
+  '.txt': 'text/plain; charset=utf-8',
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -526,8 +527,8 @@ async function serveUiFile(c: Context, uiRoot: string, relative: string | null):
       'Content-Type': UI_CONTENT_TYPES[path.extname(file).toLowerCase()] ?? 'application/octet-stream',
       'Content-Security-Policy': UI_CSP,
       'X-Content-Type-Options': 'nosniff',
-      // 資産の名前は内容のハッシュを含む。index.html は毎回確かめさせる
-      'Cache-Control': relative === 'index.html' ? 'no-cache' : 'public, max-age=31536000, immutable',
+      // 資産の名前は内容のハッシュを含む。含まない index.html と条文(licenses.txt)は毎回確かめさせる
+      'Cache-Control': relative === 'index.html' || relative === 'assets/licenses.txt' ? 'no-cache' : 'public, max-age=31536000, immutable',
     },
   });
 }

@@ -51,4 +51,4 @@ docker compose up -d --build
 
 ## ライセンス
 
-コードも文書も MIT License です([LICENSE](LICENSE))。依存する第三者の部品は、それぞれのライセンスに従います。
+コードも文書も MIT License です([LICENSE](LICENSE))。依存する第三者の部品は、それぞれのライセンスに従います。条文は、画面に同梱したものが `/assets/licenses.txt` で、コンテナに入れたものがその中の `/app/THIRD_PARTY_LICENSES.txt` で読めます。
