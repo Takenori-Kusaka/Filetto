@@ -71,7 +71,7 @@ describe('末尾に / の無いベースパスの GET', () => {
     });
 
     it('F-005/AC-13 認可を有効にしていても、JWT なし・受理できない JWT のどちらでも、同じ転送になり、移した先は画面', async () => {
-      const app = createApp({ source, uiDir, basePath, authorize: async () => false });
+      const app = createApp({ source, uiDir, basePath, access: { open: async () => undefined, record: () => {} } });
       const reference = await send(createApp({ source, uiDir, basePath }), `${basePath}?q=1`);
       // The authorization is really on
       expect((await send(app, `${basePath}/api/files`)).status).toBe(401);
