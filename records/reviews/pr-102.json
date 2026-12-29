@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 102,
+  "title": "feat: 検索の画面と、該当箇所の表示を足す(F-003 Task-10)",
+  "body": "## 対応タスク\n\nF-003 Task-10: 検索の画面と、該当箇所の表示。受入基準 35・36・37・38・39・49・50・51。\n\n## 変更の概要\n\n**実装の方針(コア機能の段階1)**: Takenori Kusaka が 2026-12-29 に、質問への回答「この案で進める (Recommended)」で選んだ。**方針の文は AI の担い手の案で、本人の言葉ではない。** 案の内容(Task-10 の分): 画面の並びは 検索・ファイル・ゴミ箱 で、最初に開くのは検索。入力の途中では検索せず、Enter かボタンで検索する。候補の抜粋か付記を選ぶと、一覧を残したまま右側(狭い画面では下)に該当箇所を出す。PDF は pdf.js でそのページを描いて枠で囲む。画像は画像の上に枠。ほかは前後 300 字ほどの文と印、場所の名前、「原本を保存」。位置の分からないものは選べず、「場所は分かりません」と出す。まだ検索できないファイルの数を 1 行で出し、開くと一覧と理由が見える。0 件なら出さない。Tab で移動して Enter、該当箇所を出したら見出しへ移り、Esc で元の候補へ戻る。\n\n- `web/src/search-view.ts`: 検索の画面。`web/src/original.ts`: 原本(PDF・画像)を描いて枠で囲む。向きの指定(EXIF)の付いた写真は、絵と枠を同じ式で回す\n- pdf.js の文字の対応表・標準フォント・画像の復号の部品を、画面の資産に同梱する(外部から取得しない)\n\n**画面の安全の設定(CSP)を 1 つ緩めた**: `script-src` に `'wasm-unsafe-eval'` を足した。スキャンした PDF に多い画像の形式(JBIG2・JPEG 2000)を、pdf.js が WebAssembly で復号するため。文字列からの JavaScript の実行(`unsafe-eval`)は許していない。\n\n**既存のテストの変更**: `reference-ui.test.ts`(5 か所)と `reference-ui-trash.test.ts`(2 か所)に、画面を開いた後「ファイル」を押す手順を足した。最初に開く画面が検索に変わったため(上の方針)。期待は変えていない。\n\n**参照実装のソースの検査を変えた**: `tests/web/reference-ui-source.test.ts` の、import を許す一覧に pdf.js(`pdfjs-dist`)と、その裏で動く部品の 2 つだけを足した。基準 21(F-004)は「コアとアダプタの内部のモジュールを import してはならない」で、外の部品を禁じていないが、検査はすべて禁じていた。自己修正のループを `test-change` で終えて保留にし、Takenori Kusaka が 2026-12-29 に質問への回答「保留を解き、pdf.js だけを許す (Recommended)」で保留を解いた(記録は `docs/self-heal/F-003-Task-10.tsv`)。\n\n**テストと実装の分離**: 新しいテスト(`tests/e2e/reference-ui-search.test.ts`)は、画面の約束だけを渡した別のエージェントが書いた。そのテストが、PDF の内容が変わった・無くなったときに「原本を保存」が隠れない不具合を見つけ、実装を直した。\n\n**残っている弱点**\n- 認可(JWT)を有効にすると、「原本を保存」のリンクは JWT を送れないので 401 になる\n- 起動してから最初の走査が終わるまでは、未処理の件数が 0 件のまま「見つかりませんでした」と出る\n- Windows の Playwright の WebKit では、保存する名前が `content` になる(実機の Safari では確かめていない)\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - 新しいテストは 117 件(1 ブラウザ 39 件 × chromium・firefox・webkit)で、すべて通過\n> - 本物の文書とモデルで、テキスト層の在る PDF・スキャンした PDF・向きの付いた PDF と写真を 3 ブラウザで開き、枠が文字の位置に合うことを撮影して見た(AI の担い手)\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n確定した者: 区分は、画面を足し、画面の安全の設定(CSP)を 1 つ緩める変更として AI の担い手が書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-003 / Task-10\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "feature/F-003-task-10",
+  "merge_commit_sha": "d7dc36b0daa02117b77175d7cd90d7702e0cf414",
+  "head_sha": "1b01b593cac24b9a55ec57de5d88350bf844aa9a",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-29T12:04:07Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-29T12:06:54Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 162474540128,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-29T12:04:01Z",
+      "head_sha": "1b01b593cac24b9a55ec57de5d88350bf844aa9a",
+      "runs": [
+        {
+          "id": 52514898981,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
