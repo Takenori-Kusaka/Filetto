@@ -5,6 +5,8 @@ import { serve } from '@hono/node-server';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { createApp } from '../api/index.js';
 import type { AppDeps } from '../api/index.js';
+import { createTokenVerifier, scopeOf } from '../auth/index.js';
+import { AuthConfigError, ENV_AUTH, loadAuthConfig } from '../config/auth.js';
 import { ConfigError, ENV_LORE_PATH, loadConfig } from '../config/index.js';
 import { ChunkConfigError, loadChunkConfig } from '../config/chunk.js';
 import { ENV_DERIVED_PATH, loadDerivedConfig } from '../config/derived.js';
@@ -83,7 +85,7 @@ export type StartResult = { readonly ok: true; readonly running: Running } | { r
 /** 設定の誤りで起動を中止するときの終了コード(sysexits の EX_CONFIG) */
 const EXIT_CONFIG = 78;
 /** 設定の誤り。1 つでも在れば、何も開かずに起動を中止する */
-const CONFIG_ERRORS = [ConfigError, RetentionConfigError, UiConfigError, ChunkConfigError, ExtractConfigError, ScanConfigError, SearchConfigError, DocumentsConfigError, NoteMessagesError];
+const CONFIG_ERRORS = [ConfigError, RetentionConfigError, UiConfigError, ChunkConfigError, ExtractConfigError, ScanConfigError, SearchConfigError, DocumentsConfigError, NoteMessagesError, AuthConfigError];
 /** 同梱の画面をまとめた出力の、既定の場所(npm run build:web が作る) */
 const DEFAULT_UI_DIR = path.resolve(import.meta.dirname, '../../web/dist');
 const MCP_STDIO_FLAG = '--mcp-stdio';
@@ -146,6 +148,10 @@ export async function start(options: StartOptions): Promise<StartResult> {
   const scanConfig = attempt(() => loadScanConfig(env, defaults));
   const messages = attempt(() => loadNoteMessages(env));
   const documentsConfig = attempt(() => loadDocumentsConfig(env, defaults));
+  const auth = attempt(() => loadAuthConfig(env));
+  if (auth !== undefined && mcpStdio) {
+    problems.push(`認可を適用する設定(環境変数 ${ENV_AUTH}=on)では、標準入出力の MCP(${MCP_STDIO_FLAG})を使えません。JWT を渡す所が無いためです`);
+  }
   if (
     problems.length > 0 ||
     documentsConfig === undefined ||
@@ -309,6 +315,14 @@ export async function start(options: StartOptions): Promise<StartResult> {
   }
 
   appDeps.mcp = createMcpHttpHandler(mcpDeps);
+  if (auth !== undefined) {
+    const verify = createTokenVerifier({ ...auth, clock });
+    appDeps.authorize = async (authorization) => {
+      const claims = await verify(authorization);
+      // 見せる範囲を絞る層が入る(F-003 Task-8)までは、全体を見てよい JWT だけを通す
+      return claims !== undefined && scopeOf(claims, auth.policy).allows('');
+    };
+  }
   if (uiConfig !== undefined && uiConfig.uiDir !== null) appDeps.uiDir = uiConfig.uiDir;
   const app = createApp(appDeps);
 

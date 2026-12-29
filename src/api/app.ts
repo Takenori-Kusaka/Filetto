@@ -15,6 +15,7 @@ import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import { HTTPException } from 'hono/http-exception';
+import { matchedRoutes } from 'hono/route';
 import type { Retention } from '../config/retention.js';
 import { MoveError } from '../files/index.js';
 import type { FileKeys, FileMover } from '../files/index.js';
@@ -57,6 +58,8 @@ export interface AppDeps {
   readonly documents?: Documents;
   /** MCP のハンドラ(src/mcp の createMcpHttpHandler)。渡すと <basePath>/mcp に載る。Host・Origin の検査は、ほかの経路と同じに掛かる */
   readonly mcp?: (request: Request) => Promise<Response>;
+  /** 認可。渡すと、/api/ と /mcp に JWT を求める。Authorization ヘッダーの値を受け取り、受理できなければ false(401 を返す) */
+  readonly authorize?: (authorization: string | undefined) => Promise<boolean>;
   /** 画面(参照実装)の、まとめた静的なファイルのディレクトリ(index.html を持つ)。渡さないと、画面の経路は 404 */
   readonly uiDir?: string;
 }
@@ -67,8 +70,8 @@ export interface ApiRoute {
   readonly path: string;
 }
 
-type ErrorCode = 'outside-root' | 'not-found' | 'internal' | 'forbidden-host' | 'forbidden-origin' | 'invalid-request' | 'not-a-file' | 'trash-unavailable' | 'conflict' | 'files-unavailable' | 'history-unavailable' | 'versions-unavailable' | 'version-corrupted' | 'search-unavailable' | DocumentErrorCode;
-type ErrorStatus = 400 | 403 | 404 | 409 | 413 | 500 | 503;
+type ErrorCode = 'outside-root' | 'not-found' | 'internal' | 'forbidden-host' | 'forbidden-origin' | 'invalid-request' | 'not-a-file' | 'trash-unavailable' | 'conflict' | 'files-unavailable' | 'history-unavailable' | 'versions-unavailable' | 'version-corrupted' | 'search-unavailable' | 'unauthorized' | DocumentErrorCode;
+type ErrorStatus = 400 | 401 | 403 | 404 | 409 | 413 | 500 | 503;
 
 const DOCUMENT_ERROR_STATUS: Readonly<Record<DocumentErrorCode, ErrorStatus>> = { 'not-found': 404, 'not-ready': 409, 'no-text': 409, changed: 409, 'text-too-large': 413 };
 
@@ -529,6 +532,17 @@ async function serveUiFile(c: Context, uiRoot: string, relative: string | null):
   });
 }
 
+/** 認可を適用していても、JWT を求めない経路 */
+const OPEN_API_PATHS = ['/api/health', '/api/openapi.json'];
+const UI_ROUTES = ['/', '/assets/*'];
+
+/** 要求に合う経路の形(ベースパスを除いた、OpenAPI の書き方)。無ければ undefined */
+function routeOf(c: Context, basePath: string): string | undefined {
+  // '*' は、すべての要求に掛かる検査
+  const found = matchedRoutes(c).findLast((route) => !route.path.endsWith('*') || route.path === `${basePath}/assets/*`);
+  return found?.path.slice(basePath.length).replace(/:([^/]+)/g, '{$1}');
+}
+
 export function createApp(deps: AppDeps): Hono {
   const allowedHosts = new Set([...LOCAL_HOSTS, ...(deps.allowedHosts ?? []).map((host) => host.toLowerCase())]);
   const allowedOrigins = new Set(deps.allowedOrigins ?? []);
@@ -564,6 +578,23 @@ export function createApp(deps: AppDeps): Hono {
   });
 
   const basePath = deps.basePath ?? '';
+  const { authorize } = deps;
+  if (authorize !== undefined) {
+    app.use('*', async (c, next) => {
+      const requested = c.req.path;
+      // 画面の静的なファイルと、起動の確認・API の文書のほかは、すべて JWT を求める
+      const isApi = requested.startsWith(`${basePath}/api/`) || requested === `${basePath}/mcp`;
+      const route = routeOf(c, basePath);
+      const isOpen = OPEN_API_PATHS.some((open) => requested === `${basePath}${open}`) || (!isApi && (route === undefined || UI_ROUTES.includes(route)));
+      if (!isOpen && !(await authorize(c.req.header('authorization')))) {
+        const refusal = fail(c, 401, 'unauthorized', '認可の情報(JWT)を受理できません');
+        refusal.headers.set('WWW-Authenticate', 'Bearer');
+        return refusal;
+      }
+      await next();
+      return undefined;
+    });
+  }
   const api = new OpenAPIHono({
     // 入力が経路の定義に合わないとき。項目の名前だけを返し、受け取った値は返さない
     defaultHook: (result, c) => {
