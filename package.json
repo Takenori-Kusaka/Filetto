@@ -16,7 +16,7 @@
     "start": "node dist/main.js",
     "test:e2e": "vitest run --dir tests/e2e --passWithNoTests",
     "openapi:types": "npm run build && node scripts/openapi/generate.mjs",
-    "build:web": "vite build web --base ./ --outDir dist --emptyOutDir",
+    "build:web": "vite build web --base ./ --outDir dist --emptyOutDir && node scripts/licenses/collect.mjs node_modules web/dist/assets/licenses.txt --only pdfjs-dist",
     "test:offline": "npm run build && node scripts/offline/run.mjs"
   },
   "devDependencies": {
