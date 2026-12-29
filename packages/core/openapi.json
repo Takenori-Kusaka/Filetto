@@ -1134,6 +1134,48 @@
         }
       }
     },
+    "/api/documents/{id}/views": {
+      "post": {
+        "description": "画面が該当箇所を表示したことを記録する。時刻と安定 ID だけを手元の台帳に残す",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "ファイルの安定 ID(検索の応答の files の id)"
+            },
+            "required": true,
+            "description": "ファイルの安定 ID(検索の応答の files の id)",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "記録した"
+          },
+          "404": {
+            "description": "そのファイルが無い(ゴミ箱に在るものも)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "文書の取り込みと検索を使えない",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/versions": {
       "get": {
         "description": "ファイルの保管済みのバージョンの一覧(保管した順)",

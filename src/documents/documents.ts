@@ -80,6 +80,8 @@ export interface Documents {
   readText(id: string, options?: { readonly start?: number; readonly length?: number; readonly revision?: string }): Promise<DocumentText>;
   /** 原本。抽出の状態に依らず返す */
   readContent(id: string, options?: { readonly revision?: string }): Promise<DocumentContent>;
+  /** 画面が該当箇所を表示したことの知らせ。ファイルが在ることだけを確かめる(記録は recordUses が行う) */
+  view(id: string): Promise<void>;
 }
 
 const DEFAULT_LIMIT = 10;
@@ -170,6 +172,9 @@ export function openDocuments(options: {
         if ((scanned ? known.contentHash : await hashOf(file.path)) !== revision) throw changed();
       }
       return { ...file, size: entry.size, open: () => source.openRead(file.path) };
+    },
+    async view(id: string): Promise<void> {
+      await locate(id);
     },
     async search(query: string, { limit = DEFAULT_LIMIT }: { readonly limit?: number } = {}): Promise<SearchResult> {
       let mode: SearchResult['mode'] = 'hybrid';

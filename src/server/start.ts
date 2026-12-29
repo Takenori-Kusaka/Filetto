@@ -18,9 +18,9 @@ import { ENV_SOURCE_PATH, loadServerConfig } from '../config/server.js';
 import { ENV_TRASH_PATH, loadTrashConfig } from '../config/trash.js';
 import { loadUiConfig, UiConfigError } from '../config/ui.js';
 import { loadVerificationConfig } from '../config/verification.js';
-import { openDocuments } from '../documents/index.js';
+import { openDocuments, recordUses } from '../documents/index.js';
 import { openFileKeys, openFileMover } from '../files/index.js';
-import { openHistory } from '../history/index.js';
+import { openDocumentUses, openHistory } from '../history/index.js';
 import { followOperations, startIngestion } from '../ingest/index.js';
 import type { Ingestion, IngestionParts } from '../ingest/index.js';
 import { openLedger } from '../ledger/index.js';
@@ -291,7 +291,13 @@ export async function start(options: StartOptions): Promise<StartResult> {
         ...(options.ingestion?.parts === undefined ? {} : { parts: options.ingestion.parts }),
       });
       ingestion = started;
-      if (ledgerParts.fileKeys !== undefined) appDeps.documents = mcpDeps.documents = openDocuments({ ingestion: started, source, fileKeys: ledgerParts.fileKeys, ...documentsConfig, messages });
+      if (ledger !== undefined && ledgerParts.fileKeys !== undefined) {
+        const documents = openDocuments({ ingestion: started, source, fileKeys: ledgerParts.fileKeys, ...documentsConfig, messages });
+        const uses = openDocumentUses({ ledger, clock });
+        const onError = (error: unknown): void => void stderr.write(`filetto: 検索と取得を記録できません: ${reasonOf(error)}\n`);
+        appDeps.documents = recordUses(documents, { uses, via: 'rest', onError });
+        mcpDeps.documents = recordUses(documents, { uses, via: 'mcp', onError });
+      }
       // 台帳とバージョンの保管より先に止める
       closers.unshift(() => started.stop());
     } catch (error) {
