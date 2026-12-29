@@ -2,9 +2,11 @@
  * 全文検索の索引(F-002 基準18・21・40)。
  * 単語に分けた結果を SQLite に保存し、起動のときに読み直して、メモリの上の転置索引で BM25 を計算する。
  */
+import { randomUUID } from 'node:crypto';
 import type { Position } from '../derived/index.js';
 import type { Ledger } from '../ledger/index.js';
 import { pack, unpack } from '../support/packed.js';
+import { openChangeDetector } from './change-detector.js';
 import type { Chunk } from './chunks.js';
 import type { Tokenizer } from './tokenizer.js';
 
@@ -29,6 +31,12 @@ export interface TextIndex {
   search(query: string, options?: { readonly limit?: number; readonly only?: ReadonlySet<string> }): readonly TextHit[];
 }
 
+/** ほかのプロセスと同じデータベースを使う索引 */
+export interface SharedTextIndex extends TextIndex {
+  /** ほかのプロセスが保存した変更を、メモリの索引へ取り込む。変更が無ければ何もしない */
+  sync(): void;
+}
+
 const K1 = 1.5;
 const B = 0.75;
 const DEFAULT_LIMIT = 20;
@@ -41,6 +49,8 @@ const SCHEMA: readonly string[] = [
     content BLOB NOT NULL,
     PRIMARY KEY(content_hash, ordinal)
   )`,
+  // 保存し直すたびに変わる値。ほかのプロセスが、読み直すものを見分ける
+  "ALTER TABLE indexed ADD COLUMN generation TEXT NOT NULL DEFAULT ''",
 ];
 
 interface Row {
@@ -64,7 +74,7 @@ interface Entry {
   readonly words: Iterable<string>;
 }
 
-export function openTextIndex(options: { readonly ledger: Ledger; readonly tokenizer: Tokenizer }): TextIndex {
+export function openTextIndex(options: { readonly ledger: Ledger; readonly tokenizer: Tokenizer }): SharedTextIndex {
   const { ledger, tokenizer } = options;
   ledger.migrate('text-index', SCHEMA);
 
@@ -101,9 +111,26 @@ export function openTextIndex(options: { readonly ledger: Ledger; readonly token
     entries.delete(contentHash);
   };
 
-  for (const row of ledger.all<Row>('SELECT content_hash, ordinal, content FROM chunks ORDER BY content_hash, ordinal')) {
-    load(row.content_hash, row.ordinal, (unpack(row.content) as StoredChunk).tokens);
-  }
+  /** メモリに在る内容と、その世代 */
+  const generations = new Map<string, string>();
+  const changes = openChangeDetector(ledger);
+  const sync = (): void => {
+    if (!changes.changed()) return;
+    const stored = new Map(ledger.all<{ content_hash: string; generation: string }>('SELECT content_hash, generation FROM indexed').map((row) => [row.content_hash, row.generation]));
+    for (const contentHash of [...generations.keys()]) {
+      if (stored.get(contentHash) === generations.get(contentHash)) continue;
+      unload(contentHash);
+      generations.delete(contentHash);
+    }
+    for (const [contentHash, generation] of stored) {
+      if (generations.has(contentHash)) continue;
+      for (const row of ledger.all<Row>('SELECT content_hash, ordinal, content FROM chunks WHERE content_hash = ? ORDER BY ordinal', contentHash)) {
+        load(contentHash, row.ordinal, (unpack(row.content) as StoredChunk).tokens);
+      }
+      generations.set(contentHash, generation);
+    }
+  };
+  sync();
 
   const has = (contentHash: string): boolean => ledger.get('SELECT 1 FROM indexed WHERE content_hash = ?', contentHash) !== undefined;
   const erase = (contentHash: string): void => {
@@ -121,11 +148,13 @@ export function openTextIndex(options: { readonly ledger: Ledger; readonly token
   return Object.freeze({
     has,
     chunk,
+    sync,
     add(contentHash: string, chunks: readonly Chunk[]): void {
       const analyzed = chunks.map((chunk) => ({ chunk, tokens: tokenizer.tokens(chunk.text) }));
+      const generation = randomUUID();
       ledger.transaction(() => {
         erase(contentHash);
-        ledger.run('INSERT INTO indexed(content_hash) VALUES(?)', contentHash);
+        ledger.run('INSERT INTO indexed(content_hash, generation) VALUES(?, ?)', contentHash, generation);
         for (const { chunk, tokens } of analyzed) {
           const stored: StoredChunk = { text: chunk.text, positions: chunk.positions, tokens };
           ledger.run('INSERT INTO chunks(content_hash, ordinal, content) VALUES(?, ?, ?)', contentHash, chunk.ordinal, pack(stored));
@@ -134,11 +163,13 @@ export function openTextIndex(options: { readonly ledger: Ledger; readonly token
       // 保存できてから、メモリの側を替える
       unload(contentHash);
       for (const { chunk, tokens } of analyzed) load(contentHash, chunk.ordinal, tokens);
+      generations.set(contentHash, generation);
     },
     remove(contentHash: string): boolean {
       if (!has(contentHash)) return false;
       ledger.transaction(() => erase(contentHash));
       unload(contentHash);
+      generations.delete(contentHash);
       return true;
     },
     search(query: string, searchOptions: { readonly limit?: number; readonly only?: ReadonlySet<string> } = {}): readonly TextHit[] {

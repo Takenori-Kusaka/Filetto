@@ -41,7 +41,7 @@ async function matches(target: string, file: ModelFile): Promise<boolean> {
 
 /** 途中のファイルへ書き、内容を確かめてから正しい名前にする(壊れたものを正しい名前で残さない) */
 async function download(url: string, target: string, file: ModelFile, fetchFile: (url: string) => Promise<Response>): Promise<void> {
-  const partial = `${target}.part`;
+  const partial = `${target}.${process.pid}.part`;
   try {
     const response = await fetchFile(url);
     if (!response.ok || response.body === null) throw new Error(`HTTP ${response.status}`);

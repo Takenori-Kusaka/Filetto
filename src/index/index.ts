@@ -1,10 +1,10 @@
 export { separator, toChunks } from './chunks.js';
 export type { Chunk } from './chunks.js';
 export { openTextIndex } from './text-index.js';
-export type { TextHit, TextIndex } from './text-index.js';
+export type { SharedTextIndex, TextHit, TextIndex } from './text-index.js';
 export { openTokenizer } from './tokenizer.js';
 export type { Tokenizer } from './tokenizer.js';
 export { openVectorIndex } from './vector-index.js';
-export type { VectorHit, VectorIndex } from './vector-index.js';
+export type { SharedVectorIndex, VectorHit, VectorIndex } from './vector-index.js';
 export { openHybridSearch } from './hybrid-search.js';
 export type { HybridSearch, SearchHit } from './hybrid-search.js';

@@ -17,6 +17,8 @@ export function followOperations(options: { readonly trash: Trash; readonly move
     let settled: CatalogFile | undefined = file;
     try {
       const result = await operate();
+      // 操作の間の走査が、動く前のファイルを一覧へ戻していることが在る
+      entries()?.take(target);
       settled = file === undefined || arrivedAt === undefined ? undefined : { ...file, path: arrivedAt(result) };
       return result;
     } finally {

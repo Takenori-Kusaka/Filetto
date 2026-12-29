@@ -232,14 +232,6 @@ describe('起動の入口と取り込み(start の ingestion)', () => {
     expect(await response.text()).toContain('a.txt');
   });
 
-  it('F-002/AC-42 --mcp-stdio では、取り込みを始めない', async () => {
-    const running = await bootOk({}, { argv: ['--mcp-stdio'], stdio: { stdin: new PassThrough(), stdout: new PassThrough() } });
-
-    expect(running.mode).toBe('mcp-stdio');
-    expect(running.ingestion).toBeUndefined();
-    expect(fake.extractorsOpened).toBe(0);
-  });
-
   it('F-002/AC-42 ingestion: false なら、取り込みを始めない', async () => {
     const running = await bootOk({}, { ingestion: false });
 

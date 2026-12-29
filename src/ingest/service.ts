@@ -14,7 +14,7 @@ import type { Extractor, ExtractorOptions } from '../extract/index.js';
 import type { FileKeys } from '../files/index.js';
 import { openConfusableDetector, openGlyphNormalizer } from '../glyph/index.js';
 import { openHybridSearch, openTextIndex, openTokenizer, openVectorIndex } from '../index/index.js';
-import type { VectorIndex } from '../index/index.js';
+import type { SharedVectorIndex } from '../index/index.js';
 import type { SourceRoot } from '../storage/index.js';
 import type { TrashedContents } from '../trash/index.js';
 import type { VersionStore } from '../version/index.js';
@@ -24,10 +24,14 @@ import { openCleaner } from './cleaner.js';
 import type { Cleaner } from './cleaner.js';
 import { openDocumentSearch } from './document-search.js';
 import type { DocumentSearch } from './document-search.js';
+import { openLease } from './lease.js';
 import { startPeriodicScan } from './periodic-scan.js';
 import { openPipeline } from './pipeline.js';
 import type { Pipeline, ProcessedReport } from './pipeline.js';
 import { openVersionKeeper } from './version-keeper.js';
+
+/** leader が取り込む。同じ派生物の置き場を使うプロセスのうち 1 つだけ */
+export type IngestionRole = 'leader' | 'follower';
 
 export interface IngestionStatus {
   readonly phase: 'preparing' | 'running' | 'stopped';
@@ -46,6 +50,7 @@ export interface UnprocessedFile {
 export interface Ingestion {
   readonly search: DocumentSearch;
   status(): IngestionStatus;
+  role(): IngestionRole;
   /** 未処理のファイルと、抽出に失敗したファイル(path の昇順)。対象外の形式は入れない */
   unprocessed(): readonly UnprocessedFile[];
   /** 一覧に在るファイルと、その処理の結果(処理待ちなら無い)。一覧に無ければ undefined */
@@ -83,6 +88,9 @@ export interface IngestionOptions {
   /** 1 行(改行なし)。本文の文字は出さない */
   readonly log: (line: string) => void;
   readonly clock?: () => Date;
+  /** 取り込みの印の期限と、更新の間隔(ミリ秒)。省略は 30 秒と 5 秒 */
+  readonly leaseMs?: number;
+  readonly leaseIntervalMs?: number;
   readonly timers?: { setTimeout(fn: () => void, ms: number): unknown; clearTimeout(id: unknown): void };
   readonly parts?: IngestionParts;
 }
@@ -95,6 +103,9 @@ const STOP_GRACE_MS = 1000;
 /** 派生物の大きさの、原本に対する割合の目安。超えたら記録する */
 const MAXIMUM_DERIVED_RATIO = 0.5;
 
+const DEFAULT_LEASE_MS = 30_000;
+const DEFAULT_LEASE_INTERVAL_MS = 5_000;
+
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error)).replace(/\s*\n\s*/g, ' ');
 
 export async function startIngestion(options: IngestionOptions): Promise<Ingestion> {
@@ -102,10 +113,13 @@ export async function startIngestion(options: IngestionOptions): Promise<Ingesti
   const clock = options.clock === undefined ? {} : { clock: options.clock };
   const derived = openDerivedStore({ derivedPath: options.derivedPath, ...clock });
 
+  const lease = openLease({ ledger: derived.ledger, leaseMs: options.leaseMs ?? DEFAULT_LEASE_MS });
+  /** 取り込むのは leader だけ。follower は、leader の保存したものを検索する */
+  let role: IngestionRole = lease.renew() ? 'leader' : 'follower';
   let phase: IngestionStatus['phase'] = 'preparing';
   let embedding: IngestionStatus['embedding'] = 'preparing';
   let embedder: Embedder | undefined;
-  let vectorIndex: VectorIndex | undefined;
+  let vectorIndex: SharedVectorIndex | undefined;
   let extractor: Extractor | undefined;
   let pipeline: Pipeline | undefined;
   let cleaner: Cleaner | undefined;
@@ -126,57 +140,54 @@ export async function startIngestion(options: IngestionOptions): Promise<Ingesti
 
   // 準備が済むまでは全文検索だけで返し、モデルが使えるようになったら統合した検索に替える
   let hybrid = openHybridSearch({ text: textIndex, weights: options.weights });
-  const search = openDocumentSearch({ catalog, derived, search: { search: (query, searchOptions) => hybrid.search(query, searchOptions) } });
+  const search = openDocumentSearch({
+    catalog,
+    derived,
+    search: {
+      search: (query, searchOptions) => {
+        // ほかのプロセスが取り込んだ分を、索引へ入れてから探す
+        textIndex.sync();
+        vectorIndex?.sync();
+        return hybrid.search(query, searchOptions);
+      },
+    },
+  });
 
   const clean = async (): Promise<number> => {
-    if (cleaner === undefined || isStopped()) return 0;
+    if (cleaner === undefined || isStopped() || role !== 'leader') return 0;
     const removed = await cleaner.run();
     if (removed.length > 0) log(`指すファイルの無くなった派生物を消しました: ${removed.length} 件`);
     return removed.length;
   };
 
-  /** 埋め込みのモデルと、OCR のモデルをそろえる。どちらも、失敗しても取り込みは進める */
-  const prepare = async (): Promise<void> => {
+  /** 埋め込みのモデルをそろえる。失敗しても、全文検索だけで続ける */
+  const prepareEmbedding = async (): Promise<void> => {
     const manifest = loadModelManifest();
-    const opened = (parts.openExtractor ?? openExtractor)({ ...options.extract, ocrModelPath: path.join(options.modelPath, 'ocr') });
-    extractor = opened;
-    const [files, warmup] = await Promise.all([
-      (parts.ensureModelFiles ?? ensureModelFiles)({ modelPath: options.modelPath, manifest, fetch: (url) => fetch(url, { signal: stopping.signal }) }),
-      opened.extract({ name: path.basename(WARMUP_IMAGE), content: fs.readFileSync(WARMUP_IMAGE) }),
-    ]);
+    const files = await (parts.ensureModelFiles ?? ensureModelFiles)({ modelPath: options.modelPath, manifest, fetch: (url) => fetch(url, { signal: stopping.signal }) });
     if (isStopped()) return;
-    if (warmup.status === 'failed') log(`OCR の準備に失敗しました。画像と、文字の層の無い PDF は読めません: ${messageOf(warmup.message)}`);
     if (files.status === 'unavailable') {
       embedding = 'unavailable';
       log(`${messageOf(files.message)}。全文検索だけで続けます`);
-    } else {
-      embedder = (parts.openEmbedder ?? openEmbedder)({ directory: files.directory, manifest });
-      vectorIndex = openVectorIndex({ ledger: derived.ledger, dimensions: embedder.dimensions, model: Object.values(embedder.versions).join(' ') });
-      hybrid = openHybridSearch({
-        text: textIndex,
-        vectors: { index: vectorIndex, embedder },
-        weights: options.weights,
-        onVectorError: (error) => log(`検索語の埋め込みに失敗したため、全文検索だけで返しました: ${messageOf(error)}`),
-      });
-      embedding = 'ready';
+      return;
     }
-    pipeline = openPipeline({
-      catalog,
-      source,
-      derived,
-      extractor: opened,
-      glyphs: openGlyphNormalizer(),
-      confusables: openConfusableDetector(),
-      tokenizer,
-      textIndex,
-      ...(embedder === undefined || vectorIndex === undefined ? {} : { vectors: { index: vectorIndex, embedder } }),
-      chunk: options.chunk,
+    embedder = (parts.openEmbedder ?? openEmbedder)({ directory: files.directory, manifest });
+    vectorIndex = openVectorIndex({ ledger: derived.ledger, dimensions: embedder.dimensions, model: Object.values(embedder.versions).join(' ') });
+    hybrid = openHybridSearch({
+      text: textIndex,
+      vectors: { index: vectorIndex, embedder },
+      weights: options.weights,
+      onVectorError: (error) => log(`検索語の埋め込みに失敗したため、全文検索だけで返しました: ${messageOf(error)}`),
     });
-    if (options.trashed !== undefined) {
-      cleaner = openCleaner({ catalog, derived, textIndex, ...(vectorIndex === undefined ? {} : { vectorIndex }), trashed: options.trashed });
-    }
-    const outdated = pipeline.refresh();
-    if (outdated > 0) log(`作り直す文書を処理待ちへ戻しました: ${outdated} 件`);
+    embedding = 'ready';
+  };
+
+  /** 抽出器を開き、OCR のモデルをそろえる。そろわなくても取り込みは進める */
+  const prepareExtractor = async (): Promise<Extractor> => {
+    const opened = (parts.openExtractor ?? openExtractor)({ ...options.extract, ocrModelPath: path.join(options.modelPath, 'ocr') });
+    extractor = opened;
+    const warmup = await opened.extract({ name: path.basename(WARMUP_IMAGE), content: fs.readFileSync(WARMUP_IMAGE) });
+    if (warmup.status === 'failed') log(`OCR の準備に失敗しました。画像と、文字の層の無い PDF は読めません: ${messageOf(warmup.message)}`);
+    return opened;
   };
 
   /** 一時的に読めなかった内容。次の走査の後に、列へ戻す */
@@ -216,7 +227,7 @@ export async function startIngestion(options: IngestionOptions): Promise<Ingesti
     working ??= (async () => {
       await pipeline?.drain(onProcessed);
       await clean();
-      if (!isStopped()) checkSize();
+      if (!isStopped() && role === 'leader') checkSize();
     })()
       .catch((error: unknown) => log(`取り込みの処理に失敗しました: ${messageOf(error)}`))
       .finally(() => {
@@ -228,15 +239,29 @@ export async function startIngestion(options: IngestionOptions): Promise<Ingesti
   let settle: () => void = () => undefined;
   const settled = new Promise<void>((resolve) => (settle = resolve));
 
-  const preparing = (async () => {
-    try {
-      await prepare();
-    } catch (error) {
-      log(`取り込みを始められません: ${messageOf(error)}`);
-      settle();
-      return;
+  /** 取り込みを始める。leader でなくなっていたら何もしない */
+  const lead = (opened: Extractor): void => {
+    if (isStopped() || role !== 'leader') return;
+    // 前の leader が保存した分を入れてから、作り直すものを決める
+    textIndex.sync();
+    vectorIndex?.sync();
+    pipeline = openPipeline({
+      catalog,
+      source,
+      derived,
+      extractor: opened,
+      glyphs: openGlyphNormalizer(),
+      confusables: openConfusableDetector(),
+      tokenizer,
+      textIndex,
+      ...(embedder === undefined || vectorIndex === undefined ? {} : { vectors: { index: vectorIndex, embedder } }),
+      chunk: options.chunk,
+    });
+    if (options.trashed !== undefined) {
+      cleaner = openCleaner({ catalog, derived, textIndex, ...(vectorIndex === undefined ? {} : { vectorIndex }), trashed: options.trashed });
     }
-    if (isStopped()) return;
+    const outdated = pipeline.refresh();
+    if (outdated > 0) log(`作り直す文書を処理待ちへ戻しました: ${outdated} 件`);
     phase = 'running';
     scanner = startPeriodicScan({
       catalog: { scan },
@@ -248,10 +273,59 @@ export async function startIngestion(options: IngestionOptions): Promise<Ingesti
         settle();
       },
     });
-  })();
+  };
+
+  /** 取り込みをやめる。処理中の 1 件は、抽出器を閉じると失敗として返ってくるので、それを記録しないように先に打ち切る */
+  const yieldLead = async (): Promise<void> => {
+    pipeline?.abort();
+    const ending = [extractor?.close(), scanner?.stop(), working];
+    pipeline = undefined;
+    cleaner = undefined;
+    extractor = undefined;
+    scanner = undefined;
+    await Promise.allSettled(ending);
+  };
+
+  const reportFailure = (error: unknown): void => {
+    log(`取り込みを始められません: ${messageOf(error)}`);
+    settle();
+  };
+
+  /** 準備と、役割の切り替え。1 つずつ順に行う */
+  let changing: Promise<void> = (async () => {
+    const [opened] = await Promise.all([role === 'leader' ? prepareExtractor() : undefined, prepareEmbedding()]);
+    if (isStopped()) return;
+    if (opened !== undefined) lead(opened);
+    if (role === 'leader') return;
+    phase = 'running';
+    settle();
+  })().catch(reportFailure);
+
+  const changeRole = async (): Promise<void> => {
+    // 待っている間に、役割が戻っていることが在る
+    if (isStopped() || (role === 'leader') === (pipeline !== undefined)) return;
+    await yieldLead();
+    if (role === 'leader' && !isStopped()) lead(await prepareExtractor());
+  };
+
+  const renewal = setInterval(() => {
+    let held: boolean;
+    try {
+      held = lease.renew();
+    } catch (error) {
+      log(`取り込みの印を更新できません(次の回でやり直します): ${messageOf(error)}`);
+      return;
+    }
+    if (held === (role === 'leader')) return;
+    role = held ? 'leader' : 'follower';
+    log(held ? '文書の取り込みを引き継ぎました' : '文書の取り込みを、ほかのプロセスへ譲りました');
+    changing = changing.then(changeRole).catch(reportFailure);
+  }, options.leaseIntervalMs ?? DEFAULT_LEASE_INTERVAL_MS);
+  renewal.unref();
 
   return Object.freeze({
     search,
+    role: () => role,
     status: () => ({ phase, pending: isStopped() ? 0 : catalog.pendingCount(), embedding }),
     unprocessed(): readonly UnprocessedFile[] {
       const pending = new Set(catalog.pendingPaths());
@@ -286,6 +360,7 @@ export async function startIngestion(options: IngestionOptions): Promise<Ingesti
     async stop(): Promise<void> {
       if (isStopped()) return;
       phase = 'stopped';
+      clearInterval(renewal);
       stopping.abort();
       settle();
       // 処理中の 1 件は、抽出器を閉じると失敗として返ってくる。それを記録しないように、先に打ち切る
@@ -293,9 +368,13 @@ export async function startIngestion(options: IngestionOptions): Promise<Ingesti
       await Promise.all([extractor?.close(), embedder?.close()]);
       let timer: NodeJS.Timeout | undefined;
       const grace = new Promise<void>((resolve) => (timer = setTimeout(resolve, STOP_GRACE_MS)));
-      await Promise.race([Promise.allSettled([preparing, scanner?.stop(), working]), grace]);
+      await Promise.race([Promise.allSettled([changing, scanner?.stop(), working]), grace]);
       clearTimeout(timer);
-      derived.close();
+      try {
+        lease.release();
+      } finally {
+        derived.close();
+      }
     },
   });
 }
