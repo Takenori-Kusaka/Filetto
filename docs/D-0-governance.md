@@ -425,7 +425,7 @@ frontmatter が埋まっていない、または `next_review` を過ぎてい�
 
 | 項目 | 値 |
 | --- | --- |
-| 承認の記録の所在 | 記録用ブランチ `records` の `records/gates/d0-P-001-v1.1-2026-12-26.md`(https://github.com/Takenori-Kusaka/Filetto/blob/records/records/gates/d0-P-001-v1.1-2026-12-26.md)。対象の版 1.1。PR #1 はレビュー 0 件で取り込まれており、承認の記録ではない |
+| 承認の記録の所在 | 記録用ブランチ `records` の `records/gates/d0-P-001-v1.2-2026-12-30.md`(https://github.com/Takenori-Kusaka/Filetto/blob/records/records/gates/d0-P-001-v1.2-2026-12-30.md)。対象の版 1.2。前の版 1.1 の記録は `records/gates/d0-P-001-v1.1-2026-12-26.md` |
 | 最後の変化点の決定者 | frontmatter の `last_change_decided_by`。変化点で版を上げるとき、`/process-change` が、その変化点の決定者の氏名を書く(決定を要しない変化点では、その旨を書く)。節13 の「決定した者(理由)」の列と同じ人 |
 | 承認の範囲 | frontmatter の `approval_scope` |
 | 次回見直し | frontmatter の `next_review` |
