@@ -2,6 +2,7 @@
   "name": "@filetto/svelte",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "Filetto のコアの状態を、Svelte のストアの約束と Svelte 5 の反応性へつなぐアダプタ",
   "exports": {

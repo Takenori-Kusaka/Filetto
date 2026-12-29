@@ -62,7 +62,7 @@ npm run build:web
 ## 自分のアプリへ組み込む
 
 - 画面の部品は、見た目を持たないコア(`packages/core`)と、React・Vue・Svelte・DOM のアダプタ(`packages/`)です。見た目を変える例は [`examples/react-customize`](../examples/react-customize/README.md) にあります
-- **部品のライセンスは決めていません。** 決まるまで、npm などへは公開しません。リポジトリの中の部品は AGPL-3.0 です
+- 部品のライセンスは、本体と同じ MIT です。npm などへは公開していないので、リポジトリから取り込みます
 - REST API の形は、動いているサーバーの `/api/openapi.json` で得られます
 - 自分のアプリと同じオリジンのサブパスへ載せるとき(逆プロキシ)は、`FILETTO_BASE_PATH` にそのパス(例 `/filetto`)を指し、プロキシはパスを削らずに渡します。**画面は、末尾に `/` を付けて開きます**(例 `/filetto/`)
 
