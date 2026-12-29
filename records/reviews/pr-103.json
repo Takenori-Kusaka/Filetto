@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 103,
+  "title": "fix: OCR のモデルが無い間に読めなかったファイルを、そろった起動でやり直す(F-002)",
+  "body": "## 対応タスク\n\nF-002 Task-8 の修正: OCR のモデルが無かった間に読めなかったファイルを、モデルがそろった起動でやり直す(基準 37・38)。\n\n## 変更の概要\n\n**不具合**: 初めての起動でネットワークにつながらないなどの理由で OCR のモデルを取得できないと、画像とスキャンした PDF が「読み取りの失敗」と記録され、後でモデルを取得できても、検索できないままになっていた。コンテナで試していて見つかった。\n\n**方針**: Takenori Kusaka が 2026-12-29 に、質問への回答「モデルがそろった起動でやり直す (Recommended)」で選んだ。方針の文は AI の担い手の案で、本人の言葉ではない。\n\n- OCR の準備に失敗した起動の間に、失敗か「読み取れない」になったファイルには、印を付けて記録する\n- 準備に成功した起動で、印の付いたものだけを処理待ちへ戻す。準備の失敗が続く間は、時間の超過と異常終了も含めてやり直さない\n- ほかの失敗の扱いは変えていない\n\n**効かないもの**: この変更の前の版で失敗したファイルには印が無いので、戻らない(出荷の前なので、対象は開発中の環境だけ)。\n\n**テストと実装の分離**: テスト(25 件)は、約束だけを渡した別のエージェントが書いた。そのテストが、準備の失敗が続く間にも時間の超過をやり直していた不具合を見つけ、実装を直した。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - tests/ingest: 200 件すべて通過\n> - 変異試験(足した行だけ): score 95.24 検出 20 / 21\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n確定した者: 区分は、派生物の作り直しの条件を変える変更として AI の担い手が書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-002 / Task-8\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "fix/F-002-ocr-retry",
+  "merge_commit_sha": "72e949a6ae4601bf000c00edb28c83aee2691410",
+  "head_sha": "085675fb30d6e12f8bfe37b90c651d6dc3f2d731",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-29T12:14:38Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-29T12:18:00Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 162480016858,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-29T12:14:15Z",
+      "head_sha": "085675fb30d6e12f8bfe37b90c651d6dc3f2d731",
+      "runs": [
+        {
+          "id": 52515993862,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
