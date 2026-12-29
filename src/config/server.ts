@@ -1,5 +1,6 @@
 /** サーバーの待ち受けと原本ディレクトリの設定。運用に依る値は環境変数から読む(context/standards/extensibility.md) */
-import { ConfigError } from './index.js';
+import { isWithin, realLocation } from '../support/paths.js';
+import { ConfigError, ENV_LORE_PATH } from './index.js';
 
 export const ENV_SOURCE_PATH = 'FILETTO_SOURCE_PATH';
 export const ENV_HOST = 'FILETTO_HOST';
@@ -37,6 +38,8 @@ export function loadServerConfig(env: Readonly<Record<string, string | undefined
 
   const sourcePath = env[ENV_SOURCE_PATH];
   if (sourcePath === undefined || sourcePath === '') invalid.push(ENV_SOURCE_PATH);
+  // 台帳は全部のファイルの名前と履歴を持つので、文書として見せない
+  else if (env[ENV_LORE_PATH] && isWithin(realLocation(env[ENV_LORE_PATH]), realLocation(sourcePath))) invalid.push(ENV_LORE_PATH);
 
   let port = DEFAULT_PORT;
   const rawPort = env[ENV_PORT];
@@ -48,8 +51,9 @@ export function loadServerConfig(env: Readonly<Record<string, string | undefined
   let basePath = '';
   const rawBasePath = env[ENV_BASE_PATH];
   if (rawBasePath !== undefined && rawBasePath !== '') {
-    if (!rawBasePath.startsWith('/') || rawBasePath.includes('..')) invalid.push(ENV_BASE_PATH);
-    else basePath = rawBasePath.replace(/\/+$/, '');
+    basePath = rawBasePath.replace(/\/+$/, '');
+    // // や /\ で始まる値は、ブラウザがよそのホストと読む
+    if (!rawBasePath.startsWith('/') || rawBasePath.includes('..') || basePath.includes('//') || basePath.includes('\\')) invalid.push(ENV_BASE_PATH);
   }
 
   if (invalid.length > 0) throw new ConfigError(invalid);

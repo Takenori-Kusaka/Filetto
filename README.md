@@ -49,6 +49,10 @@ docker compose up -d --build
 
 2026-12 に、最新のテンプレートから作り直しました。それより前の履歴・Issue・判定記録は旧リポジトリ [Filetto-legacy](https://github.com/Takenori-Kusaka/Filetto-legacy)(参照用)にあります。
 
+## 不具合と脆弱性の報告
+
+不具合は Issue で、脆弱性は [非公開の報告](https://github.com/Takenori-Kusaka/Filetto/security/advisories/new) で受けます。1 人で保守しているため、応答の期限は約束できません。
+
 ## ライセンス
 
 コードも文書も MIT License です([LICENSE](LICENSE))。依存する第三者の部品は、それぞれのライセンスに従います。条文は、画面に同梱したものが `/assets/licenses.txt` で、コンテナに入れたものがその中の `/app/THIRD_PARTY_LICENSES.txt` で読めます。
