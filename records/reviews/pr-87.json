@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 87,
+  "title": "test: ネットワークを切った状態で、取り込みと検索を通すテストを置く(F-002 Task-9)",
+  "body": "## 対応タスク\n\nF-002 Task-9 の続き: 外部へ接続しないことを、Linux でネットワークを切って確かめるテスト。受入基準 11・12。\n\n## 変更の概要\n\n- `tests/offline/ingestion.test.ts`: 本物のモデルで、8 つの形式の文書(PDF・スキャン PDF・画像・Word・Excel・旧形式の Excel と Word・PowerPoint)を取り込み、それぞれが検索の上位 3 件に入ることを見る。**最初に、外部のホストへ接続できないことを確かめる**(切れていない環境では落ちる)\n- `scripts/offline/`: モデルを `.models` へ取得し(在れば取得しない)、Linux のネットワークの無い名前空間(`unshare --net`)の中でテストを流す\n- `package.json`: `npm run test:offline`。ふつうの `npm test` とカバレッジの計測からは外した(モデルの取得に約 200 MB かかるため)\n\n**製品のコードの直し**: 最初のテストは、埋め込みの計算が外部へ接続しようとして失敗する違反を入れても、通ってしまった。全文検索だけで見つかり、失敗がどこにも記録されなかったため。文書の埋め込みに失敗したら、パスと理由を標準エラー出力へ 1 行で記録するようにし(`src/ingest/`)、テストは失敗の記録が無いことまで見るようにした。直した後は、同じ違反で 10 件中 9 件が落ちる。\n\n**CI ではまだ流れない**。週 1 回の定期実行にすることを、Takenori Kusaka が 2026-12-29 に質問への回答「週 1 回だけ流す」で決めた。ワークフローの変更は統制の設定の変更なので、別の PR にする。\n\nテストは、このセッションが書いた。埋め込みの失敗の記録のテストは、直す前に書いて、落ちることを確かめた。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - 手元の Linux(WSL の Ubuntu 24.04、Node.js 26)で、ネットワークを切った状態で 10 件が通過(約 15 秒)。埋め込みの計算のたびに外部へ接続しようとする違反を入れると、終了コード 1 で止まった(9 failed / 1 passed)\n> - 手元の Windows で、切らずに流す(`--allow-network`)と、接続の確認の 1 件だけが落ちた(1 failed / 9 passed)。切れていないことに気づける\n> - 同じ Linux で、`npm test` の 2,013 件が通過。サーバーを起動し、終了の合図(SIGTERM)で 0.2 秒で終了し(終了コード 0)、子プロセスが残らないことも確かめた\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n確定した者: 区分は、テストと検査のスクリプトの追加、標準エラー出力の記録の追加として AI の担い手が R2 と書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-002 / Task-9\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "feature/F-002-offline",
+  "merge_commit_sha": "92dcc3c28ec12a729b8668370ee83ca9b62eea53",
+  "head_sha": "a06a4d89534dc1ffe43829a6d0d2d2402b2ca777",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-29T02:36:54Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-29T02:40:02Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 162201656700,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-29T02:36:43Z",
+      "head_sha": "a06a4d89534dc1ffe43829a6d0d2d2402b2ca777",
+      "runs": [
+        {
+          "id": 52433935935,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
