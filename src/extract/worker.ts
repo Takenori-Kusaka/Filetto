@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import * as spreadsheet from 'xlsx';
-import type { ExtractRequest, ExtractResponse, RawBlock, RawDocument, RawLine, RawPdfPage, RawSheet } from './protocol.js';
+import type { ExtractRequest, ExtractResponse, OcrExtent, PageFrame, RawBlock, RawDocument, RawLine, RawPdfPage, RawSheet } from './protocol.js';
 
 const IMAGE = /\.(png|jpe?g)$/i;
 const EXCEL = /\.xlsx?$/i;
@@ -154,6 +154,25 @@ async function pdfPagesOf(content: Uint8Array): Promise<RawPdfPage[]> {
   }
 }
 
+/** PDF のページの大きさ。形が約束と違えば空(その場合、画素の矩形は使わない) */
+function framesOf(document: ExtractedDocument): PageFrame[] {
+  const frames = (document.metadata?.additional as { pdf_page_coordinate_frames?: unknown } | undefined)?.pdf_page_coordinate_frames;
+  if (!Array.isArray(frames)) return [];
+  return (frames as Readonly<Record<string, unknown>>[]).flatMap((frame) => {
+    const [page, originX, originY, width, height] = ['page_number', 'origin_x', 'origin_y', 'width', 'height'].map((key) => frame[key]);
+    if (frame['unit'] !== 'point' || frame['origin'] !== 'bottom_left') return [];
+    if (typeof page !== 'number' || typeof originX !== 'number' || typeof originY !== 'number' || typeof width !== 'number' || typeof height !== 'number') return [];
+    return [{ page, originX, originY, width, height }];
+  });
+}
+
+function ocrExtentsOf(document: ExtractedDocument): OcrExtent[] {
+  return (document.ocrElements ?? []).flatMap((element) => {
+    const ys = ((element.geometry as { points?: readonly { y: number }[] } | undefined)?.points ?? []).map(({ y }) => y);
+    return element.pageNumber === undefined || ys.length === 0 ? [] : [{ page: element.pageNumber, top: Math.min(...ys), bottom: Math.max(...ys) }];
+  });
+}
+
 async function extract(request: ExtractRequest): Promise<RawDocument> {
   const result = await xberg.extract({ kind: 'bytes' as xberg.ExtractInputKind, bytes: request.content, filename: request.name }, configFor(request.name));
   const document = result.results?.[0];
@@ -167,6 +186,7 @@ async function extract(request: ExtractRequest): Promise<RawDocument> {
     // OCR を使った文書でも、テキスト層の在るページは座標を読める
     // PDF の表は、セルの区切りの印を足さない(原本の文字と照らし合わせるため)
     blocks: blocksOf(document, isPdf ? ' ' : ' | '),
+    raster: isPdf && document.extractionMethod === 'ocr' ? { frames: framesOf(document), extents: ocrExtentsOf(document) } : null,
     pdfPages: isPdf ? await pdfPagesOf(request.content) : [],
     sheets: EXCEL.test(request.name) ? sheetsOf(document, request.content) : [],
     lines: isImage ? linesOf(document) : [],

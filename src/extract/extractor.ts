@@ -62,6 +62,8 @@ const READABILITY_CHECKED: ReadonlySet<PositionSource> = new Set(['page', 'image
 const MINIMUM_CHARACTERS = 100;
 /** setTimeout が受け付ける最大の値。超えると、すぐに発火してしまう */
 const MAXIMUM_TIMER_MS = 2 ** 31 - 1;
+/** 位置の求め方の版。求め方を変えたら上げる(前の版で作った派生物が、処理待ちへ戻る) */
+const POSITIONS_VERSION = '2';
 
 type Outcome = { readonly ok: true; readonly document: RawDocument } | { readonly ok: false; readonly reason: 'timeout' | 'crashed' | 'error'; readonly message: string };
 
@@ -161,7 +163,7 @@ export function openExtractor(options: ExtractorOptions): Extractor {
   }
 
   return Object.freeze({
-    versions: Object.freeze({ extractor: `xberg ${packageVersion('@xberg-io/xberg')}`, spreadsheet: `sheetjs ${packageVersion('xlsx')}` }),
+    versions: Object.freeze({ extractor: `xberg ${packageVersion('@xberg-io/xberg')}`, spreadsheet: `sheetjs ${packageVersion('xlsx')}`, positions: POSITIONS_VERSION }),
     async extract(input: { readonly name: string; readonly content: Uint8Array }): Promise<ExtractionResult> {
       const extension = path.extname(input.name).toLowerCase();
       const source = SOURCES[extension];

@@ -36,6 +36,22 @@ export interface RawLine {
   readonly points: readonly number[] | null;
 }
 
+/** ページの大きさ(PDF の座標。向きの指定を当てる前) */
+export interface PageFrame {
+  readonly page: number;
+  readonly originX: number;
+  readonly originY: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** OCR の 1 行の、上端と下端(画素。原点は左上) */
+export interface OcrExtent {
+  readonly page: number;
+  readonly top: number;
+  readonly bottom: number;
+}
+
 export interface RawDocument {
   readonly content: string;
   readonly usedOcr: boolean;
@@ -44,6 +60,8 @@ export interface RawDocument {
   readonly lines: readonly RawLine[];
   /** PDF の文字の座標。テキスト層の無いページは items が空。読めなければ全体が空 */
   readonly pdfPages: readonly RawPdfPage[];
+  /** 文書の全体を OCR で読んだ PDF だけが持つ。在るとき、blocks の box は画像の画素(原点は左下) */
+  readonly raster?: { readonly frames: readonly PageFrame[]; readonly extents: readonly OcrExtent[] } | null;
 }
 
 export type ExtractResponse =
