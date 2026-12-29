@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 100,
+  "title": "fix: 向きの回った写真とスキャン PDF を、向きを直してから読む(F-002)",
+  "body": "## 対応タスク\n\nF-002 Task-2 の修正: 向きの回った画像とスキャン PDF を、向きを直してから読む(基準 7・30・32)。\n\n## 変更の概要\n\n**不具合**: 横倒しや逆さに撮った写真と、向きの指定(`/Rotate`)の付いたスキャン PDF を、向きを直さずに OCR に掛けていたため、文字がほとんど読めなかった。検索の画面(F-003 Task-10)で開いてみて分かった。#96 で残した弱点。\n\n**直し方**:\n\n- 抽出の部品 Xberg の設定 `autoRotate` を有効にした。ページの向きを文字の見た目から判定し、直してから読む。向きの判定のモデルが 1 つ増える(取得は、いままでの OCR のモデルと同じく起動のとき)\n- 画像の位置は、直した後の画素で返るので、元の画像の画素へ戻す(`toOriginalPoints`)。戻し方が分からないときは、推測せずに「位置なし」とする(基準 32)\n- 位置の求め方の版を上げた。前の版で作った派生物は、次の起動で作り直される\n- 調査記録 S0-027 に測定の結果を追記した\n\n**残っている弱点**: 斜めに傾いた写真と、左右や上下が反転した画像は直らない。文字の少ない画像での向きの判定の誤りは、確かめていない。\n\n**テストと実装の分離**: テスト(20 件)は、公開の形と約束だけを渡した別のエージェントが書いた。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - 横倒しの画像の読めた字数は 245 字から 540 字、`/Rotate 90` のスキャン PDF は 247 字から 537 字になった。正しい向きの画像 4 件とテキスト層のある PDF 2 件では、字数も位置も変わらなかった\n> - 4 つの向きの画像と、/Rotate 90・180・270 の PDF で、表題の位置が正解と合った(画像は 5 画素以内、PDF はページの幅・高さの 0.4% 以内)\n> - 設定を切ると、足した OCR のテスト 4 件がすべて落ちることを、テストの担当が確かめた\n> - tests/extract と tests/ingest: 358 passed (358)\n> - 変異試験(足した `toOriginalPoints`): 100.00(検出 33 / 33)\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n確定した者: 区分は、抽出の設定と、派生物の位置の値を直す変更として AI の担い手が書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-002 / Task-2\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "fix/F-002-ocr-orientation",
+  "merge_commit_sha": "926f696b767e692d98e0817192d9d6a447e808f8",
+  "head_sha": "7e36c8905ef3f1656b5aae9ed3b7534d2bcdb3ab",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-29T11:16:04Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-29T11:16:22Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 162437666728,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-29T10:55:19Z",
+      "head_sha": "7e36c8905ef3f1656b5aae9ed3b7534d2bcdb3ab",
+      "runs": [
+        {
+          "id": 52504674776,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
