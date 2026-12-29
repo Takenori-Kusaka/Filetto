@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 106,
+  "title": "fix: ディスクと違う表記のパスを拒み、空のファイルを移動とみなさず、台帳を文書のフォルダに置かせない(F-001)",
+  "body": "## 対応タスク\n\nF-001 Task-3(原本ディレクトリへのアクセス層)の直し。F-001 Task-8(移動)・Task-15(起動)と、F-002 Task-6(走査)にも及ぶ。\n\n## 変更の概要\n\nF-003 Task-8 の抜け道を探す検査で見つかった、認可の外の不具合 3 つを直す。\n\n1. **違う表記での削除と移動**: Windows では、`A.TXT` と書いても `a.txt` に届く。一覧・安定 ID・見せる範囲は渡された表記のまま引いていたので、違う表記で外へ動かしたり削除したりすると、元のフォルダだけを見られる利用者の検索とバージョンの一覧に残っていた。ディスクに在る名前と同じ表記でだけ指せるようにし、違えば「無い」(404)を返す。移動の先は、既に在るフォルダの表記にそろえて記録する\n2. **空のファイルの履歴の引き継ぎ**: Filetto の外で空のファイルが消え、別の空のファイルが現れると、移動とみなして前のファイルのバージョンを引き継いでいた。空のファイルは移動とみなさない\n3. **台帳の置き場**: `FILETTO_LORE_PATH` を文書のフォルダの中にしても起動し、台帳が文書として一覧に出ていた。起動を中止する。台帳・ゴミ箱・派生物の置き場は、リンクをたどった実際の場所で比べる\n\n**振る舞いが変わる所**: Windows で、これまで通っていた違う表記の要求が 404 になる。\n\n**残っている弱点**: 中身の在るファイルでも、同じ内容のファイルが 1 件ずつ、消えるのと現れるのが同じ走査に入れば、移動とみなす(F-002 で決めた動き)。1 回の要求ごとに、違う表記かリンクを通るときだけ、フォルダの名前の一覧を読み直す。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - テスト 64 件は、約束だけを渡した別のエージェントが書いた。ただし、途中で実装の一部(`source-root.ts` の補助の関数)が目に入っている。最初の実装では 3 件が落ち、テストは変えずに実装を直した\n> - 関わるテスト(storage・files・trash・ingest・api・server・mcp・config): 1,219 件通過、1 件は飛ばした\n> - 大文字と小文字を区別する環境(CI の Linux)では、6 件を飛ばす\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR1\n\n確定した者: 区分は、見せる範囲(認可)の漏れに関わる変更として AI の担い手が書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-001 / Task-3\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "fix/F-001-exact-names",
+  "merge_commit_sha": "4f5a41cae2b5efb17e6d039cd529fa06531759a0",
+  "head_sha": "1cb04e245b6eb38d1e77bccca1f599b4c4731223",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-29T13:41:59Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-29T13:42:29Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 162514874558,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-29T13:14:09Z",
+      "head_sha": "1cb04e245b6eb38d1e77bccca1f599b4c4731223",
+      "runs": [
+        {
+          "id": 52522214493,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
