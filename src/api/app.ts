@@ -534,7 +534,7 @@ async function serveUiFile(c: Context, uiRoot: string, relative: string | null):
 
 /** 認可を適用していても、JWT を求めない経路 */
 const OPEN_API_PATHS = ['/api/health', '/api/openapi.json'];
-const UI_ROUTES = ['/', '/assets/*'];
+const UI_ROUTES = ['', '/', '/assets/*'];
 
 /** 要求に合う経路の形(ベースパスを除いた、OpenAPI の書き方)。無ければ undefined */
 function routeOf(c: Context, basePath: string): string | undefined {
@@ -758,6 +758,8 @@ export function createApp(deps: AppDeps): Hono {
   // 画面(参照実装)。REST の API の一覧にも OpenAPI の文書にも載せない。上の Host・Origin の検査は掛かる
   if (deps.uiDir !== undefined) {
     const uiRoot = path.resolve(deps.uiDir);
+    // 画面は相対の場所で部品を読むので、末尾の / が無いと届かない(F-005 基準 13)
+    if (basePath !== '') app.get(basePath, (c) => c.redirect(`${basePath}/${new URL(c.req.url).search}`));
     app.get(`${basePath}/`, (c) => serveUiFile(c, uiRoot, 'index.html'));
     app.get(`${basePath}/assets/*`, (c) => serveUiFile(c, uiRoot, uiAssetPath(c.req.path, basePath)));
   }
