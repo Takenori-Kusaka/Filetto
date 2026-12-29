@@ -82,6 +82,21 @@ describe('抽出の結果から、部分と位置を組み立てる(toSegments)'
     });
   });
 
+  it('F-002/AC-30 image は、turn が在れば四角形を元の画像の画素へ戻す', () => {
+    const document = documentOf({ lines: [{ text: '家計調査', points: POINTS }], turn: { degrees: 90, width: 400, height: 300 } });
+
+    expect(toSegments(document, 'image', 'quad')).toEqual([
+      { text: '家計調査', position: { kind: 'quad', points: [280, 10, 280, 110, 260, 110, 260, 10] } },
+    ]);
+  });
+
+  it('F-002/AC-30 F-002/AC-32 image は、turn が null なら四角形をそのまま使い、戻し方が分からなければ位置は null', () => {
+    const lines = [{ text: '家計調査', points: POINTS }];
+
+    expect(toSegments(documentOf({ lines, turn: null }), 'image', 'quad')).toEqual([{ text: '家計調査', position: { kind: 'quad', points: POINTS } }]);
+    expect(toSegments(documentOf({ lines, turn: { degrees: 90, width: 0, height: 0 } }), 'image', 'quad')).toEqual([{ text: '家計調査', position: null }]);
+  });
+
   it('F-002/AC-30 F-002/AC-32 slide は番号を持ち、番号が無ければ位置は null', () => {
     const blocks = [block('表紙', { page: 1 }), block('本文', { page: 3 }), block('注記', { page: null })];
 
