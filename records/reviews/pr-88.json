@@ -1,0 +1,58 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 88,
+  "title": "ci: ネットワークを切った取り込みと検索の検査を、週 1 回流す",
+  "body": "## 対応タスク\n\nネットワークを切った取り込みと検索の検査(F-002 基準 11・12。PR #87 で置いたテスト)を、週 1 回流す。あわせて、週次の G-5 が落ちていたテンプレート自身の試験を直す。\n\n## 変更の概要\n\n- `.github/workflows/offline-weekly.yml`(新規): 毎週月曜 5 時ごろ(日本時間)と手動の起動で、モデル約 200 MB を取得し、ネットワークを切って `npm run test:offline` を流す。失敗したら Issue を開く(そのため `issues: write` を持つ)。**PR の必須チェックではなく、G-5 の集約にも入らない**。違反に気づくのは最大で 1 週間遅れる\n- `scripts/gate/test-template-copy.mjs`(1 行): 「外した製品のコードが道具の置き場に無い」の検査から、Filetto が足した `scripts/mutation`・`scripts/openapi`・`scripts/offline` だけを除く。ほかの `scripts/` の下は今までどおり見る。**2026-12-27 の週次の `gate-g5` は、この検査が前の 2 つを誤りとして失敗していた**\n\n**決定**: 週 1 回にすることと、この内容で取り込むことは、Takenori Kusaka が 2026-12-29 に質問への回答で決めた(この PR のレビューに写す)。\n\n**確かめていないこと**: GitHub 上での定期実行と、失敗したときに Issue を開く動き。取り込んだ後に手動で 1 回起動し、動くことを確かめる。\n\n**本家との差**: 試験の 1 行は、テンプレートの更新を取り込むときに上書きされる。採用者が `scripts/` にスクリプトを足すと同じことが起きるので、本家へ伝える候補とする。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `node scripts/gate/test-template-copy.mjs`: 直す前 12/13(終了コード 1)、直した後 13/13(終了コード 0)\n> - 週次の G-5 の、ほかの自己試験は変えていない。12/27 の実行では、この 1 件が失敗だった\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n確定した者: 区分は、検査の追加と、テンプレートの試験の範囲の直しとして AI の担い手が R2 と書いた。名簿に、作成を指示した者以外の人はいない\n\n## 統制の設定の陰性の確認(統制の設定を変えるときだけ書く)\n\n通した違反の場面: (1) 埋め込みの計算が起動のたびに外部へ接続する変更を入れ、手元の Linux で npm run test:offline を流した(9 failed | 1 passed、終了コード 1)。(2) scripts/newtool と templates に製品のコードを置いて試験を流した(どちらも終了コード 1)。場面を実際に流したのは AI の担い手で、記入は本人の回答による\n結果: 止まった\n確かめた者: Takenori Kusaka\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "chore/offline-weekly",
+  "merge_commit_sha": "d8d45fea3bc718d53d0069d9541c3306498218a9",
+  "head_sha": "6bb80554bdaa6bb6f403fe1e5540ef3fec8777da",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-29T02:48:04Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-29T02:48:20Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 162206585519,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-29T02:47:58Z",
+      "head_sha": "6bb80554bdaa6bb6f403fe1e5540ef3fec8777da",
+      "runs": [
+        {
+          "id": 52435323332,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [
+    {
+      "author_association": "OWNER",
+      "body": "**この確認は、AI維持管理者の席の責任者 Takenori Kusaka が質問のツール(AskUserQuestion)への回答で行ったものです。AI の担い手(Claude Code のセッション)が、質問の文と選ばれた回答を写しています。** 回答の日: 2026-12-29。質問には AI の担い手の推奨が付いていました。\n\n1. 質問(要旨): 「【AI維持管理者・技術判断者の決定と確認: ネットワークを切ったテストを、G-5 の test の段へ足す】…」 — 選択肢: 製品の PR のたびに流す (Recommended) / 週 1 回だけ流す / 内容を直す\n   - 回答(原文): 「週 1 回だけ流す」\n2. 質問(要旨): 「【AI維持管理者の確認: 週 1 回の定期実行と、テンプレートの試験の直し】…(1) 新しいワークフロー offline-weekly.yml…(2) テンプレート自身の試験 test-template-copy.mjs の 1 行の直し…陰性の確認として次を記入してよいですか。『(1) 埋め込みの計算が起動のたびに外部へ接続する変更を入れ、手元の Linux で npm run test:offline を流した → 止まった(9 failed | 1 passed、終了コード 1)。(2) scripts/newtool と templates に製品のコードを置いて試験を流した → どちらも止まった(終了コード 1)。確かめた者: Takenori Kusaka』(実際に流したのは AI です。GitHub 上での定期実行と、失敗時に Issue を開く動きは、まだ確かめていません)」 — 選択肢: この内容で取り込む (Recommended) / 内容を直す\n   - 回答(原文): 「この内容で取り込む (Recommended)」\n",
+      "commit_id": "6bb80554bdaa6bb6f403fe1e5540ef3fec8777da",
+      "id": 6539305158,
+      "state": "COMMENTED",
+      "submitted_at": "2026-12-29T02:43:46Z",
+      "user": {
+        "id": 22556919,
+        "login": "Takenori-Kusaka",
+        "type": "User"
+      },
+      "edited_by": null
+    }
+  ],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
