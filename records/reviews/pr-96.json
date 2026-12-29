@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 96,
+  "title": "fix: スキャンした PDF の矩形を PDF の座標へ直す(F-002)",
+  "body": "## 対応タスク\n\nF-002 Task-2 の不具合の修正: スキャンした PDF の位置(基準 30・32)。\n\n## 変更の概要\n\n**不具合**: 文書の全体を OCR で読んだ PDF の矩形が、PDF の座標ではなく、ページを描いた画像の画素のまま保存されていた。検索の画面(F-003 Task-10)で枠を描いてみて、段落とずれることで分かった。F-002 の実装のときは、矩形が在ることだけを確かめ、場所が合うかを確かめていなかった。\n\n**原因**: 抽出の部品 Xberg 1.5.5 は、一部のページだけを OCR で読んだ文書では PDF の座標を返すが、全体を OCR で読んだ文書では画素で返す。1 画素の大きさは、スキャンの解像度によってページごとに違う。\n\n**直し方**:\n\n- `src/extract/ocr-boxes.ts`(新規): OCR の行の四角形(原点が左上)と段落の矩形(原点が左下)を照らし合わせて、ページごとに画像の高さを割り出し、PDF の座標へ直す。割り出せないページは、推測せずに「位置なし」とする(基準 32)\n- 抽出の版の記録に、位置の求め方の版(`positions`)を足した。前の版で作った派生物は、次の起動で処理待ちへ戻り、作り直される\n- 調査記録 S0-027 に、単位の違いを追記した\n\n**残っている弱点(この PR では直さない)**: ページに向きの指定(`/Rotate`)が付いたスキャン PDF は、Xberg が向きを直さずに OCR を掛けるため、文字をほとんど読めない(見本 3 件。位置は合っている)。\n\n**テストと実装の分離**: テスト(12 件)は、公開の形と約束だけを渡した別のエージェントが書いた。その担当が、テストの環境では子プロセスが起動しない不具合を見つけたので、変換を親プロセスの側へ移した。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - 場所の分かっている見本(150・288・300 DPI、切り抜き、テキスト層のあるページとの混在)で、直した後の矩形は、正解とページの幅・高さの 0.1% 以内で一致した\n> - tests/extract と tests/ingest: 338 件通過\n> - 変換を無効にすると、本物の抽出器を使うテストが落ちることを、テストの担当が確かめた\n> - 変異試験(`ocr-boxes.ts`): 100.00(検出 88 / 88)\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n確定した者: 区分は、派生物の位置の値を直す変更として AI の担い手が書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-002 / Task-2\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "fix/F-002-scan-pdf-boxes",
+  "merge_commit_sha": "c326f4fd959428de8a64865781e75343afe08c8d",
+  "head_sha": "7ec71a2bdb9843c6f23160d046ecce6164302454",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-29T10:24:29Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-29T10:24:42Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 162420552767,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-29T10:24:13Z",
+      "head_sha": "7ec71a2bdb9843c6f23160d046ecce6164302454",
+      "runs": [
+        {
+          "id": 52499687195,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
