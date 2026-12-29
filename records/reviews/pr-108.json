@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 108,
+  "title": "chore: ライセンスを MIT にする",
+  "body": "## 対応タスク\n\n技術負債台帳 D-007(組み込み用の部品のライセンス)の解消。\n\n## 変更の概要\n\n本体・部品・文書のライセンスを、すべて MIT License にする。\n\n**決めた者と経緯**: 事業決裁者 Takenori Kusaka が 2026-12-29 に、部品のライセンスを聞いた質問への回答「ややこしくなってきたので全部MITで」で決めた。選択肢には「部品だけ MIT」「部品も AGPL-3.0」「まだ決めない」を示しており、回答は選択肢の外の指定だった。AI の担い手の推奨は付けていない。\n\n- `LICENSE` を MIT の条文に、`NOTICE`・`README.md`・各 `package.json` の記載を合わせた。`LICENSE-docs`(CC BY 4.0)は消した\n- 企画書を v5.4 とし、外枠・リスク・中止条件 4 の語を合わせた。案件層の前提 5 は解消\n- 調査記録とキックオフの資料は、当時の記録なので直していない\n\n**この決定で変わること**: AGPL-3.0 で避けようとしていた「商用サービスへの組み込み」は、妨げられなくなる。MIT で公開した版の許諾は、後から取り消せない。それより前の版は AGPL-3.0 のまま残る。npm などへの公開は、この決定に含まない。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - 実行時の依存のライセンスは MIT・Apache-2.0 など。すべての条文の照合は F-005 Task-2 で行う\n> - 法的な確認はしていない\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR3\n\n確定した者: 区分は、動作を変えない記載の変更として AI の担い手が書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "docs/license-mit",
+  "merge_commit_sha": "8f9f67d639ea6e34516496ac9e58ec51d0a38873",
+  "head_sha": "98bd2e1c5dddc3180a84636551cc33abc3743294",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-29T13:09:26Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-29T13:09:41Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 162512000863,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-29T13:09:13Z",
+      "head_sha": "98bd2e1c5dddc3180a84636551cc33abc3743294",
+      "runs": [
+        {
+          "id": 52526406544,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
