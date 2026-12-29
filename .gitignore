@@ -64,6 +64,3 @@ reports/
 
 # 検査のために取得したモデル(scripts/offline)
 /.models/
-
-# compose.yaml の既定の置き場(利用者のファイル)
-/data/
