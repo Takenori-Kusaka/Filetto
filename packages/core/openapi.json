@@ -328,6 +328,50 @@
           "path"
         ]
       },
+      "DocumentText": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "unreadable"
+            ],
+            "description": "unreadable は、読み取れなかった文字が在るとき"
+          },
+          "totalCharacters": {
+            "type": "number"
+          },
+          "start": {
+            "type": "number"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "path",
+          "revision",
+          "status",
+          "totalCharacters",
+          "start",
+          "text"
+        ]
+      },
       "Version": {
         "type": "object",
         "properties": {
@@ -768,6 +812,187 @@
           },
           "400": {
             "description": "検索語または件数が範囲の外",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "文書の取り込みと検索を使えない",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/documents/{id}/text": {
+      "get": {
+        "description": "抽出テキスト。字数は Unicode のコードポイントで数える。1 回に返せる字数を超えるときは本文を返さず、全体の字数を知らせる",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "ファイルの安定 ID(検索の応答の files の id)"
+            },
+            "required": true,
+            "description": "ファイルの安定 ID(検索の応答の files の id)",
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]{0,14})$",
+              "description": "始まりの字(0 始まり)。省略は 0"
+            },
+            "required": false,
+            "description": "始まりの字(0 始まり)。省略は 0",
+            "name": "start",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,14}$",
+              "description": "字数(1 以上)。省略は最後まで"
+            },
+            "required": false,
+            "description": "字数(1 以上)。省略は最後まで",
+            "name": "length",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "検索の応答の revision。渡すと、内容が変わっていたときに 409(changed)を返す"
+            },
+            "required": false,
+            "description": "検索の応答の revision。渡すと、内容が変わっていたときに 409(changed)を返す",
+            "name": "revision",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "抽出テキスト",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentText"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "範囲の指定が定義に合わない",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "そのファイルが無い(ゴミ箱に在るものも)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "まだ読み取っていない(not-ready)、抽出テキストが無い(no-text。error.reason に理由)、または内容が変わった(changed)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "1 回に返せる字数を超える(text-too-large)。error.totalCharacters に全体の字数",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "文書の取り込みと検索を使えない",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/documents/{id}/content": {
+      "get": {
+        "description": "原本の内容。開かずに保存する形で返す(置かれた HTML を、この画面と同じ出どころの文書として動かさないため)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "ファイルの安定 ID(検索の応答の files の id)"
+            },
+            "required": true,
+            "description": "ファイルの安定 ID(検索の応答の files の id)",
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "検索の応答の revision。渡すと、内容が変わっていたときに 409(changed)を返す"
+            },
+            "required": false,
+            "description": "検索の応答の revision。渡すと、内容が変わっていたときに 409(changed)を返す",
+            "name": "revision",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "原本の内容(バイト列)",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "そのファイルが無い(ゴミ箱に在るものも)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "内容が変わった(changed)",
             "content": {
               "application/json": {
                 "schema": {

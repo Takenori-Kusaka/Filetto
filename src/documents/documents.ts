@@ -1,6 +1,11 @@
-/** 検索の入口(F-003)。REST と MCP が、同じ関数から同じ内容を返す */
+/** 文書の検索と取得の入口(F-003)。REST と MCP が、同じ関数から同じ内容を返す */
+import { createHash } from 'node:crypto';
+import type { Readable } from 'node:stream';
+import { SourceNotFoundError } from '../storage/index.js';
+import type { SourceEntry, SourceRoot } from '../storage/index.js';
 import type { FileKeys } from '../files/index.js';
 import type { Ingestion, UnprocessedFile } from '../ingest/index.js';
+import { toBody } from './body.js';
 
 /** 内容を持つファイル。id は安定 ID で、名前・場所・内容が変わっても同じ */
 export interface DocumentFile {
@@ -29,18 +34,108 @@ export interface SearchResult {
   readonly hits: readonly DocumentCandidate[];
 }
 
+export interface DocumentText extends DocumentFile {
+  readonly revision: string;
+  /** unreadable: 読み取れなかった文字が在る */
+  readonly status: 'ok' | 'unreadable';
+  /** 全体の字数(コードポイント) */
+  readonly totalCharacters: number;
+  readonly start: number;
+  readonly text: string;
+}
+
+export interface DocumentContent extends DocumentFile {
+  readonly size: number;
+  /** 原本のバイト列 */
+  open(): Promise<Readable>;
+}
+
+export type DocumentErrorCode = 'not-found' | 'not-ready' | 'no-text' | 'changed' | 'text-too-large';
+
+export class DocumentError extends Error {
+  readonly code: DocumentErrorCode;
+  /** 応答に添える値 */
+  readonly details: { readonly reason?: string; readonly totalCharacters?: number };
+
+  constructor(code: DocumentErrorCode, message: string, details: { readonly reason?: string; readonly totalCharacters?: number } = {}) {
+    super(message);
+    this.name = 'DocumentError';
+    this.code = code;
+    this.details = details;
+  }
+}
+
 export interface Documents {
   /** 点の高い順。limit の省略は 10 */
   search(query: string, options?: { readonly limit?: number }): Promise<SearchResult>;
+  /** 抽出テキスト。start(0 始まり)から length 字。revision を渡すと、いまの内容の版と違うときに 'changed' */
+  readText(id: string, options?: { readonly start?: number; readonly length?: number; readonly revision?: string }): Promise<DocumentText>;
+  /** 原本。抽出の状態に依らず返す */
+  readContent(id: string, options?: { readonly revision?: string }): Promise<DocumentContent>;
 }
 
 const DEFAULT_LIMIT = 10;
 
-export function openDocuments(options: { readonly ingestion: Pick<Ingestion, 'search' | 'unprocessed'>; readonly fileKeys: FileKeys; readonly unprocessedLimit: number }): Documents {
-  const { ingestion, fileKeys } = options;
+export function openDocuments(options: {
+  readonly ingestion: Pick<Ingestion, 'search' | 'unprocessed' | 'document'>;
+  readonly source: SourceRoot;
+  readonly fileKeys: FileKeys;
+  readonly unprocessedLimit: number;
+  readonly textLimit: number;
+}): Documents {
+  const { ingestion, source, fileKeys, textLimit } = options;
   const fileOf = (path: string): DocumentFile => ({ id: fileKeys.assign(path), name: path.split('/').at(-1) ?? path, path });
 
+  /** 識別子の指すファイル。原本に無ければ 'not-found' */
+  const locate = async (id: string): Promise<{ readonly file: DocumentFile; readonly entry: SourceEntry }> => {
+    const path = fileKeys.pathOf(id);
+    const entry =
+      path === undefined
+        ? undefined
+        : await source.stat(path).catch((error: unknown) => {
+            if (error instanceof SourceNotFoundError) return undefined;
+            throw error;
+          });
+    if (path === undefined || entry?.kind !== 'file') throw new DocumentError('not-found', '指されたファイルまたはディレクトリがありません');
+    return { file: { id, name: entry.name, path }, entry };
+  };
+
+  const hashOf = async (path: string): Promise<string> => {
+    const hash = createHash('sha256');
+    for await (const chunk of await source.openRead(path)) hash.update(chunk as Uint8Array);
+    return hash.digest('hex');
+  };
+
+  const changed = (): DocumentError => new DocumentError('changed', '指定された版の後に、内容が変わりました');
+
   return Object.freeze({
+    async readText(id: string, { start = 0, length, revision }: { readonly start?: number; readonly length?: number; readonly revision?: string } = {}): Promise<DocumentText> {
+      const { file } = await locate(id);
+      const document = ingestion.document(file.path);
+      if (revision !== undefined && document !== undefined && document.file.contentHash !== revision) throw changed();
+      if (document?.record === undefined) throw new DocumentError('not-ready', 'まだ読み取っていないファイルです');
+      const { status, segments, notes } = document.record;
+      if (status === 'failed' || status === 'unsupported') {
+        const reason = status === 'unsupported' ? status : String(notes['reason'] ?? 'internal');
+        throw new DocumentError('no-text', '抽出テキストの無いファイルです', { reason });
+      }
+      const { characters } = toBody(segments);
+      const end = Math.min(characters.length, start + (length ?? characters.length));
+      if (end - start > textLimit) {
+        throw new DocumentError('text-too-large', `本文が、1 回に返せる ${textLimit} 字を超えます。範囲を指定してください`, { totalCharacters: characters.length });
+      }
+      return { ...file, revision: document.file.contentHash, status, totalCharacters: characters.length, start, text: characters.slice(start, end).join('') };
+    },
+    async readContent(id: string, { revision }: { readonly revision?: string } = {}): Promise<DocumentContent> {
+      const { file, entry } = await locate(id);
+      if (revision !== undefined) {
+        const known = ingestion.document(file.path)?.file;
+        const scanned = known !== undefined && known.size === entry.size && known.modifiedAt === entry.modifiedAt;
+        // 走査の後に大きさか更新時刻が変わっていれば、いまの内容を読んで確かめる
+        if ((scanned ? known.contentHash : await hashOf(file.path)) !== revision) throw changed();
+      }
+      return { ...file, size: entry.size, open: () => source.openRead(file.path) };
+    },
     async search(query: string, { limit = DEFAULT_LIMIT }: { readonly limit?: number } = {}): Promise<SearchResult> {
       let mode: SearchResult['mode'] = 'hybrid';
       const { hits } = await ingestion.search.search(query, { limit, onTextOnly: () => (mode = 'text-only') });

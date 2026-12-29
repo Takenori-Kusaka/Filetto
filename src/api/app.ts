@@ -10,6 +10,7 @@ import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { Readable } from 'node:stream';
 import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
@@ -22,7 +23,8 @@ import { OutsideRootError, SourceNotFoundError } from '../storage/index.js';
 import type { SourceRoot } from '../storage/index.js';
 import { isWithin } from '../support/paths.js';
 import { describeTrash, TrashError } from '../trash/index.js';
-import type { Documents } from '../documents/index.js';
+import { DocumentError } from '../documents/index.js';
+import type { DocumentErrorCode, Documents } from '../documents/index.js';
 import type { Trash } from '../trash/index.js';
 import { VersionStoreError } from '../version/index.js';
 import type { VersionReadLog, VersionRecord, VersionStore } from '../version/index.js';
@@ -65,8 +67,13 @@ export interface ApiRoute {
   readonly path: string;
 }
 
-type ErrorCode = 'outside-root' | 'not-found' | 'internal' | 'forbidden-host' | 'forbidden-origin' | 'invalid-request' | 'not-a-file' | 'trash-unavailable' | 'conflict' | 'files-unavailable' | 'history-unavailable' | 'versions-unavailable' | 'version-corrupted' | 'search-unavailable';
-type ErrorStatus = 400 | 403 | 404 | 409 | 500 | 503;
+type ErrorCode = 'outside-root' | 'not-found' | 'internal' | 'forbidden-host' | 'forbidden-origin' | 'invalid-request' | 'not-a-file' | 'trash-unavailable' | 'conflict' | 'files-unavailable' | 'history-unavailable' | 'versions-unavailable' | 'version-corrupted' | 'search-unavailable' | DocumentErrorCode;
+type ErrorStatus = 400 | 403 | 404 | 409 | 413 | 500 | 503;
+
+const DOCUMENT_ERROR_STATUS: Readonly<Record<DocumentErrorCode, ErrorStatus>> = { 'not-found': 404, 'not-ready': 409, 'no-text': 409, changed: 409, 'text-too-large': 413 };
+
+/** ヘッダーの filename* に書ける形(RFC 8187)。encodeURIComponent が残す記号も符号化する */
+const encodeRfc8187 = (value: string): string => encodeURIComponent(Buffer.from(value, 'utf8').toString('utf8')).replace(/['()*]/g, (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`);
 
 const LOCAL_HOSTS: readonly string[] = ['127.0.0.1', 'localhost', '[::1]'];
 const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
@@ -338,6 +345,73 @@ const searchRoute = createRoute({
   },
 });
 
+const documentIdParam = z.object({ id: z.string().openapi({ param: { name: 'id', in: 'path' }, description: 'ファイルの安定 ID(検索の応答の files の id)' }) });
+const revisionQuery = z
+  .string()
+  .optional()
+  .openapi({ param: { name: 'revision', in: 'query' }, description: '検索の応答の revision。渡すと、内容が変わっていたときに 409(changed)を返す' });
+
+const documentTextRoute = createRoute({
+  method: 'get',
+  path: '/api/documents/{id}/text',
+  description: '抽出テキスト。字数は Unicode のコードポイントで数える。1 回に返せる字数を超えるときは本文を返さず、全体の字数を知らせる',
+  request: {
+    params: documentIdParam,
+    query: z.object({
+      start: z
+        .string()
+        .regex(/^(0|[1-9][0-9]{0,14})$/)
+        .optional()
+        .openapi({ param: { name: 'start', in: 'query' }, description: '始まりの字(0 始まり)。省略は 0' }),
+      length: z
+        .string()
+        .regex(/^[1-9][0-9]{0,14}$/)
+        .optional()
+        .openapi({ param: { name: 'length', in: 'query' }, description: '字数(1 以上)。省略は最後まで' }),
+      revision: revisionQuery,
+    }),
+  },
+  responses: {
+    200: {
+      description: '抽出テキスト',
+      content: {
+        'application/json': {
+          schema: z
+            .object({
+              id: z.string(),
+              name: z.string(),
+              path: z.string(),
+              revision: z.string(),
+              status: z.enum(['ok', 'unreadable']).openapi({ description: 'unreadable は、読み取れなかった文字が在るとき' }),
+              totalCharacters: z.number(),
+              start: z.number(),
+              text: z.string(),
+            })
+            .openapi('DocumentText'),
+        },
+      },
+    },
+    400: errorResponse('範囲の指定が定義に合わない'),
+    404: errorResponse('そのファイルが無い(ゴミ箱に在るものも)'),
+    409: errorResponse('まだ読み取っていない(not-ready)、抽出テキストが無い(no-text。error.reason に理由)、または内容が変わった(changed)'),
+    413: errorResponse('1 回に返せる字数を超える(text-too-large)。error.totalCharacters に全体の字数'),
+    503: errorResponse('文書の取り込みと検索を使えない'),
+  },
+});
+
+const documentContentRoute = createRoute({
+  method: 'get',
+  path: '/api/documents/{id}/content',
+  description: '原本の内容。開かずに保存する形で返す(置かれた HTML を、この画面と同じ出どころの文書として動かさないため)',
+  request: { params: documentIdParam, query: z.object({ revision: revisionQuery }) },
+  responses: {
+    200: { description: '原本の内容(バイト列)', content: { 'application/octet-stream': { schema: z.string().openapi({ format: 'binary' }) } } },
+    404: errorResponse('そのファイルが無い(ゴミ箱に在るものも)'),
+    409: errorResponse('内容が変わった(changed)'),
+    503: errorResponse('文書の取り込みと検索を使えない'),
+  },
+});
+
 const openapiRoute = createRoute({
   method: 'get',
   path: '/api/openapi.json',
@@ -517,10 +591,34 @@ export function createApp(deps: AppDeps): Hono {
   });
 
   api.openapi(searchRoute, async (c) => {
-    if (deps.documents === undefined) return fail(c, 503, 'search-unavailable', '文書の検索を使えません') as never;
+    if (deps.documents === undefined) return documentsUnavailable(c) as never;
     const { q, limit } = c.req.valid('query');
     const result = await deps.documents.search(q, limit === undefined ? {} : { limit: Number(limit) });
     return c.json({ ...result, unprocessed: [...result.unprocessed], hits: result.hits.map((hit) => ({ ...hit, files: [...hit.files] })) }, 200);
+  });
+
+  const documentsUnavailable = (c: Context): Response => fail(c, 503, 'search-unavailable', '文書の検索を使えません');
+  const optional = <K extends string, V>(key: K, value: V | undefined): { [P in K]?: V } => (value === undefined ? {} : ({ [key]: value } as { [P in K]?: V }));
+
+  api.openapi(documentTextRoute, async (c) => {
+    if (deps.documents === undefined) return documentsUnavailable(c) as never;
+    const { start, length, revision } = c.req.valid('query');
+    const range = { ...optional('start', start === undefined ? undefined : Number(start)), ...optional('length', length === undefined ? undefined : Number(length)) };
+    return c.json(await deps.documents.readText(c.req.valid('param').id, { ...range, ...optional('revision', revision) }), 200);
+  });
+
+  api.openapi(documentContentRoute, async (c) => {
+    if (deps.documents === undefined) return documentsUnavailable(c) as never;
+    const document = await deps.documents.readContent(c.req.valid('param').id, optional('revision', c.req.valid('query').revision));
+    return new Response(Readable.toWeb(await document.open()) as ReadableStream, {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/octet-stream',
+        'Content-Length': String(document.size),
+        'Content-Disposition': `attachment; filename*=UTF-8''${encodeRfc8187(document.name)}`,
+        'X-Content-Type-Options': 'nosniff',
+      },
+    }) as never;
   });
 
   /** そのパスのファイルの fileKey と、保管済みのバージョン。応答を返すべきときは Response */
@@ -603,12 +701,15 @@ export function createApp(deps: AppDeps): Hono {
   else app.route(basePath, api);
   apiRoutes.set(
     app,
-    [healthRoute, filesRoute, deleteFileRoute, moveRoute, trashListRoute, restoreRoute, historyRoute, versionListRoute, versionContentRoute, searchRoute, openapiRoute].map((route) => ({ method: route.method.toUpperCase(), path: route.path })),
+    [healthRoute, filesRoute, deleteFileRoute, moveRoute, trashListRoute, restoreRoute, historyRoute, versionListRoute, versionContentRoute, searchRoute, documentTextRoute, documentContentRoute, openapiRoute].map((route) => ({ method: route.method.toUpperCase(), path: route.path })),
   );
 
   app.notFound((c) => fail(c, 404, 'not-found', '指された経路はありません'));
 
   app.onError((error, c) => {
+    if (error instanceof DocumentError) {
+      return c.json({ error: { code: error.code, message: error.message, ...error.details } }, DOCUMENT_ERROR_STATUS[error.code] as 409);
+    }
     if (error instanceof OutsideRootError) {
       return fail(c, 400, 'outside-root', '原本ディレクトリの外を指すパスは指定できません');
     }

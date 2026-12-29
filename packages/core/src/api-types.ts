@@ -458,6 +458,166 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/documents/{id}/text": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description 抽出テキスト。字数は Unicode のコードポイントで数える。1 回に返せる字数を超えるときは本文を返さず、全体の字数を知らせる */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description 始まりの字(0 始まり)。省略は 0 */
+                    start?: string;
+                    /** @description 字数(1 以上)。省略は最後まで */
+                    length?: string;
+                    /** @description 検索の応答の revision。渡すと、内容が変わっていたときに 409(changed)を返す */
+                    revision?: string;
+                };
+                header?: never;
+                path: {
+                    /** @description ファイルの安定 ID(検索の応答の files の id) */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 抽出テキスト */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DocumentText"];
+                    };
+                };
+                /** @description 範囲の指定が定義に合わない */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description そのファイルが無い(ゴミ箱に在るものも) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description まだ読み取っていない(not-ready)、抽出テキストが無い(no-text。error.reason に理由)、または内容が変わった(changed) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description 1 回に返せる字数を超える(text-too-large)。error.totalCharacters に全体の字数 */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description 文書の取り込みと検索を使えない */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/documents/{id}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description 原本の内容。開かずに保存する形で返す(置かれた HTML を、この画面と同じ出どころの文書として動かさないため) */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description 検索の応答の revision。渡すと、内容が変わっていたときに 409(changed)を返す */
+                    revision?: string;
+                };
+                header?: never;
+                path: {
+                    /** @description ファイルの安定 ID(検索の応答の files の id) */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 原本の内容(バイト列) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/octet-stream": string;
+                    };
+                };
+                /** @description そのファイルが無い(ゴミ箱に在るものも) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description 内容が変わった(changed) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description 文書の取り込みと検索を使えない */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/versions": {
         parameters: {
             query?: never;
@@ -725,6 +885,20 @@ export interface components {
             id: string;
             name: string;
             path: string;
+        };
+        DocumentText: {
+            id: string;
+            name: string;
+            path: string;
+            revision: string;
+            /**
+             * @description unreadable は、読み取れなかった文字が在るとき
+             * @enum {string}
+             */
+            status: "ok" | "unreadable";
+            totalCharacters: number;
+            start: number;
+            text: string;
         };
         Version: {
             versionId: string;

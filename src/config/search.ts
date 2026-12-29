@@ -1,12 +1,16 @@
-/** 検索の応答の大きさの設定(F-003)。値は環境変数から読む。未設定の変数は、同梱の既定値のファイルの値を使う */
+/** 検索と本文の応答の大きさの設定(F-003)。値は環境変数から読む。未設定の変数は、同梱の既定値のファイルの値を使う */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 /** 検索の応答に載せる、未処理と失敗のファイルの一覧の件数。0 以上の整数 */
 export const ENV_SEARCH_UNPROCESSED_LIMIT = 'FILETTO_SEARCH_UNPROCESSED_LIMIT';
 
+/** 1 回の応答で返す抽出テキストの字数の上限。1 以上の整数 */
+export const ENV_TEXT_LIMIT_CHARACTERS = 'FILETTO_TEXT_LIMIT_CHARACTERS';
+
 export interface DocumentsConfig {
   readonly unprocessedLimit: number;
+  readonly textLimit: number;
 }
 
 /** 解釈できない値 */
@@ -42,5 +46,5 @@ export function loadDocumentsConfig(env: Readonly<Record<string, string | undefi
     }
     return Number(value);
   };
-  return { unprocessedLimit: integer(ENV_SEARCH_UNPROCESSED_LIMIT, 0) };
+  return { unprocessedLimit: integer(ENV_SEARCH_UNPROCESSED_LIMIT, 0), textLimit: integer(ENV_TEXT_LIMIT_CHARACTERS, 1) };
 }

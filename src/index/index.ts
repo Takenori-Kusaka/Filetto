@@ -1,4 +1,4 @@
-export { toChunks } from './chunks.js';
+export { separator, toChunks } from './chunks.js';
 export type { Chunk } from './chunks.js';
 export { openTextIndex } from './text-index.js';
 export type { TextHit, TextIndex } from './text-index.js';
