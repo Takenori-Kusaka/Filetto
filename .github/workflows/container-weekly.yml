@@ -1,0 +1,42 @@
+# 配布のコンテナを作って動かし、起動・検索・作り直し・停止を通しで確かめる検査(F-005 基準 1〜9)の、週次の定期実行。
+# 採用者(Filetto)の追加。
+#
+# - PR の必須チェックにしない(イメージの作成とモデル約 200 MB の取得で数分掛かる)。違反に気づくのは、最大で 1 週間遅れる
+# - 失敗したら Issue を開く(開いたものがあれば、そこへ書き足す)。止まったまま動かなくなったことを知らせる経路は無い
+
+name: container-weekly
+
+on:
+  schedule:
+    - cron: '30 20 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  container:
+    name: container-weekly
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .github/gate-node-version
+      - name: コンテナの作成と通しの確認
+        run: node scripts/container/verify.mjs
+      - name: 失敗を Issue で知らせる
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title='配布のコンテナの検査が失敗しました'
+          body="週次の検査(container-weekly)が失敗しました。基準ごとの結果は実行の記録に出ます: $RUN_URL"
+          existing=$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then gh issue comment "$existing" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
