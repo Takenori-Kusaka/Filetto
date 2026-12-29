@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 104,
+  "title": "docs: 利用の手引きを足す",
+  "body": "## 対応タスク\n\nF-001〜F-004 の利用の手引き。\n\n## 変更の概要\n\nREADME のセットアップの節が「準備中」のままだったので、使い始めるまでの手順をそろえる。\n\n- `docs/setup.md`: Node.js での起動、MCP の登録、組み込み、設定の一覧、控えの取り方\n- `README.md`: セットアップの節を書き換え、古い実測(Python の試作の値)を F-002 の実測へ直した\n\n**この PR から外したもの**: 最初の版はコンテナの定義(`Dockerfile`・`compose.yaml`)も含めていた。製品のコードに当たり、対応する仕様が無いので、機能仕様 F-005 を起こしてから足す。認可(JWT)の設定の説明は、F-003 Task-8 と一緒に足す。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - 設定の名前と既定値は、`src/config/` と `config/defaults.json` に照らした\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR3\n\n確定した者: 区分は、文書だけの変更として AI の担い手が書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "docs/setup-guide",
+  "merge_commit_sha": "18512f3756e125647a8a20d23a6fff0d80c51958",
+  "head_sha": "c1f68c93dc13c26419cda3489f1b3583e7ad2276",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-29T12:29:10Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-29T12:29:25Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 162489112118,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-29T12:29:03Z",
+      "head_sha": "c1f68c93dc13c26419cda3489f1b3583e7ad2276",
+      "runs": [
+        {
+          "id": 52520614221,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
