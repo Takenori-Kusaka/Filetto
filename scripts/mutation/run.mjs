@@ -1,4 +1,6 @@
-// 変異試験(G-5 の段 mutation)。この変更が変えた src/ と packages/*/src/ のファイルを Stryker で変異させ、テストが検出した割合を出す。
+// 変異試験(G-5 の段 mutation)。この変更が変えた src/ と packages/*/src/ の行を Stryker で変異させ、テストが検出した割合を出す。
+// 変えた行だけを見る。変えた行からはみ出す変異体と、変えていない行のテストが弱くなったことは見ない。
+// 週次(PIT_IN_MUTATION_MODE=weekly)は、全ファイルを行数がそろうように 4 つに分け、週ごとに 1 つを丸ごと見る(4 週で一巡。全体を 1 回で流すと約 9 時間掛かる見込み)。
 //
 // 使い方: node scripts/mutation/run.mjs [--base <比較の起点。既定は環境変数 PIT_IN_DIFF_BASE、無ければ origin/main>] [--all]
 // 出力の最後の 1 行(段の約束): mutation-result: score=<0〜100 の数値 または none> survivors=<生き残りの一覧の所在>
@@ -12,7 +14,9 @@ import path from 'node:path';
 const args = process.argv.slice(2);
 const baseArg = args.indexOf('--base');
 const base = baseArg >= 0 ? args[baseArg + 1] : (process.env.PIT_IN_DIFF_BASE ?? 'origin/main');
-const all = args.includes('--all');
+const weekly = process.env.PIT_IN_MUTATION_MODE === 'weekly';
+const all = args.includes('--all') || weekly;
+const WEEKLY_PARTS = 4;
 // 生成したファイル(api-types.ts)は型だけで、変異させる箇所が無い
 const EXCLUDED = [/^src\/version\/lore\//, /^packages\/[^/]+\/src\/api-types\.ts$/];
 const REPORT = 'reports/mutation/mutation.json';
@@ -25,11 +29,37 @@ function changedSources() {
   return execFileSync('git', ['diff', '--name-only', '--diff-filter=AMR', mergeBase, 'HEAD'], { encoding: 'utf8' }).split('\n');
 }
 
+/** 今週の分。大きいファイルから順に、行数の少ない組へ入れる */
+function partOfThisWeek(files) {
+  const parts = Array.from({ length: WEEKLY_PARTS }, () => ({ lines: 0, files: [] }));
+  const sized = files.map((file) => ({ file, lines: fs.readFileSync(file, 'utf8').split('\n').length }));
+  sized.sort((a, b) => b.lines - a.lines || (a.file < b.file ? -1 : 1));
+  for (const { file, lines } of sized) {
+    const part = parts.reduce((least, each) => (each.lines < least.lines ? each : least));
+    part.lines += lines;
+    part.files.push(file);
+  }
+  const week = Math.floor(Date.now() / (7 * 24 * 60 * 60 * 1000)) % WEEKLY_PARTS;
+  console.log(`mutation: 週次。${WEEKLY_PARTS} つに分けた ${week + 1} つ目(${parts[week].files.length} ファイル、${parts[week].lines} 行)`);
+  return parts[week].files;
+}
+
+/** 変えた行の範囲(先端の側の行番号)を、Stryker の --mutate の形 <ファイル>:<始め>-<終わり> で返す。行を消しただけの所は範囲にならない */
+function changedRanges(file) {
+  const mergeBase = execFileSync('git', ['merge-base', base, 'HEAD'], { encoding: 'utf8' }).trim();
+  const diff = execFileSync('git', ['diff', '-U0', '--diff-filter=AMR', mergeBase, 'HEAD', '--', file], { encoding: 'utf8' });
+  return [...diff.matchAll(/^@@ -\S+ \+(\d+)(?:,(\d+))? @@/gm)]
+    .map(([, start, count]) => [Number(start), count === undefined ? 1 : Number(count)])
+    .filter(([, count]) => count > 0)
+    .map(([start, count]) => `${file}:${start}-${start + count - 1}`);
+}
+
 const sources = changedSources()
   .map((file) => file.trim().replace(/\\/g, '/'))
   .filter((file) => /^(src|packages\/[^/]+\/src)\/.+\.ts$/.test(file) && !file.endsWith('.d.ts') && fs.existsSync(file));
 const excluded = sources.filter((file) => EXCLUDED.some((pattern) => pattern.test(file)));
-const targets = sources.filter((file) => !excluded.includes(file));
+const included = sources.filter((file) => !excluded.includes(file));
+const targets = weekly ? partOfThisWeek(included) : all ? included : included.flatMap(changedRanges);
 
 for (const file of excluded) console.log(`mutation: 対象外 ${file}`);
 if (targets.length === 0) {
