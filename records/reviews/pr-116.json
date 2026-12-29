@@ -1,0 +1,64 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 116,
+  "title": "ci: 変異試験を変えた行だけにし、週次は 4 週で全体を一巡させる",
+  "body": "## 対応タスク\n\n変異試験の対象の見直しと、`main` で落ちている検査の一覧の直し。\n\nトレーラは、変異試験の道具を入れた #45 と同じ `Spec: F-001 / Task-14` を指す。最初は `Spec: setup` で出したが、`scripts/mutation/run.mjs` が開発の基盤のファイルの一覧に無く、製品のコードとして数えられて PR の規則の検査が止めた。Task-14 の本来の内容(REST API の定義)を変える PR ではない。\n\n## 変更の概要\n\n- PR の変異試験: 変えたファイルの丸ごとから、変えた行だけへ狭める(`scripts/mutation/run.mjs`)。**見つける力は弱まる**。変えていない行のテストが弱くなったことと、変えた行からはみ出す変異体は、PR では見ない\n- 週 1 回の変異試験: 2026-12-27 の回は「成功」だったが、対象が 0 件だった(比べる相手が自分自身で、差分が無いため)。全体を 4 つに分け、週ごとに 1 つを丸ごと見る。4 週で一巡する\n- `scripts/gate/self-test-paths.json`: 消した `LICENSE-docs` の 2 行を除く。`self-test-scope.mjs --write` は、Filetto の製品のコードまで一覧に入れ、製品の PR のたびに自己試験が走るようになるため使っていない\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - #105 の変更: 1,909 か所から 338 か所へ。手元で 23 分 32 秒、検出 330・生き残り 8(97.63%)。GitHub では未計測\n> - 週次の 1 回の所要時間は、2〜3 時間の見込み。最後まで流していない\n> - `test-push-trigger.mjs` は、直した後は終了コード 0\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n確定した者: 区分は、検査の対象を狭める変更として AI の担い手が書いた。名簿に、作成を指示した者以外の人はいない\n\n## 統制の設定の陰性の確認(統制の設定を変えるときだけ書く)\n\n通した違反の場面: (1) 見せる範囲のテスト scope.test.ts を外し、範囲を絞る 2 ファイルに見直し後の変異試験を流した(検出の割合が 4.46% に下がった。157 か所のうち 7 か所)。(2) 一覧から .github/** を外して試験を流した(終了コード 1)。場面を実際に流したのは AI の担い手で、記入は本人の回答による\n結果: 止まった\n確かめた者: Takenori Kusaka\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-001 / Task-14\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "chore/self-test-paths",
+  "merge_commit_sha": "ae5226c93c9a160a085d105f67b27bfb5ba11ece",
+  "head_sha": "3b71c82369cdf03592315e4e3f8cda576f584c04",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-29T22:16:10Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-29T22:16:27Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 162850549103,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-29T22:15:55Z",
+      "head_sha": "3b71c82369cdf03592315e4e3f8cda576f584c04",
+      "runs": [
+        {
+          "id": 52624410671,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 52623702433,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "failure"
+        }
+      ]
+    }
+  },
+  "reviews": [
+    {
+      "author_association": "OWNER",
+      "body": "**この確認は、AI維持管理者の席の責任者 Takenori Kusaka が質問のツール(AskUserQuestion)への回答で行ったものです。AI の担い手(Claude Code のセッション)が、質問の文と選ばれた回答を写しています。** 回答の日: 2026-12-30。質問には AI の担い手の推奨が付いていました。\n\n- 質問(要旨): 「【AI維持管理者の確認: 変異試験の対象の見直しと、検査の一覧の直し】…(1) PR の変異試験を、変えたファイルの丸ごとから、変えた行だけに狭める。…弱まる点: 変えていない行のテストが弱くなったことや、変えた行からはみ出す箇所は、PR では見つからなくなります。(2) 週 1 回の変異試験は…試した対象は 0 件でした。全体を 4 つに分けて毎週 1 つずつ丸ごと試し、4 週で一巡する形に直します…(3) …LICENSE-docs…その 2 行を消します。陰性の確認として次を記入してよいですか。『(1) 見せる範囲のテスト scope.test.ts を外し…検出の割合が 4.46% に下がった(157 か所のうち 7 か所)。(2) 一覧から .github/** を外して試験を流した → 止まった(終了コード 1) / 確かめた者: Takenori Kusaka』(実際に流したのは AI です)」 — 選択肢: この内容で取り込む (Recommended) / PR は丸ごとのまま、ほかは取り込む / 内容を直す\n- 回答(原文): 「この内容で取り込む (Recommended)」\n",
+      "commit_id": "3b71c82369cdf03592315e4e3f8cda576f584c04",
+      "id": 6552066289,
+      "state": "COMMENTED",
+      "submitted_at": "2026-12-29T22:04:51Z",
+      "user": {
+        "id": 22556919,
+        "login": "Takenori-Kusaka",
+        "type": "User"
+      },
+      "edited_by": null
+    }
+  ],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
