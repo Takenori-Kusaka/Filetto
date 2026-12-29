@@ -1,0 +1,3 @@
+日時	操作	機能	タスク	反復	内容
+2026-12-29T10:09:11.571Z	start	F-003	Task-4	0	
+2026-12-29T10:10:10.462Z	iterate	F-003	Task-4	1	[12] deleteAll の後に開き直しても list は空で、次の save は番号の続きになる | tests/version/ledger-migration.test.ts > 台帳のデータベースへの移行(VersionStore) > 新しい保管領域 > [12] deleteAll の後に開き直しても list は空で、次の save は番号の続きになる ⟨a2a9c620⟩(理由を読めず識別だけで比べた: [12] deleteAll の後に開き直しても list は空で、次の save は番号の続きになる)
