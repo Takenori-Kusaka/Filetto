@@ -61,7 +61,7 @@ export interface StartOptions {
   /** ディレクトリが載るボリュームの識別。既定は、在る祖先までたどった fs.statSync(…).dev */
   readonly volumeOf?: (directory: string) => unknown;
   /** false なら、文書の取り込みを始めない(試験用)。既定は始める */
-  readonly ingestion?: false | { readonly parts?: IngestionParts; readonly scanIntervalMs?: number };
+  readonly ingestion?: false | { readonly parts?: IngestionParts; readonly scanIntervalMs?: number; readonly leaseMs?: number; readonly leaseIntervalMs?: number };
 }
 
 export interface Running {
@@ -273,8 +273,8 @@ export async function start(options: StartOptions): Promise<StartResult> {
     closers.push(() => verify.stop());
   }
 
-  // --- 文書の取り込み(F-002)。標準入出力の MCP は、待ち受けているサーバーと同時に起動されうるので、取り込みを重ねない
-  if (options.ingestion !== false && !mcpStdio) {
+  // --- 文書の取り込み(F-002)。待ち受けているサーバーと標準入出力の MCP が同時に動くときは、どちらか 1 つだけが取り込む(F-003 基準47)
+  if (options.ingestion !== false) {
     try {
       const started = await startIngestion({
         source,
@@ -284,6 +284,8 @@ export async function start(options: StartOptions): Promise<StartResult> {
         chunk: chunkConfig,
         weights,
         scanIntervalMs: options.ingestion?.scanIntervalMs ?? scanConfig.intervalMs,
+        ...(options.ingestion?.leaseMs === undefined ? {} : { leaseMs: options.ingestion.leaseMs }),
+        ...(options.ingestion?.leaseIntervalMs === undefined ? {} : { leaseIntervalMs: options.ingestion.leaseIntervalMs }),
         ...ledgerParts,
         ...(versions === undefined ? {} : { versions }),
         clock,

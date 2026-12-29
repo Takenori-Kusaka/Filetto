@@ -1,5 +1,7 @@
 /** 埋め込みの索引(ADR-0009 決定3)。SQLite の BLOB に保存し、メモリへ載せて全件と内積を比べる */
+import { randomUUID } from 'node:crypto';
 import type { Ledger } from '../ledger/index.js';
+import { openChangeDetector } from './change-detector.js';
 
 export interface VectorHit {
   readonly contentHash: string;
@@ -17,13 +19,21 @@ export interface VectorIndex {
   search(query: Float32Array, options?: { readonly limit?: number; readonly only?: ReadonlySet<string> }): readonly VectorHit[];
 }
 
+/** ほかのプロセスと同じデータベースを使う索引 */
+export interface SharedVectorIndex extends VectorIndex {
+  /** ほかのプロセスが保存した変更を取り込む。変更が無ければ何もしない */
+  sync(): void;
+}
+
 const SCHEMA: readonly string[] = [
   'CREATE TABLE vector_model(model TEXT NOT NULL)',
   'CREATE TABLE vectors(content_hash TEXT PRIMARY KEY, data BLOB NOT NULL)',
+  // 保存し直すたびに変わる値。ほかのプロセスが、読み直すものを見分ける
+  "ALTER TABLE vectors ADD COLUMN generation TEXT NOT NULL DEFAULT ''",
 ];
 
 /** model: ベクトルを作ったモデルの版。保存済みのものと違えば比べられないので、保存済みのベクトルを捨てて空から始める */
-export function openVectorIndex(options: { readonly ledger: Ledger; readonly dimensions: number; readonly model: string }): VectorIndex {
+export function openVectorIndex(options: { readonly ledger: Ledger; readonly dimensions: number; readonly model: string }): SharedVectorIndex {
   const { ledger, dimensions } = options;
   ledger.migrate('vector-index', SCHEMA);
   ledger.transaction(() => {
@@ -35,22 +45,38 @@ export function openVectorIndex(options: { readonly ledger: Ledger; readonly dim
 
   /** 内容ごとに、ordinal 順のベクトルを 1 つの配列に並べたもの */
   const loaded = new Map<string, Float32Array>();
-  for (const row of ledger.all<{ content_hash: string; data: Uint8Array }>('SELECT content_hash, data FROM vectors')) {
-    // Float32Array は 4 の倍数の位置から始まる必要が在るので、写してから読む
-    loaded.set(row.content_hash, new Float32Array(Uint8Array.from(row.data).buffer));
-  }
+  const generations = new Map<string, string>();
+  const changes = openChangeDetector(ledger);
+  const sync = (): void => {
+    if (!changes.changed()) return;
+    const stored = new Map(ledger.all<{ content_hash: string; generation: string }>('SELECT content_hash, generation FROM vectors').map((row) => [row.content_hash, row.generation]));
+    for (const contentHash of [...loaded.keys()]) if (!stored.has(contentHash)) loaded.delete(contentHash);
+    for (const [contentHash, generation] of stored) {
+      if (loaded.has(contentHash) && generations.get(contentHash) === generation) continue;
+      const row = ledger.get<{ data: Uint8Array }>('SELECT data FROM vectors WHERE content_hash = ?', contentHash);
+      if (row === undefined) continue;
+      // Float32Array は 4 の倍数の位置から始まる必要が在るので、写してから読む
+      loaded.set(contentHash, new Float32Array(Uint8Array.from(row.data).buffer));
+      generations.set(contentHash, generation);
+    }
+  };
+  sync();
 
   return Object.freeze({
     has: (contentHash: string) => loaded.has(contentHash),
+    sync,
     add(contentHash: string, vectors: readonly Float32Array[]): void {
       if (vectors.some((vector) => vector.length !== dimensions)) throw new Error(`ベクトルの次元が ${dimensions} ではありません`);
       const flat = new Float32Array(vectors.length * dimensions);
       vectors.forEach((vector, ordinal) => flat.set(vector, ordinal * dimensions));
+      const generation = randomUUID();
       ledger.run(
-        'INSERT INTO vectors(content_hash, data) VALUES(?, ?) ON CONFLICT(content_hash) DO UPDATE SET data = excluded.data',
+        'INSERT INTO vectors(content_hash, data, generation) VALUES(?, ?, ?) ON CONFLICT(content_hash) DO UPDATE SET data = excluded.data, generation = excluded.generation',
         contentHash,
         new Uint8Array(flat.buffer),
+        generation,
       );
+      generations.set(contentHash, generation);
       loaded.set(contentHash, flat);
     },
     remove(contentHash: string): boolean {

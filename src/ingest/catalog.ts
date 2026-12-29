@@ -72,6 +72,8 @@ const SCHEMA: readonly string[] = [
   'CREATE INDEX source_files_hash ON source_files(content_hash)',
   // どれかのファイルが持つ内容。done = 0 が処理待ちで、sequence が列の順番
   'CREATE TABLE source_contents(content_hash TEXT PRIMARY KEY, sequence INTEGER NOT NULL, done INTEGER NOT NULL)',
+  // 走査の間に、Filetto の操作で一覧から外されたパス
+  'CREATE TABLE source_taken(path TEXT PRIMARY KEY)',
 ];
 
 interface Row {
@@ -152,14 +154,13 @@ export function openCatalog(options: CatalogOptions): Catalog {
     );
   };
 
-  /** 走査の間に外されたパス。走査が先に読んだ古い様子で、一覧へ戻さない */
-  const takenDuringScan = new Set<string>();
-
   /** 台帳へ書き込む。先に列を整えるので、途中で落ちても次の走査でやり直せる */
   const store = (changed: readonly CatalogFile[], gone: readonly string[], moves: readonly { from: CatalogFile; to: CatalogFile }[]): void => {
     ledger.transaction(() => {
       for (const target of gone) ledger.run('DELETE FROM source_files WHERE path = ?', target);
-      for (const file of changed) if (!takenDuringScan.has(file.path)) insert(file);
+      // 走査の間に外されたものは、走査が先に読んだ古い様子で戻さない(ほかのプロセスの操作も在るので、台帳に置く)
+      const taken = new Set(ledger.all<{ path: string }>('SELECT path FROM source_taken').map((row) => row.path));
+      for (const file of changed) if (!taken.has(file.path)) insert(file);
       // どのファイルも持たなくなった内容は、処理済みの印ごと忘れる(派生物も消されるので、また現れたら処理し直す)
       ledger.run('DELETE FROM source_contents WHERE content_hash NOT IN (SELECT content_hash FROM source_files)');
     });
@@ -174,7 +175,7 @@ export function openCatalog(options: CatalogOptions): Catalog {
 
   const scanOnce = async (): Promise<ScanReport> => {
     const startedAt = clock();
-    takenDuringScan.clear();
+    ledger.run('DELETE FROM source_taken');
     const known = new Map(files().map((file) => [file.path, file]));
     const present = (await filesUnder(source, '')).sort((a, b) => byText(a.path, b.path));
     const deferred: string[] = [];
@@ -271,10 +272,12 @@ export function openCatalog(options: CatalogOptions): Catalog {
     },
     take(target: string): CatalogFile | undefined {
       const path = normalize(target);
-      takenDuringScan.add(path);
-      const row = ledger.get<Row>('SELECT * FROM source_files WHERE path = ?', path);
-      ledger.run('DELETE FROM source_files WHERE path = ?', path);
-      return row === undefined ? undefined : fileOf(row);
+      return ledger.transaction(() => {
+        ledger.run('INSERT OR IGNORE INTO source_taken(path) VALUES(?)', path);
+        const row = ledger.get<Row>('SELECT * FROM source_files WHERE path = ?', path);
+        ledger.run('DELETE FROM source_files WHERE path = ?', path);
+        return row === undefined ? undefined : fileOf(row);
+      });
     },
     put(file: CatalogFile): void {
       ledger.transaction(() => insert(file));

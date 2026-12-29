@@ -11,4 +11,4 @@ export { followOperations } from './follow-operations.js';
 export { openCleaner } from './cleaner.js';
 export type { Cleaner } from './cleaner.js';
 export { startIngestion } from './service.js';
-export type { Ingestion, IngestionOptions, IngestionParts, IngestionStatus, UnprocessedFile } from './service.js';
+export type { Ingestion, IngestionOptions, IngestionParts, IngestionRole, IngestionStatus, UnprocessedFile } from './service.js';
