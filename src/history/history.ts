@@ -22,7 +22,7 @@ export interface OperationRecord {
 
 export interface History {
   record(entry: { kind: OperationKind; pathBefore: string; pathAfter?: string | null; via: OperationVia }): OperationRecord;
-  /** 記録。新しい順。limit の省略は DEFAULT_LIMIT */
+  /** 記録。新しい順。limit の省略は DEFAULT_HISTORY_LIMIT */
   list(options?: { limit?: number }): readonly OperationRecord[];
 }
 
@@ -41,7 +41,8 @@ const SCHEMA: readonly string[] = [
     path_before TEXT NOT NULL, path_after TEXT, via TEXT NOT NULL)`,
 ];
 
-const DEFAULT_LIMIT = 100;
+/** 件数を指定しないときの、記録の件数 */
+export const DEFAULT_HISTORY_LIMIT = 100;
 
 const slashes = (target: string): string => target.replace(/\\/g, '/');
 
@@ -73,7 +74,7 @@ export function openHistory(options: { ledger: Ledger; clock?: () => Date }): Hi
       return ledger
         .all<OperationRow>(
           'SELECT seq, at, kind, path_before, path_after, via FROM operations ORDER BY seq DESC LIMIT ?',
-          listOptions.limit ?? DEFAULT_LIMIT,
+          listOptions.limit ?? DEFAULT_HISTORY_LIMIT,
         )
         .map(toRecord);
     },

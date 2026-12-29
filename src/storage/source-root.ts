@@ -84,8 +84,25 @@ function toEntry(normalized: string, fallbackName: string, stats: fs.Stats): Sou
   };
 }
 
-/** rootPath が無い・ディレクトリでないときは SourceNotFoundError */
-export async function openSourceRoot(rootPath: string): Promise<SourceRoot> {
+/** 原本ディレクトリの中のパスの、途中か末尾にリンク(シンボリックリンク・ジャンクション)が在るか。まだ無い部分は見ない */
+export function passesLink(rootPath: string, relativePath: string): boolean {
+  let current = rootPath;
+  for (const part of normalize(relativePath).split('/')) {
+    current = path.join(current, part);
+    try {
+      if (fs.lstatSync(current).isSymbolicLink()) return true;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+/**
+ * rootPath が無い・ディレクトリでないときは SourceNotFoundError。
+ * followLinks が false なら、リンクを通るパスは無いものとして扱う(パスで決めた見せる範囲を、リンクで抜けられないようにする)
+ */
+export async function openSourceRoot(rootPath: string, { followLinks = true }: { readonly followLinks?: boolean } = {}): Promise<SourceRoot> {
   let realRoot: string;
   try {
     realRoot = await fsp.realpath(rootPath);
@@ -98,6 +115,7 @@ export async function openSourceRoot(rootPath: string): Promise<SourceRoot> {
   /** リンクをたどった先まで含めて、中にあることを確かめる */
   async function locate(requested: string): Promise<{ normalized: string; real: string; stats: fs.Stats }> {
     const normalized = normalize(requested);
+    if (!followLinks && passesLink(realRoot, normalized)) throw new SourceNotFoundError(requested);
     let real: string;
     try {
       real = await fsp.realpath(path.join(realRoot, ...normalized.split('/')));

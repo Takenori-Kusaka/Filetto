@@ -16,10 +16,12 @@ import { Hono } from 'hono';
 import type { Context } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { matchedRoutes } from 'hono/route';
+import type { AccessRecord } from '../auth/index.js';
 import type { Retention } from '../config/retention.js';
 import { MoveError } from '../files/index.js';
 import type { FileKeys, FileMover } from '../files/index.js';
 import type { History } from '../history/index.js';
+import type { McpDeps } from '../mcp/index.js';
 import { OutsideRootError, SourceNotFoundError } from '../storage/index.js';
 import type { SourceRoot } from '../storage/index.js';
 import { isWithin } from '../support/paths.js';
@@ -29,6 +31,23 @@ import type { DocumentErrorCode, Documents } from '../documents/index.js';
 import type { Trash } from '../trash/index.js';
 import { VersionStoreError } from '../version/index.js';
 import type { VersionReadLog, VersionRecord, VersionStore } from '../version/index.js';
+
+/** 経路へ渡す部品のうち、ファイルの名前か中身に触れるもの */
+export type AppParts = Pick<AppDeps, 'source' | 'trash' | 'mover' | 'history' | 'fileKeys' | 'documents'>;
+
+export interface AccessControl {
+  /** Authorization ヘッダーの値から、この要求で使う部品を作る。受理できなければ undefined(401 を返す) */
+  open(authorization: string | undefined): Promise<RequestAccess | undefined>;
+  /** 要求 1 回につき 1 回呼ぶ。例外を投げない */
+  record(entry: AccessRecord): void;
+}
+
+export interface RequestAccess {
+  readonly parts: AppParts;
+  readonly mcp: McpDeps;
+  /** この要求の中で、範囲の外を指されたか */
+  refused(): boolean;
+}
 
 export interface AppDeps {
   readonly source: SourceRoot;
@@ -57,9 +76,9 @@ export interface AppDeps {
   /** 文書の検索。渡さない(取り込みを始めていない)と、検索の経路は 503 を返す */
   readonly documents?: Documents;
   /** MCP のハンドラ(src/mcp の createMcpHttpHandler)。渡すと <basePath>/mcp に載る。Host・Origin の検査は、ほかの経路と同じに掛かる */
-  readonly mcp?: (request: Request) => Promise<Response>;
-  /** 認可。渡すと、/api/ と /mcp に JWT を求める。Authorization ヘッダーの値を受け取り、受理できなければ false(401 を返す) */
-  readonly authorize?: (authorization: string | undefined) => Promise<boolean>;
+  readonly mcp?: (request: Request, scoped?: McpDeps) => Promise<Response>;
+  /** 認可。渡すと、/api/ と /mcp に JWT を求め、見せる範囲を絞った部品だけを経路へ渡す */
+  readonly access?: AccessControl;
   /** 画面(参照実装)の、まとめた静的なファイルのディレクトリ(index.html を持つ)。渡さないと、画面の経路は 404 */
   readonly uiDir?: string;
 }
@@ -578,20 +597,36 @@ export function createApp(deps: AppDeps): Hono {
   });
 
   const basePath = deps.basePath ?? '';
-  const { authorize } = deps;
-  if (authorize !== undefined) {
+  const accessOf = new WeakMap<Request, RequestAccess>();
+  const { access } = deps;
+  /** 認可を適用しているときは、この要求のために絞った部品だけを返す。絞っていなければ、部品を渡さずに失敗する */
+  const partsOf = (c: Context): AppParts => (access === undefined ? deps : openedFor(c).parts);
+  const openedFor = (c: Context): RequestAccess => {
+    const opened = accessOf.get(c.req.raw);
+    if (opened === undefined) throw new Error('認可を確かめていない要求です');
+    return opened;
+  };
+  if (access !== undefined) {
     app.use('*', async (c, next) => {
       const requested = c.req.path;
       // 画面の静的なファイルと、起動の確認・API の文書のほかは、すべて JWT を求める
       const isApi = requested.startsWith(`${basePath}/api/`) || requested === `${basePath}/mcp`;
       const route = routeOf(c, basePath);
-      const isOpen = OPEN_API_PATHS.some((open) => requested === `${basePath}${open}`) || (!isApi && (route === undefined || UI_ROUTES.includes(route)));
-      if (!isOpen && !(await authorize(c.req.header('authorization')))) {
+      if (OPEN_API_PATHS.some((open) => requested === `${basePath}${open}`) || (!isApi && (route === undefined || UI_ROUTES.includes(route)))) {
+        await next();
+        return undefined;
+      }
+      const entry = { via: route === '/mcp' ? 'mcp' : 'rest', route: route === undefined ? 'unknown' : `${c.req.method} ${route}` } as const;
+      const opened = await access.open(c.req.header('authorization'));
+      if (opened === undefined) {
+        access.record({ ...entry, decision: 'unauthorized' });
         const refusal = fail(c, 401, 'unauthorized', '認可の情報(JWT)を受理できません');
         refusal.headers.set('WWW-Authenticate', 'Bearer');
         return refusal;
       }
+      accessOf.set(c.req.raw, opened);
       await next();
+      access.record({ ...entry, decision: opened.refused() ? 'out-of-scope' : 'allowed' });
       return undefined;
     });
   }
@@ -608,25 +643,28 @@ export function createApp(deps: AppDeps): Hono {
 
   api.openapi(filesRoute, async (c) => {
     // 検査を先に行う。外を指すパスでは、ディスクに触れない(基準31)
-    const path = deps.source.resolve(c.req.valid('query').path ?? '');
-    const entries = await deps.source.list(path);
+    const path = partsOf(c).source.resolve(c.req.valid('query').path ?? '');
+    const entries = await partsOf(c).source.list(path);
     return c.json({ path, entries: entries.map((entry) => ({ ...entry })) }, 200);
   });
 
   api.openapi(deleteFileRoute, async (c) => {
-    if (deps.trash === undefined) return fail(c, 503, 'trash-unavailable', 'ゴミ箱が設定されていません') as never;
-    const item = await deps.trash.moveToTrash(c.req.valid('query').path);
+    const { trash } = partsOf(c);
+    if (trash === undefined) return fail(c, 503, 'trash-unavailable', 'ゴミ箱が設定されていません') as never;
+    const item = await trash.moveToTrash(c.req.valid('query').path);
     return c.json({ id: item.id, originalPath: item.originalPath, deletedAt: item.deletedAt, size: item.size }, 200);
   });
 
   api.openapi(restoreRoute, async (c) => {
-    if (deps.trash === undefined) return fail(c, 503, 'trash-unavailable', 'ゴミ箱が設定されていません') as never;
-    const item = await deps.trash.restore(c.req.valid('param').id);
+    const { trash } = partsOf(c);
+    if (trash === undefined) return fail(c, 503, 'trash-unavailable', 'ゴミ箱が設定されていません') as never;
+    const item = await trash.restore(c.req.valid('param').id);
     return c.json({ id: item.id, originalPath: item.originalPath, deletedAt: item.deletedAt, size: item.size }, 200);
   });
 
   api.openapi(trashListRoute, async (c) => {
-    const { trash, retention } = deps;
+    const { trash } = partsOf(c);
+    const { retention } = deps;
     if (trash === undefined || retention === undefined) {
       return fail(c, 503, 'trash-unavailable', 'ゴミ箱または保持期間が設定されていません') as never;
     }
@@ -636,23 +674,26 @@ export function createApp(deps: AppDeps): Hono {
   });
 
   api.openapi(moveRoute, async (c) => {
-    if (deps.mover === undefined) return fail(c, 503, 'files-unavailable', 'リネームと移動が設定されていません') as never;
+    const { mover } = partsOf(c);
+    if (mover === undefined) return fail(c, 503, 'files-unavailable', 'リネームと移動が設定されていません') as never;
     const { from, to } = c.req.valid('json');
-    const result = await deps.mover.move(from, to, { via: 'rest' });
+    const result = await mover.move(from, to, { via: 'rest' });
     return c.json({ kind: result.kind, from: result.from, to: result.to }, 200);
   });
 
   api.openapi(historyRoute, (c) => {
-    if (deps.history === undefined) return fail(c, 503, 'history-unavailable', '操作履歴が設定されていません') as never;
+    const { history } = partsOf(c);
+    if (history === undefined) return fail(c, 503, 'history-unavailable', '操作履歴が設定されていません') as never;
     const { limit } = c.req.valid('query');
-    const items = deps.history.list(limit === undefined ? {} : { limit: Number(limit) }).map((record) => ({ ...record }));
+    const items = history.list(limit === undefined ? {} : { limit: Number(limit) }).map((record) => ({ ...record }));
     return c.json({ items }, 200);
   });
 
   api.openapi(searchRoute, async (c) => {
-    if (deps.documents === undefined) return documentsUnavailable(c) as never;
+    const { documents } = partsOf(c);
+    if (documents === undefined) return documentsUnavailable(c) as never;
     const { q, limit } = c.req.valid('query');
-    const result = await deps.documents.search(q, limit === undefined ? {} : { limit: Number(limit) });
+    const result = await documents.search(q, limit === undefined ? {} : { limit: Number(limit) });
     return c.json(result as never, 200) as never;
   });
 
@@ -660,15 +701,17 @@ export function createApp(deps: AppDeps): Hono {
   const optional = <K extends string, V>(key: K, value: V | undefined): { [P in K]?: V } => (value === undefined ? {} : ({ [key]: value } as { [P in K]?: V }));
 
   api.openapi(documentTextRoute, async (c) => {
-    if (deps.documents === undefined) return documentsUnavailable(c) as never;
+    const { documents } = partsOf(c);
+    if (documents === undefined) return documentsUnavailable(c) as never;
     const { start, length, revision } = c.req.valid('query');
     const range = { ...optional('start', start === undefined ? undefined : Number(start)), ...optional('length', length === undefined ? undefined : Number(length)) };
-    return c.json(await deps.documents.readText(c.req.valid('param').id, { ...range, ...optional('revision', revision) }), 200);
+    return c.json(await documents.readText(c.req.valid('param').id, { ...range, ...optional('revision', revision) }), 200);
   });
 
   api.openapi(documentContentRoute, async (c) => {
-    if (deps.documents === undefined) return documentsUnavailable(c) as never;
-    const document = await deps.documents.readContent(c.req.valid('param').id, optional('revision', c.req.valid('query').revision));
+    const { documents } = partsOf(c);
+    if (documents === undefined) return documentsUnavailable(c) as never;
+    const document = await documents.readContent(c.req.valid('param').id, optional('revision', c.req.valid('query').revision));
     return new Response(Readable.toWeb(await document.open()) as ReadableStream, {
       status: 200,
       headers: {
@@ -681,19 +724,21 @@ export function createApp(deps: AppDeps): Hono {
   });
 
   api.openapi(documentViewRoute, async (c) => {
-    if (deps.documents === undefined) return documentsUnavailable(c) as never;
-    await deps.documents.view(c.req.valid('param').id);
+    const { documents } = partsOf(c);
+    if (documents === undefined) return documentsUnavailable(c) as never;
+    await documents.view(c.req.valid('param').id);
     return c.body(null, 204);
   });
 
   /** そのパスのファイルの fileKey と、保管済みのバージョン。応答を返すべきときは Response */
   const versionsOf = async (c: Context, requested: string): Promise<Response | { fileKey: string; path: string; records: readonly VersionRecord[] }> => {
-    if (deps.versions === undefined || deps.fileKeys === undefined) {
+    const { source, fileKeys } = partsOf(c);
+    if (deps.versions === undefined || fileKeys === undefined) {
       return fail(c, 503, 'versions-unavailable', 'バージョンの保管領域を使えません');
     }
     // 検査を先に行う。外を指すパスでは、何も読まない(基準 31)
-    const path = deps.source.resolve(requested);
-    const fileKey = deps.fileKeys.find(path);
+    const path = source.resolve(requested);
+    const fileKey = fileKeys.find(path);
     const records = fileKey === undefined ? [] : await deps.versions.list(fileKey);
     if (fileKey === undefined || records.length === 0) return fail(c, 404, 'not-found', '保管済みのバージョンがありません');
     return { fileKey, path, records };
@@ -753,7 +798,7 @@ export function createApp(deps: AppDeps): Hono {
 
   // MCP は REST の API の一覧にも OpenAPI の文書にも載せない(別の約束事)。上の Host・Origin の検査は掛かる
   const { mcp } = deps;
-  if (mcp !== undefined) app.all(`${basePath}/mcp`, (c) => mcp(c.req.raw));
+  if (mcp !== undefined) app.all(`${basePath}/mcp`, (c) => (access === undefined ? mcp(c.req.raw) : mcp(c.req.raw, openedFor(c).mcp)));
 
   // 画面(参照実装)。REST の API の一覧にも OpenAPI の文書にも載せない。上の Host・Origin の検査は掛かる
   if (deps.uiDir !== undefined) {

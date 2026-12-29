@@ -4,8 +4,9 @@ import path from 'node:path';
 import { serve } from '@hono/node-server';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { createApp } from '../api/index.js';
-import type { AppDeps } from '../api/index.js';
-import { createTokenVerifier, scopeOf } from '../auth/index.js';
+import type { AccessControl, AppDeps } from '../api/index.js';
+import { createTokenVerifier, openAccessAudit, scopeOf, scopeParts } from '../auth/index.js';
+import type { AccessAudit, GuardedParts } from '../auth/index.js';
 import { AuthConfigError, ENV_AUTH, loadAuthConfig } from '../config/auth.js';
 import { ConfigError, ENV_LORE_PATH, loadConfig } from '../config/index.js';
 import { ChunkConfigError, loadChunkConfig } from '../config/chunk.js';
@@ -21,6 +22,7 @@ import { ENV_TRASH_PATH, loadTrashConfig } from '../config/trash.js';
 import { loadUiConfig, UiConfigError } from '../config/ui.js';
 import { loadVerificationConfig } from '../config/verification.js';
 import { openDocuments, recordUses } from '../documents/index.js';
+import type { Documents } from '../documents/index.js';
 import { openFileKeys, openFileMover } from '../files/index.js';
 import { openDocumentUses, openHistory } from '../history/index.js';
 import { followOperations, startIngestion } from '../ingest/index.js';
@@ -89,6 +91,11 @@ const CONFIG_ERRORS = [ConfigError, RetentionConfigError, UiConfigError, ChunkCo
 /** 同梱の画面をまとめた出力の、既定の場所(npm run build:web が作る) */
 const DEFAULT_UI_DIR = path.resolve(import.meta.dirname, '../../web/dist');
 const MCP_STDIO_FLAG = '--mcp-stdio';
+
+/** 値の無い項目を除く */
+function present<T extends object>(values: T): { [K in keyof T]?: NonNullable<T[K]> } {
+  return Object.fromEntries(Object.entries(values).filter(([, value]) => value !== undefined)) as { [K in keyof T]?: NonNullable<T[K]> };
+}
 
 function reasonOf(error: unknown): string {
   const text = error instanceof Error ? error.message : String(error);
@@ -178,7 +185,7 @@ export async function start(options: StartOptions): Promise<StartResult> {
 
   let source;
   try {
-    source = await openSourceRoot(server.sourcePath);
+    source = await openSourceRoot(server.sourcePath, { followLinks: auth === undefined });
   } catch (error) {
     return abort([`環境変数 ${ENV_SOURCE_PATH} の原本ディレクトリを開けません: ${reasonOf(error)}`]);
   }
@@ -219,6 +226,8 @@ export async function start(options: StartOptions): Promise<StartResult> {
   if (versions !== undefined) appDeps.versions = versions;
 
   let ingestion: Ingestion | undefined;
+  /** 文書の検索と取得。範囲を絞った部品からも、同じ作り方をする */
+  let documentsOf: (parts: GuardedParts, via: 'rest' | 'mcp') => Documents | undefined = () => undefined;
   /** 取り込みへ渡す、台帳に依る部品 */
   let ledgerParts: Pick<Parameters<typeof startIngestion>[0], 'fileKeys' | 'trashed'> = {};
 
@@ -300,11 +309,15 @@ export async function start(options: StartOptions): Promise<StartResult> {
       });
       ingestion = started;
       if (ledger !== undefined && ledgerParts.fileKeys !== undefined) {
-        const documents = openDocuments({ ingestion: started, source, fileKeys: ledgerParts.fileKeys, ...documentsConfig, messages });
         const uses = openDocumentUses({ ledger, clock });
         const onError = (error: unknown): void => void stderr.write(`filetto: 検索と取得を記録できません: ${reasonOf(error)}\n`);
-        appDeps.documents = recordUses(documents, { uses, via: 'rest', onError });
-        mcpDeps.documents = recordUses(documents, { uses, via: 'mcp', onError });
+        documentsOf = (parts, via) =>
+          parts.ingestion === undefined || parts.fileKeys === undefined
+            ? undefined
+            : recordUses(openDocuments({ ingestion: parts.ingestion, source: parts.source, fileKeys: parts.fileKeys, ...documentsConfig, messages }), { uses, via, onError });
+        const whole: GuardedParts = { source, fileKeys: ledgerParts.fileKeys, ingestion: started };
+        Object.assign(appDeps, { documents: documentsOf(whole, 'rest') });
+        Object.assign(mcpDeps, { documents: documentsOf(whole, 'mcp') });
       }
       // 台帳とバージョンの保管より先に止める
       closers.unshift(() => started.stop());
@@ -317,11 +330,38 @@ export async function start(options: StartOptions): Promise<StartResult> {
   appDeps.mcp = createMcpHttpHandler(mcpDeps);
   if (auth !== undefined) {
     const verify = createTokenVerifier({ ...auth, clock });
-    appDeps.authorize = async (authorization) => {
-      const claims = await verify(authorization);
-      // 見せる範囲を絞る層が入る(F-003 Task-8)までは、全体を見てよい JWT だけを通す
-      return claims !== undefined && scopeOf(claims, auth.policy).allows('');
+    let audit: AccessAudit | undefined;
+    const unrecorded = (error: unknown): void => void stderr.write(`filetto: 認可の判定を記録できません: ${reasonOf(error)}\n`);
+    try {
+      if (ledger !== undefined) audit = openAccessAudit({ ledger, policyVersion: auth.policy.version, clock });
+    } catch (error) {
+      unrecorded(error);
+    }
+    const access: AccessControl = {
+      async open(authorization) {
+        const claims = await verify(authorization);
+        if (claims === undefined) return undefined;
+        let refused = false;
+        const { fileKeys, trash, mover, history } = appDeps;
+        const all = { source, ...present({ fileKeys, trash, mover, history, ingestion }) } as GuardedParts;
+        const guarded = scopeParts(all, scopeOf(claims, auth.policy), () => (refused = true));
+        const { ingestion: _, ...scoped } = guarded;
+        return {
+          parts: { ...scoped, ...present({ documents: documentsOf(guarded, 'rest') }) },
+          mcp: { ...present({ trash: scoped.trash, mover: scoped.mover, documents: documentsOf(guarded, 'mcp') }), retention: retentionConfig.retention, clock },
+          refused: () => refused,
+        };
+      },
+      record(entry) {
+        try {
+          if (audit === undefined) throw new Error('台帳を使えません');
+          audit.record(entry);
+        } catch (error) {
+          unrecorded(error);
+        }
+      },
     };
+    appDeps.access = access;
   }
   if (uiConfig !== undefined && uiConfig.uiDir !== null) appDeps.uiDir = uiConfig.uiDir;
   const app = createApp(appDeps);
