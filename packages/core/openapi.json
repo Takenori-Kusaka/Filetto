@@ -32,6 +32,9 @@
           },
           "modifiedAt": {
             "type": "string"
+          },
+          "id": {
+            "type": "string"
           }
         },
         "required": [

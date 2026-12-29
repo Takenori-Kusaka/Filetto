@@ -868,6 +868,7 @@ export interface components {
             kind: "file" | "directory";
             size: number;
             modifiedAt: string;
+            id?: string;
         };
         Error: {
             error: {
