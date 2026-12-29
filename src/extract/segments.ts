@@ -1,5 +1,6 @@
 /** 子プロセスが返した文書を、読む順の「文字列 + 原本内の位置」へ直す(F-002 基準8・29〜33) */
 import type { Segment } from '../derived/index.js';
+import { toPdfBoxes } from './ocr-boxes.js';
 import { pdfLines } from './pdf-lines.js';
 import type { RawDocument, RawSheet } from './protocol.js';
 
@@ -32,12 +33,14 @@ export function toSegments(document: RawDocument, source: PositionSource, kind: 
         return document.lines
           .filter((line) => line.text.trim() !== '')
           .map((line) => ({ text: line.text, position: line.points !== null && finite(line.points, 8) ? { kind, points: rounded(line.points) } : null }));
-      case 'page':
-        return pdfLines(document.blocks, document.pdfPages).map((line) => ({
+      case 'page': {
+        const blocks = document.raster ? toPdfBoxes(document.blocks, document.raster.frames, document.raster.extents) : document.blocks;
+        return pdfLines(blocks, document.pdfPages).map((line) => ({
           text: line.text,
           position: line.page !== null && line.box !== null && finite(line.box, 4) ? { kind, page: line.page, box: rounded(line.box) } : null,
           ...(line.continues ? { continues: true as const } : {}),
         }));
+      }
       case 'slide':
         return document.blocks.map((block) => ({ text: block.text, position: block.page === null ? null : { kind, slide: block.page } }));
       case 'order':
