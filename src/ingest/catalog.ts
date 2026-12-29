@@ -101,7 +101,7 @@ async function hashOf(source: SourceRoot, target: string): Promise<string> {
   return hash.digest('hex');
 }
 
-/** 内容の 1 対 1 の組だけを移動とみなす。どちらかが 2 件以上なら、どれがどれかを決められない */
+/** 内容の 1 対 1 の組だけを移動とみなす。どちらかが 2 件以上なら、どれがどれかを決められない。空のファイルは、内容が同じでも同じものとは言えない */
 function matchMoves(removed: readonly CatalogFile[], added: readonly CatalogFile[]): { from: CatalogFile; to: CatalogFile }[] {
   const only = (files: readonly CatalogFile[]): Map<string, CatalogFile | null> => {
     const found = new Map<string, CatalogFile | null>();
@@ -111,7 +111,7 @@ function matchMoves(removed: readonly CatalogFile[], added: readonly CatalogFile
   const arrivals = only(added);
   return [...only(removed)].flatMap(([contentHash, from]) => {
     const to = arrivals.get(contentHash);
-    return from !== null && to !== null && to !== undefined ? [{ from, to }] : [];
+    return from !== null && from.size > 0 && to !== null && to !== undefined ? [{ from, to }] : [];
   });
 }
 
