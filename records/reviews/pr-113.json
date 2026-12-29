@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 113,
+  "title": "docs: 運用引き継ぎ文書と欠陥の台帳を起こす",
+  "body": "## 対応タスク\n\n出荷判定(G-7)の材料になる 2 つの文書を起こす。\n\n## 変更の概要\n\n- `docs/handover.md`: 運用引き継ぎ文書。脆弱性の確認と連絡先は、2026-12-29 の事業決裁者の回答を写した。コア機能の理解保持者と、技術負債の返却の優先順位は未記入\n- `docs/defect-ledger.md`: 欠陥の台帳。直していないもの 4 件を書き出した。重大度は AI の担い手の見立てで、優先度・処分・確定した者は空欄\n- `README.md`: 不具合と脆弱性の報告の受け方。GitHub の非公開の報告は有効にした\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - 切り戻しと、控えを戻す手順は、実行して確かめていない(文書にそう書いてある)\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR3\n\n確定した者: 区分は、文書だけの変更として AI の担い手が書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "docs/ship-prep",
+  "merge_commit_sha": "c56b146c029a01990ca732a72c3c9ef79d84f691",
+  "head_sha": "a27e8ad0c283a68a3b2609f34c1b775934c44d92",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-29T13:50:05Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-29T13:50:22Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 162535932672,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-29T13:49:47Z",
+      "head_sha": "a27e8ad0c283a68a3b2609f34c1b775934c44d92",
+      "runs": [
+        {
+          "id": 52534049035,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
