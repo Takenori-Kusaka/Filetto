@@ -17,8 +17,15 @@ export interface DocumentHit {
   readonly notes: readonly HitNote[];
 }
 
+export interface DocumentSearchOptions {
+  readonly limit?: number;
+  readonly onTextOnly?: () => void;
+  readonly visible?: (path: string) => boolean;
+}
+
 export interface DocumentSearch {
-  search(query: string, options?: { readonly limit?: number; readonly onTextOnly?: () => void }): Promise<{ readonly pending: number; readonly hits: readonly DocumentHit[] }>;
+  /** visible を渡すと、そのパスのファイルだけが在るものとして検索する */
+  search(query: string, options?: DocumentSearchOptions): Promise<{ readonly pending: number; readonly hits: readonly DocumentHit[] }>;
 }
 
 export function openDocumentSearch(options: {
@@ -35,18 +42,21 @@ export function openDocumentSearch(options: {
   };
 
   return Object.freeze({
-    async search(query: string, searchOptions: { readonly limit?: number; readonly onTextOnly?: () => void } = {}): Promise<{ readonly pending: number; readonly hits: readonly DocumentHit[] }> {
+    async search(query: string, { visible = () => true, ...searchOptions }: DocumentSearchOptions = {}): Promise<{ readonly pending: number; readonly hits: readonly DocumentHit[] }> {
       // 処理の済んだ、いま在るファイルの内容だけを対象にする(消えたもの・ゴミ箱のものは一覧に無い)
       const only = new Set(
         catalog
           .files()
-          .filter((file) => !catalog.isPending(file.path))
+          .filter((file) => visible(file.path) && !catalog.isPending(file.path))
           .map((file) => file.contentHash),
       );
       const found = await search.search(query, { ...searchOptions, only });
       const notes = new Map<string, readonly HitNote[]>();
       const hits = found.flatMap((hit) => {
-        const paths = catalog.filesOf(hit.contentHash).map((file) => file.path);
+        const paths = catalog
+          .filesOf(hit.contentHash)
+          .map((file) => file.path)
+          .filter(visible);
         // 検索の間に消えたもの
         if (paths.length === 0) return [];
         if (!notes.has(hit.contentHash)) notes.set(hit.contentHash, notesOf(hit.contentHash));

@@ -192,10 +192,11 @@ export function createMcpServer(deps: McpDeps): McpServer {
  * ステートレスの HTTP のハンドラ。要求ごとにサーバーを作り、応答は JSON で返す
  * (サーバーから通知を送り続ける経路を持たない)。Host・Origin の検査は、載せる側(REST API のアプリ)が掛ける
  */
-export function createMcpHttpHandler(deps: McpDeps): (request: Request) => Promise<Response> {
-  return async (request: Request): Promise<Response> => {
+/** 2 つ目の引数を渡すと、その要求だけ、deps の代わりにその部品を使う(認可で範囲を絞った部品) */
+export function createMcpHttpHandler(deps: McpDeps): (request: Request, scoped?: McpDeps) => Promise<Response> {
+  return async (request: Request, scoped: McpDeps = deps): Promise<Response> => {
     const transport = new WebStandardStreamableHTTPServerTransport({ enableJsonResponse: true });
-    const server = createMcpServer(deps);
+    const server = createMcpServer(scoped);
     await server.connect(transport);
     try {
       return await transport.handleRequest(request);
