@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 105,
+  "title": "feat: 見せる範囲を REST と MCP のすべての経路に適用する(F-003 Task-8)",
+  "body": "## 対応タスク\n\nF-003 Task-8: 見せる範囲を、REST と MCP のすべての経路に適用する。受入基準 25・26・32・34・55・56。\n\n## 変更の概要\n\n**技術設計判断(G-3)**: ADR-0011。Takenori Kusaka が 2026-12-29 に、質問への回答「部品を包んで渡す」で通過と判定した(記録は #93)。\n\n- `src/auth/scoped-parts.ts`: 要求ごとに、原本・ゴミ箱・移動・履歴・安定 ID・検索の部品を、範囲で絞る層で包む。REST と MCP の 6 つのツールは、包んだものだけを受け取る。包んだ部品が無い要求は、絞らずに通すのではなく失敗する\n- 範囲の外のものは、在りもしないものと同じ状態コードと本文で返す\n- `src/auth/access-audit.ts`: 要求ごとに、時刻・経路の形・ポリシーの版・判定だけを台帳の表 `access_audit` へ残す。JWT と利用者の識別子は残さない\n- 認可を適用している間は、文書のフォルダの中のリンクを無いものとして扱う(範囲の中のリンクから外の文書が見えるのを防ぐため。適用しないときは変わらない)。**AI の担い手の作業上の選択**\n- Task-7 の途中の状態(全体を見てよい JWT だけを通す)は、ここで終わる\n- `docs/setup.md`: 認可の設定の説明を足した\n\n**テストと検査の分離**: テスト(`tests/auth/scope.test.ts` 45 件)は、公開の形と約束だけを渡した別のエージェントが書いた。公開している経路を OpenAPI の文書と MCP のツールの一覧から数え、すべてに範囲の外の要求を送る。さらに別のエージェントが、コードを読んで抜け道を探した。**どちらも AI による検出で、独立レビュー(G-6)ではない。**\n\n**見つけて直したもの**: リンクを通る検索(起動直後)とバージョンの一覧、途中のフォルダの更新時刻、移動の先が原本の外を指すときの応答の違い。大文字と小文字の違う名前での移動・空のファイルの履歴の引き継ぎ・台帳の置き場の 3 点は、認可の外の不具合なので別の PR で直す。\n\n**残っている弱点**\n- 操作の履歴の番号が飛ぶので、隠した操作の在ることは分かる\n- 検索の点に、範囲の外の文書での語の頻度がわずかに影響する\n- 範囲の外から中へ移したファイルは、移す前のバージョンも読める。Filetto の外で消えたファイルと、同時に現れた同じ内容のファイルは、移動とみなされて同じことが起きる\n- 検査から操作までの間に、文書のフォルダへ直接リンクを置ける人には、防げない隙間がある\n- ハードリンクは見分けない\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - tests/auth: 79 件すべて通過\n> - 変異試験(`scoped-parts.ts`・`access-audit.ts`): 検出 155 / 155(うち 55 件は時間切れによる検出)。流した後に、移動の先の検査の順を 2 行足した。R1 なので、CI の変異試験も必須\n> - JWT なしの生の要求 28 通り(二重のスラッシュ、URL エンコード、大文字の `/API/` など)は、すべて 400・401・404 だった\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR1\n\n確定した者: 区分は、認証・認可に触れる変更として AI の担い手が書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-003 / Task-8\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "feature/F-003-task-8",
+  "merge_commit_sha": "195d587b7c93cc4f0d41d718837452fa33323253",
+  "head_sha": "0a1ee33d47340429bc2b80918e10c8f9590b5f35",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-29T16:25:46Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-29T16:26:13Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 162636136298,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-29T16:25:42Z",
+      "head_sha": "0a1ee33d47340429bc2b80918e10c8f9590b5f35",
+      "runs": [
+        {
+          "id": 52533546148,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
