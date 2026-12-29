@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 109,
+  "title": "feat: 末尾に / の無いサブパスの画面を、/ の在るパスへ移す(F-005 Task-3)",
+  "body": "## 対応タスク\n\nF-005 Task-3: 末尾に `/` の無いサブパスの画面を、`/` の在るパスへ移す。受入基準 13。\n\n## 変更の概要\n\n- `FILETTO_BASE_PATH=/filetto` のとき、`/filetto` への GET を `/filetto/` へ移す(302。問い合わせの文字列は保つ)。画面は部品を相対の場所で読むので、`/` が無いと表示できなかった\n- 認可を適用していても、画面と同じく JWT を求めない。返すのは移し先だけ\n- `FILETTO_BASE_PATH` に `//` か `\\` を含む値を、設定の誤りとして起動を中止する。`//evil.example` を受け付けると、転送の先がよそのホストになるため\n\n**振る舞いが変わる所**: 途中に `//` を含むベースパスでは、起動しなくなる。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - 転送のテスト 23 件は、約束だけを渡した別のエージェントが書いた。実装の無い版では 14 件が落ちる。設定の検査のテスト 7 件は、実装と同じ担い手が書いた\n> - tests/config・tests/api・tests/server: 695 件通過\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR1\n\n確定した者: 区分は、JWT を求めない経路が 1 つ増える変更として AI の担い手が書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-005 / Task-3\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "feature/F-005-task-3",
+  "merge_commit_sha": "096a1f62aad58d4db9b325ea46eec39bef806264",
+  "head_sha": "12000206103864beb23fd3b2d98ea892c486163e",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-29T13:51:59Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-29T13:52:20Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 162537236805,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-29T13:51:48Z",
+      "head_sha": "12000206103864beb23fd3b2d98ea892c486163e",
+      "runs": [
+        {
+          "id": 52530378023,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
