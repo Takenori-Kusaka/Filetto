@@ -20,7 +20,7 @@ import os from 'node:os';
 import { ROOT } from './config.mjs';
 import { scaffoldStack } from '../init/generate-profile.mjs';
 import { isProductCandidate, stackOfFile, STACK_EXCLUSIONS_FILE } from './stack-coverage.mjs';
-import { TEMPLATE_TOP } from './preflight.mjs';
+import { TEMPLATE_TOP, TEMPLATE_WORKFLOWS } from './preflight.mjs';
 
 /** 複製しない置き場(従来の各試験の SKIP と同じ) */
 export const COPY_SKIP = new Set(['.git', 'node_modules', 'evidence', 'coverage']);
@@ -83,10 +83,12 @@ function isInRecordRoot(rel) {
 
 /**
  * 最上位が、テンプレートの配置に無いもの。採用者の除外の一覧(.github/stack-exclusions.json)も同じ扱いにする:
- * テンプレートは配らず、記名が採用者の名簿の人なので、試験が作る名簿では「名簿にない」として契約検査が失敗する
+ * テンプレートは配らず、記名が採用者の名簿の人なので、試験が作る名簿では「名簿にない」として契約検査が失敗する。
+ * 採用者が足したワークフローも同じ扱いにする: 事前点検が既存の資産に数えるため、初期化し直す試験が止まる
  */
 function isOutsideTemplateTop(rel) {
   const p = rel.replace(/\\/g, '/');
+  if (/^\.github\/workflows\/[^/]+\.ya?ml$/.test(p) && !TEMPLATE_WORKFLOWS.includes(p.split('/').pop())) return true;
   return p === STACK_EXCLUSIONS_FILE || !TEMPLATE_TOP.includes(p.split('/')[0]);
 }
 
