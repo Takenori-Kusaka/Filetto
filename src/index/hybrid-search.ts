@@ -7,7 +7,8 @@ import type { VectorHit, VectorIndex } from './vector-index.js';
 export type SearchHit = TextHit;
 
 export interface HybridSearch {
-  search(query: string, options?: { readonly limit?: number; readonly only?: ReadonlySet<string> }): Promise<readonly SearchHit[]>;
+  /** onTextOnly は、その回の結果に埋め込みを使えなかったときに呼ぶ */
+  search(query: string, options?: { readonly limit?: number; readonly only?: ReadonlySet<string>; readonly onTextOnly?: () => void }): Promise<readonly SearchHit[]>;
 }
 
 const DEFAULT_LIMIT = 20;
@@ -42,10 +43,11 @@ export function openHybridSearch(options: {
   };
 
   return Object.freeze({
-    async search(query: string, searchOptions: { readonly limit?: number; readonly only?: ReadonlySet<string> } = {}): Promise<readonly SearchHit[]> {
+    async search(query: string, searchOptions: { readonly limit?: number; readonly only?: ReadonlySet<string>; readonly onTextOnly?: () => void } = {}): Promise<readonly SearchHit[]> {
       if (query.trim() === '') return [];
       const { limit = DEFAULT_LIMIT, only } = searchOptions;
       const byVector = await vectorHits(query, only);
+      if (byVector === undefined) searchOptions.onTextOnly?.();
       const byText = text.search(query, { limit: Math.max(limit, TEXT_CANDIDATES), ...(only === undefined ? {} : { only }) });
 
       const candidates = new Map<string, Candidate>();

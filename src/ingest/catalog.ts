@@ -45,6 +45,12 @@ export interface Catalog {
   /** 処理待ちの内容を持つファイルの数 */
   pendingCount(): number;
   isPending(path: string): boolean;
+  /** 処理待ちのファイルのパス(昇順) */
+  pendingPaths(): readonly string[];
+  /** 一覧から外して返す(Filetto の中での操作のとき)。無ければ undefined。内容の処理の状態は、次の走査まで残す */
+  take(path: string): CatalogFile | undefined;
+  /** 一覧へ戻す、または移動の後のパスで入れる */
+  put(file: CatalogFile): void;
 }
 
 export interface CatalogOptions {
@@ -105,6 +111,13 @@ function matchMoves(removed: readonly CatalogFile[], added: readonly CatalogFile
   });
 }
 
+/** 表記のゆれ(区切りの \\、先頭の ./、重なった区切り)をそろえる */
+const normalize = (target: string): string =>
+  target
+    .split(/[\\/]+/)
+    .filter((part) => part !== '' && part !== '.')
+    .join('/');
+
 export function openCatalog(options: CatalogOptions): Catalog {
   const { source, ledger, fileKeys } = options;
   const clock = options.clock ?? (() => new Date());
@@ -122,24 +135,29 @@ export function openCatalog(options: CatalogOptions): Catalog {
       .map(fileOf)
       .sort((a, b) => byText(a.path, b.path));
 
+  const insert = (file: CatalogFile): void => {
+    ledger.run(
+      `INSERT INTO source_files(path, content_hash, size, modified_at) VALUES(?, ?, ?, ?)
+       ON CONFLICT(path) DO UPDATE SET content_hash = excluded.content_hash, size = excluded.size, modified_at = excluded.modified_at`,
+      file.path,
+      file.contentHash,
+      file.size,
+      file.modifiedAt,
+    );
+    ledger.run(
+      'INSERT OR IGNORE INTO source_contents(content_hash, sequence, done) VALUES(?, (SELECT COALESCE(MAX(sequence), 0) + 1 FROM source_contents), 0)',
+      file.contentHash,
+    );
+  };
+
+  /** 走査の間に外されたパス。走査が先に読んだ古い様子で、一覧へ戻さない */
+  const takenDuringScan = new Set<string>();
+
   /** 台帳へ書き込む。先に列を整えるので、途中で落ちても次の走査でやり直せる */
   const store = (changed: readonly CatalogFile[], gone: readonly string[], moves: readonly { from: CatalogFile; to: CatalogFile }[]): void => {
     ledger.transaction(() => {
       for (const target of gone) ledger.run('DELETE FROM source_files WHERE path = ?', target);
-      for (const file of changed) {
-        ledger.run(
-          `INSERT INTO source_files(path, content_hash, size, modified_at) VALUES(?, ?, ?, ?)
-           ON CONFLICT(path) DO UPDATE SET content_hash = excluded.content_hash, size = excluded.size, modified_at = excluded.modified_at`,
-          file.path,
-          file.contentHash,
-          file.size,
-          file.modifiedAt,
-        );
-        ledger.run(
-          'INSERT OR IGNORE INTO source_contents(content_hash, sequence, done) VALUES(?, (SELECT COALESCE(MAX(sequence), 0) + 1 FROM source_contents), 0)',
-          file.contentHash,
-        );
-      }
+      for (const file of changed) if (!takenDuringScan.has(file.path)) insert(file);
       // どのファイルも持たなくなった内容は、処理済みの印ごと忘れる(派生物も消されるので、また現れたら処理し直す)
       ledger.run('DELETE FROM source_contents WHERE content_hash NOT IN (SELECT content_hash FROM source_files)');
     });
@@ -154,6 +172,7 @@ export function openCatalog(options: CatalogOptions): Catalog {
 
   const scanOnce = async (): Promise<ScanReport> => {
     const startedAt = clock();
+    takenDuringScan.clear();
     const known = new Map(files().map((file) => [file.path, file]));
     const present = (await filesUnder(source, '')).sort((a, b) => byText(a.path, b.path));
     const deferred: string[] = [];
@@ -237,6 +256,22 @@ export function openCatalog(options: CatalogOptions): Catalog {
     pendingCount(): number {
       const row = ledger.get<{ count: number }>('SELECT COUNT(*) AS count FROM source_files JOIN source_contents USING(content_hash) WHERE done = 0');
       return Number(row?.count ?? 0);
+    },
+    pendingPaths(): readonly string[] {
+      return ledger
+        .all<{ path: string }>('SELECT path FROM source_files JOIN source_contents USING(content_hash) WHERE done = 0')
+        .map((row) => row.path)
+        .sort(byText);
+    },
+    take(target: string): CatalogFile | undefined {
+      const path = normalize(target);
+      takenDuringScan.add(path);
+      const row = ledger.get<Row>('SELECT * FROM source_files WHERE path = ?', path);
+      ledger.run('DELETE FROM source_files WHERE path = ?', path);
+      return row === undefined ? undefined : fileOf(row);
+    },
+    put(file: CatalogFile): void {
+      ledger.transaction(() => insert(file));
     },
     isPending(target: string): boolean {
       return ledger.get('SELECT 1 FROM source_files JOIN source_contents USING(content_hash) WHERE done = 0 AND path = ?', target) !== undefined;

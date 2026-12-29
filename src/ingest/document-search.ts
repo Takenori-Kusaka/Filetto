@@ -18,7 +18,7 @@ export interface DocumentHit {
 }
 
 export interface DocumentSearch {
-  search(query: string, options?: { readonly limit?: number }): Promise<{ readonly pending: number; readonly hits: readonly DocumentHit[] }>;
+  search(query: string, options?: { readonly limit?: number; readonly onTextOnly?: () => void }): Promise<{ readonly pending: number; readonly hits: readonly DocumentHit[] }>;
 }
 
 export function openDocumentSearch(options: {
@@ -35,7 +35,7 @@ export function openDocumentSearch(options: {
   };
 
   return Object.freeze({
-    async search(query: string, searchOptions: { readonly limit?: number } = {}): Promise<{ readonly pending: number; readonly hits: readonly DocumentHit[] }> {
+    async search(query: string, searchOptions: { readonly limit?: number; readonly onTextOnly?: () => void } = {}): Promise<{ readonly pending: number; readonly hits: readonly DocumentHit[] }> {
       // 処理の済んだ、いま在るファイルの内容だけを対象にする(消えたもの・ゴミ箱のものは一覧に無い)
       const only = new Set(
         catalog
