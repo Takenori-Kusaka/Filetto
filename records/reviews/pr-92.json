@@ -1,0 +1,58 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 92,
+  "title": "fix: テンプレートの試験の写しから、採用者のワークフローを外す",
+  "body": "## 対応タスク\n\n週次の G-5 が落ちていた、テンプレート自身の試験 `test-edition-end` を直す。\n\n## 変更の概要\n\n- `scripts/gate/template-copy.mjs`: 試験用の写しから、テンプレートの一覧(`TEMPLATE_WORKFLOWS`)に無いワークフローを外す\n\n**原因**: PR #88 で足した `.github/workflows/offline-weekly.yml` が写しに入り、事前点検が「既存の統制の資産」と数えて、初期化し直す試験が止まっていた。採用者の記録と製品のコードを外す、いまの決まりと同じ考え方で外す。この試験は PR では流れないので、#88 では気づかず、`main` を手動で検査して分かった(run 52435899212)。\n\n**変わらないこと**: 実際のリポジトリに対する検査(事前点検・契約検査・G-5)は、写しを使わないので変わらない。\n\n**本家との差**: テンプレートの更新を取り込むときに上書きされる。採用者がワークフローを足すと同じことが起きるので、本家へ伝える候補とする。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `test-edition-end`: 直す前の `main` は不一致 2 件(終了コード 1)、直した後は 116 件が一致(終了コード 0)\n> - 写しを使う試験 30 本を手元で流し、すべて終了コード 0(同時に流したときに 2 本が時間切れになり、その 2 本は分けて流し直した)\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n確定した者: 区分は、テンプレートの試験の写しの範囲の直しとして AI の担い手が書いた。名簿に、作成を指示した者以外の人はいない\n\n## 統制の設定の陰性の確認(統制の設定を変えるときだけ書く)\n\n通した違反の場面: 直した後の写しの元から、テンプレートのワークフロー gate-g5.yml を除いて test-edition-end を流した(不一致 4 件、終了コード 1)。戻すと 116 件すべて一致(終了コード 0)。場面を実際に流したのは AI の担い手で、記入は本人の回答による\n結果: 止まった\n確かめた者: Takenori Kusaka\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "fix/template-copy-workflows",
+  "merge_commit_sha": "4b306425d0d5cc3f3685dec1c07d7b0b1bbd8d70",
+  "head_sha": "755934a45955236d9c97dc1d4e227919dcf963c2",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-29T09:58:33Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-29T09:58:51Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 162406012451,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-29T09:58:17Z",
+      "head_sha": "755934a45955236d9c97dc1d4e227919dcf963c2",
+      "runs": [
+        {
+          "id": 52495455224,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [
+    {
+      "author_association": "OWNER",
+      "body": "**この確認は、AI維持管理者の席の責任者 Takenori Kusaka が質問のツール(AskUserQuestion)への回答で行ったものです。AI の担い手(Claude Code のセッション)が、質問の文と選ばれた回答を写しています。** 回答の日: 2026-12-29。質問には AI の担い手の推奨が付いていました。\n\n- 質問(要旨): 「【AI維持管理者の確認: テンプレートの試験の写しから、採用者のワークフローを外す】…直し: テンプレートの一覧(TEMPLATE_WORKFLOWS)に無いワークフローを写しから外す(3 行)。実際のリポジトリに対する検査は変わりません。陰性の確認として次を記入してよいですか。『通した違反の場面: 直した後の写しの元から、テンプレートのワークフロー gate-g5.yml を除いて test-edition-end を流した / 結果: 止まった(不一致 4 件、終了コード 1)。戻すと 116 件すべて一致(終了コード 0)。直す前の main は不一致 2 件で止まる / 確かめた者: Takenori Kusaka』(実際に流したのは AI です)」 — 選択肢: この内容で取り込む (Recommended) / 内容を直す\n- 回答(原文): 「この内容で取り込む (Recommended)」\n",
+      "commit_id": "755934a45955236d9c97dc1d4e227919dcf963c2",
+      "id": 6543072883,
+      "state": "COMMENTED",
+      "submitted_at": "2026-12-29T09:54:00Z",
+      "user": {
+        "id": 22556919,
+        "login": "Takenori-Kusaka",
+        "type": "User"
+      },
+      "edited_by": null
+    }
+  ],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
