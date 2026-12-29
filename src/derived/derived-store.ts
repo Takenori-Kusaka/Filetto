@@ -47,6 +47,8 @@ export interface DerivedStore {
   has(contentHash: string): boolean;
   /** 保存済みの contentHash(昇順) */
   hashes(): readonly string[];
+  /** 保存済みの内容ごとの状態。reason は失敗の種別(本文を読み出さないので、件数が多くても軽い) */
+  outcomes(): ReadonlyMap<string, { readonly status: DerivedStatus; readonly reason?: string }>;
   /** 消した場合 true、無ければ false */
   delete(contentHash: string): boolean;
   close(): void;
@@ -136,6 +138,10 @@ export function openDerivedStore(options: { derivedPath: string; clock?: () => D
     },
     hashes(): readonly string[] {
       return ledger.all<{ content_hash: string }>('SELECT content_hash FROM derived ORDER BY content_hash').map((row) => row.content_hash);
+    },
+    outcomes(): ReadonlyMap<string, { readonly status: DerivedStatus; readonly reason?: string }> {
+      const rows = ledger.all<{ content_hash: string; status: DerivedStatus; reason: string | null }>("SELECT content_hash, status, json_extract(notes, '$.reason') AS reason FROM derived");
+      return new Map(rows.map((row) => [row.content_hash, { status: row.status, ...(typeof row.reason === 'string' ? { reason: row.reason } : {}) }]));
     },
     delete(contentHash: string): boolean {
       return ledger.transaction(() => {

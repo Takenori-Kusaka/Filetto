@@ -18,7 +18,7 @@ import type { SourceRoot } from '../storage/index.js';
 import type { TrashedContents } from '../trash/index.js';
 import type { VersionStore } from '../version/index.js';
 import { openCatalog } from './catalog.js';
-import type { ScanReport } from './catalog.js';
+import type { Catalog, CatalogFile, ScanReport } from './catalog.js';
 import { openCleaner } from './cleaner.js';
 import type { Cleaner } from './cleaner.js';
 import { openDocumentSearch } from './document-search.js';
@@ -35,9 +35,20 @@ export interface IngestionStatus {
   readonly embedding: 'preparing' | 'ready' | 'unavailable';
 }
 
+/** 検索の候補に入っていないファイル */
+export interface UnprocessedFile {
+  readonly path: string;
+  /** 'pending' は処理待ち。ほかは失敗の種別 */
+  readonly reason: string;
+}
+
 export interface Ingestion {
   readonly search: DocumentSearch;
   status(): IngestionStatus;
+  /** 未処理のファイルと、抽出に失敗したファイル(path の昇順)。対象外の形式は入れない */
+  unprocessed(): readonly UnprocessedFile[];
+  /** 一覧の出し入れ(Filetto の中での操作を反映するため)。止めた後は undefined */
+  entries(): Pick<Catalog, 'take' | 'put'> | undefined;
   /** 準備と、最初の走査の分の処理が終わるまで待つ */
   settled(): Promise<void>;
   /** 派生物の後始末を 1 回行う。消した数 */
@@ -239,6 +250,28 @@ export async function startIngestion(options: IngestionOptions): Promise<Ingesti
   return Object.freeze({
     search,
     status: () => ({ phase, pending: isStopped() ? 0 : catalog.pendingCount(), embedding }),
+    unprocessed(): readonly UnprocessedFile[] {
+      const pending = new Set(catalog.pendingPaths());
+      const outcomes = derived.outcomes();
+      return catalog.files().flatMap(({ path: target, contentHash }): UnprocessedFile[] => {
+        if (pending.has(target)) return [{ path: target, reason: 'pending' }];
+        const outcome = outcomes.get(contentHash);
+        // 処理の途中で諦めて、結果を残せなかったもの
+        if (outcome === undefined) return [{ path: target, reason: 'internal' }];
+        return outcome.status === 'failed' ? [{ path: target, reason: outcome.reason ?? 'internal' }] : [];
+      });
+    },
+    entries: () =>
+      isStopped()
+        ? undefined
+        : {
+            take: (target: string) => catalog.take(target),
+            put(file: CatalogFile): void {
+              catalog.put(file);
+              // 外していた間に後始末が走ると、派生物が消えている
+              if (!derived.has(file.contentHash)) catalog.requeue(file.contentHash);
+            },
+          },
     settled: () => settled,
     clean,
     async stop(): Promise<void> {

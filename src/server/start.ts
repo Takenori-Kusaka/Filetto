@@ -11,14 +11,16 @@ import { ENV_DERIVED_PATH, loadDerivedConfig } from '../config/derived.js';
 import { ExtractConfigError, loadExtractConfig } from '../config/extract.js';
 import { loadModelConfig, loadSearchWeights, SearchConfigError } from '../config/model.js';
 import { loadRetentionConfig, RetentionConfigError } from '../config/retention.js';
+import { DocumentsConfigError, loadDocumentsConfig } from '../config/search.js';
 import { loadScanConfig, ScanConfigError } from '../config/scan.js';
 import { ENV_SOURCE_PATH, loadServerConfig } from '../config/server.js';
 import { ENV_TRASH_PATH, loadTrashConfig } from '../config/trash.js';
 import { loadUiConfig, UiConfigError } from '../config/ui.js';
 import { loadVerificationConfig } from '../config/verification.js';
+import { openDocuments } from '../documents/index.js';
 import { openFileKeys, openFileMover } from '../files/index.js';
 import { openHistory } from '../history/index.js';
-import { startIngestion } from '../ingest/index.js';
+import { followOperations, startIngestion } from '../ingest/index.js';
 import type { Ingestion, IngestionParts } from '../ingest/index.js';
 import { openLedger } from '../ledger/index.js';
 import type { Ledger } from '../ledger/index.js';
@@ -80,7 +82,7 @@ export type StartResult = { readonly ok: true; readonly running: Running } | { r
 /** 設定の誤りで起動を中止するときの終了コード(sysexits の EX_CONFIG) */
 const EXIT_CONFIG = 78;
 /** 設定の誤り。1 つでも在れば、何も開かずに起動を中止する */
-const CONFIG_ERRORS = [ConfigError, RetentionConfigError, UiConfigError, ChunkConfigError, ExtractConfigError, ScanConfigError, SearchConfigError];
+const CONFIG_ERRORS = [ConfigError, RetentionConfigError, UiConfigError, ChunkConfigError, ExtractConfigError, ScanConfigError, SearchConfigError, DocumentsConfigError];
 /** 同梱の画面をまとめた出力の、既定の場所(npm run build:web が作る) */
 const DEFAULT_UI_DIR = path.resolve(import.meta.dirname, '../../web/dist');
 const MCP_STDIO_FLAG = '--mcp-stdio';
@@ -141,8 +143,10 @@ export async function start(options: StartOptions): Promise<StartResult> {
   const chunkConfig = attempt(() => loadChunkConfig(env, defaults));
   const weights = attempt(() => loadSearchWeights(env, defaults));
   const scanConfig = attempt(() => loadScanConfig(env, defaults));
+  const documentsConfig = attempt(() => loadDocumentsConfig(env, defaults));
   if (
     problems.length > 0 ||
+    documentsConfig === undefined ||
     lore === undefined ||
     server === undefined ||
     trashConfig === undefined ||
@@ -214,8 +218,11 @@ export async function start(options: StartOptions): Promise<StartResult> {
     try {
       const history = openHistory({ ledger: openedLedger, clock });
       const fileKeys = openFileKeys(openedLedger);
-      const trash = await openTrash({ source, trashPath: trashConfig.trashPath, ledger: openedLedger, clock, fileKeys, history });
-      const mover = openFileMover({ source, history, fileKeys });
+      const { trash, mover } = followOperations({
+        trash: await openTrash({ source, trashPath: trashConfig.trashPath, ledger: openedLedger, clock, fileKeys, history }),
+        mover: openFileMover({ source, history, fileKeys }),
+        entries: () => ingestion?.entries(),
+      });
       Object.assign(appDeps, { history, fileKeys, trash, mover, versionReadLog: openVersionReadLog({ ledger: openedLedger, clock }) });
       Object.assign(mcpDeps, { trash, mover });
       ledgerParts = { fileKeys, trashed: openTrashedContents({ trashPath: trashConfig.trashPath, ledger: openedLedger }) };
@@ -281,6 +288,7 @@ export async function start(options: StartOptions): Promise<StartResult> {
         ...(options.ingestion?.parts === undefined ? {} : { parts: options.ingestion.parts }),
       });
       ingestion = started;
+      if (ledgerParts.fileKeys !== undefined) appDeps.documents = openDocuments({ ingestion: started, fileKeys: ledgerParts.fileKeys, ...documentsConfig });
       // 台帳とバージョンの保管より先に止める
       closers.unshift(() => started.stop());
     } catch (error) {

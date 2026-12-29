@@ -400,6 +400,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    /** @description 検索語。空白だけは不可。1000 字まで */
+                    q: string;
+                    /** @description 候補の件数(1〜100)。省略は 10 */
+                    limit?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 候補(点の高い順)と、まだ検索できないファイル */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SearchResult"];
+                    };
+                };
+                /** @description 検索語または件数が範囲の外 */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description 文書の取り込みと検索を使えない */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/versions": {
         parameters: {
             query?: never;
@@ -638,6 +696,35 @@ export interface components {
             pathAfter: string | null;
             /** @enum {string} */
             via: "rest" | "mcp";
+        };
+        SearchResult: {
+            /**
+             * @description text-only は、埋め込みを使えず全文検索だけで返したとき
+             * @enum {string}
+             */
+            mode: "hybrid" | "text-only";
+            /** @description 未処理のファイルの数 */
+            pending: number;
+            /** @description 抽出に失敗したファイルの数 */
+            failed: number;
+            unprocessed: {
+                path: string;
+                /** @description 'pending' は処理待ち。ほかは失敗の種別 */
+                reason: string;
+            }[];
+            hits: components["schemas"]["SearchHit"][];
+        };
+        SearchHit: {
+            text: string;
+            score: number;
+            /** @description 内容の版。内容が変わると変わる。ファイルの識別子ではない */
+            revision: string;
+            files: components["schemas"]["DocumentFile"][];
+        };
+        DocumentFile: {
+            id: string;
+            name: string;
+            path: string;
         };
         Version: {
             versionId: string;

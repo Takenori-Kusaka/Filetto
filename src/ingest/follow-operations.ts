@@ -1,0 +1,39 @@
+/**
+ * Filetto の中での削除と移動を、次の走査を待たずに一覧へ反映する(F-003 基準 8)。
+ * 操作の間は一覧から外しておく。途中の検索が、空いたパスへ新しい識別子を割り当てないようにするため。
+ */
+import type { FileMover } from '../files/index.js';
+import type { Trash } from '../trash/index.js';
+import type { Catalog, CatalogFile } from './catalog.js';
+
+type Entries = Pick<Catalog, 'take' | 'put'>;
+
+/** entries は、取り込みを始めていないか止めた後は undefined を返す */
+export function followOperations(options: { readonly trash: Trash; readonly mover: FileMover; readonly entries: () => Entries | undefined }): { trash: Trash; mover: FileMover } {
+  const { trash, mover, entries } = options;
+
+  const during = async <T>(target: string, operate: () => Promise<T>, arrivedAt?: (result: T) => string): Promise<T> => {
+    const file = entries()?.take(target);
+    let settled: CatalogFile | undefined = file;
+    try {
+      const result = await operate();
+      settled = file === undefined || arrivedAt === undefined ? undefined : { ...file, path: arrivedAt(result) };
+      return result;
+    } finally {
+      if (settled !== undefined) entries()?.put(settled);
+    }
+  };
+
+  return {
+    trash: Object.freeze({ ...trash, moveToTrash: ((target, ...rest) => during(target, () => trash.moveToTrash(target, ...rest))) as Trash['moveToTrash'] }),
+    mover: Object.freeze({
+      ...mover,
+      move: ((from, to, ...rest) =>
+        during(
+          from,
+          () => mover.move(from, to, ...rest),
+          (result) => result.to,
+        )) as FileMover['move'],
+    }),
+  };
+}

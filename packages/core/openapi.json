@@ -229,6 +229,105 @@
           "via"
         ]
       },
+      "SearchResult": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "hybrid",
+              "text-only"
+            ],
+            "description": "text-only は、埋め込みを使えず全文検索だけで返したとき"
+          },
+          "pending": {
+            "type": "number",
+            "description": "未処理のファイルの数"
+          },
+          "failed": {
+            "type": "number",
+            "description": "抽出に失敗したファイルの数"
+          },
+          "unprocessed": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string",
+                  "description": "'pending' は処理待ち。ほかは失敗の種別"
+                }
+              },
+              "required": [
+                "path",
+                "reason"
+              ]
+            }
+          },
+          "hits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchHit"
+            }
+          }
+        },
+        "required": [
+          "mode",
+          "pending",
+          "failed",
+          "unprocessed",
+          "hits"
+        ]
+      },
+      "SearchHit": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "score": {
+            "type": "number"
+          },
+          "revision": {
+            "type": "string",
+            "description": "内容の版。内容が変わると変わる。ファイルの識別子ではない"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DocumentFile"
+            }
+          }
+        },
+        "required": [
+          "text",
+          "score",
+          "revision",
+          "files"
+        ]
+      },
+      "DocumentFile": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "path"
+        ]
+      },
       "Version": {
         "type": "object",
         "properties": {
@@ -620,6 +719,65 @@
           },
           "503": {
             "description": "操作履歴が設定されていない",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/search": {
+      "get": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "検索語。空白だけは不可。1000 字まで"
+            },
+            "required": true,
+            "description": "検索語。空白だけは不可。1000 字まで",
+            "name": "q",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^([1-9][0-9]?|100)$",
+              "description": "候補の件数(1〜100)。省略は 10"
+            },
+            "required": false,
+            "description": "候補の件数(1〜100)。省略は 10",
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "候補(点の高い順)と、まだ検索できないファイル",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "検索語または件数が範囲の外",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "文書の取り込みと検索を使えない",
             "content": {
               "application/json": {
                 "schema": {

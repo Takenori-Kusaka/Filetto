@@ -22,6 +22,7 @@ import { OutsideRootError, SourceNotFoundError } from '../storage/index.js';
 import type { SourceRoot } from '../storage/index.js';
 import { isWithin } from '../support/paths.js';
 import { describeTrash, TrashError } from '../trash/index.js';
+import type { Documents } from '../documents/index.js';
 import type { Trash } from '../trash/index.js';
 import { VersionStoreError } from '../version/index.js';
 import type { VersionReadLog, VersionRecord, VersionStore } from '../version/index.js';
@@ -50,6 +51,8 @@ export interface AppDeps {
   readonly fileKeys?: FileKeys;
   /** 取得に失敗したバージョンの記録先 */
   readonly versionReadLog?: VersionReadLog;
+  /** 文書の検索。渡さない(取り込みを始めていない)と、検索の経路は 503 を返す */
+  readonly documents?: Documents;
   /** MCP のハンドラ(src/mcp の createMcpHttpHandler)。渡すと <basePath>/mcp に載る。Host・Origin の検査は、ほかの経路と同じに掛かる */
   readonly mcp?: (request: Request) => Promise<Response>;
   /** 画面(参照実装)の、まとめた静的なファイルのディレクトリ(index.html を持つ)。渡さないと、画面の経路は 404 */
@@ -62,7 +65,7 @@ export interface ApiRoute {
   readonly path: string;
 }
 
-type ErrorCode = 'outside-root' | 'not-found' | 'internal' | 'forbidden-host' | 'forbidden-origin' | 'invalid-request' | 'not-a-file' | 'trash-unavailable' | 'conflict' | 'files-unavailable' | 'history-unavailable' | 'versions-unavailable' | 'version-corrupted';
+type ErrorCode = 'outside-root' | 'not-found' | 'internal' | 'forbidden-host' | 'forbidden-origin' | 'invalid-request' | 'not-a-file' | 'trash-unavailable' | 'conflict' | 'files-unavailable' | 'history-unavailable' | 'versions-unavailable' | 'version-corrupted' | 'search-unavailable';
 type ErrorStatus = 400 | 403 | 404 | 409 | 500 | 503;
 
 const LOCAL_HOSTS: readonly string[] = ['127.0.0.1', 'localhost', '[::1]'];
@@ -285,6 +288,56 @@ const versionContentRoute = createRoute({
   },
 });
 
+/** 検索語の字数の上限(コードポイント) */
+const MAXIMUM_QUERY_LENGTH = 1000;
+
+const searchRoute = createRoute({
+  method: 'get',
+  path: '/api/search',
+  request: {
+    query: z.object({
+      q: z
+        .string()
+        .refine((value) => value.trim() !== '' && [...value].length <= MAXIMUM_QUERY_LENGTH)
+        .openapi({ param: { name: 'q', in: 'query' }, description: `検索語。空白だけは不可。${MAXIMUM_QUERY_LENGTH} 字まで` }),
+      limit: z
+        .string()
+        .regex(/^([1-9][0-9]?|100)$/)
+        .optional()
+        .openapi({ param: { name: 'limit', in: 'query' }, description: '候補の件数(1〜100)。省略は 10' }),
+    }),
+  },
+  responses: {
+    200: {
+      description: '候補(点の高い順)と、まだ検索できないファイル',
+      content: {
+        'application/json': {
+          schema: z
+            .object({
+              mode: z.enum(['hybrid', 'text-only']).openapi({ description: 'text-only は、埋め込みを使えず全文検索だけで返したとき' }),
+              pending: z.number().openapi({ description: '未処理のファイルの数' }),
+              failed: z.number().openapi({ description: '抽出に失敗したファイルの数' }),
+              unprocessed: z.array(z.object({ path: z.string(), reason: z.string().openapi({ description: "'pending' は処理待ち。ほかは失敗の種別" }) })),
+              hits: z.array(
+                z
+                  .object({
+                    text: z.string(),
+                    score: z.number(),
+                    revision: z.string().openapi({ description: '内容の版。内容が変わると変わる。ファイルの識別子ではない' }),
+                    files: z.array(z.object({ id: z.string(), name: z.string(), path: z.string() }).openapi('DocumentFile')),
+                  })
+                  .openapi('SearchHit'),
+              ),
+            })
+            .openapi('SearchResult'),
+        },
+      },
+    },
+    400: errorResponse('検索語または件数が範囲の外'),
+    503: errorResponse('文書の取り込みと検索を使えない'),
+  },
+});
+
 const openapiRoute = createRoute({
   method: 'get',
   path: '/api/openapi.json',
@@ -463,6 +516,13 @@ export function createApp(deps: AppDeps): Hono {
     return c.json({ items }, 200);
   });
 
+  api.openapi(searchRoute, async (c) => {
+    if (deps.documents === undefined) return fail(c, 503, 'search-unavailable', '文書の検索を使えません') as never;
+    const { q, limit } = c.req.valid('query');
+    const result = await deps.documents.search(q, limit === undefined ? {} : { limit: Number(limit) });
+    return c.json({ ...result, unprocessed: [...result.unprocessed], hits: result.hits.map((hit) => ({ ...hit, files: [...hit.files] })) }, 200);
+  });
+
   /** そのパスのファイルの fileKey と、保管済みのバージョン。応答を返すべきときは Response */
   const versionsOf = async (c: Context, requested: string): Promise<Response | { fileKey: string; path: string; records: readonly VersionRecord[] }> => {
     if (deps.versions === undefined || deps.fileKeys === undefined) {
@@ -543,7 +603,7 @@ export function createApp(deps: AppDeps): Hono {
   else app.route(basePath, api);
   apiRoutes.set(
     app,
-    [healthRoute, filesRoute, deleteFileRoute, moveRoute, trashListRoute, restoreRoute, historyRoute, versionListRoute, versionContentRoute, openapiRoute].map((route) => ({ method: route.method.toUpperCase(), path: route.path })),
+    [healthRoute, filesRoute, deleteFileRoute, moveRoute, trashListRoute, restoreRoute, historyRoute, versionListRoute, versionContentRoute, searchRoute, openapiRoute].map((route) => ({ method: route.method.toUpperCase(), path: route.path })),
   );
 
   app.notFound((c) => fail(c, 404, 'not-found', '指された経路はありません'));
