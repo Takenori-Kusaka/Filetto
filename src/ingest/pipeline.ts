@@ -22,6 +22,8 @@ export interface ProcessedReport {
   readonly reason?: string;
   readonly usedOcr?: boolean;
   readonly durationMs: number;
+  /** 埋め込みの計算に失敗した理由(全文検索の候補には入る) */
+  readonly embeddingError?: string;
 }
 
 export interface Pipeline {
@@ -162,7 +164,7 @@ export function openPipeline(options: PipelineOptions): Pipeline {
     textIndex.add(contentHash, chunks);
     if (embedding.state === 'done') vectors?.index.add(contentHash, embedding.vectors);
     else vectors?.index.remove(contentHash);
-    return { status, usedOcr, durationMs };
+    return { status, usedOcr, durationMs, ...(embedding.message === undefined ? {} : { embeddingError: embedding.message }) };
   };
 
   const processNext = async (): Promise<ProcessedReport | undefined> => {

@@ -172,6 +172,7 @@ export async function startIngestion(options: IngestionOptions): Promise<Ingesti
     const reason = report.reason === undefined ? '' : ` 原因 ${report.reason}`;
     const ocr = report.usedOcr === undefined ? '' : ` OCR ${report.usedOcr ? 'あり' : 'なし'}`;
     log(`取り込み: ${report.path} 状態 ${report.status}${reason} 所要 ${report.durationMs} ミリ秒${ocr}`);
+    if (report.embeddingError !== undefined) log(`埋め込みに失敗したため、全文検索だけで見つかります(次の起動でやり直します): ${report.path} ${messageOf(report.embeddingError)}`);
   };
 
   const scan = async (): Promise<ScanReport> => {
