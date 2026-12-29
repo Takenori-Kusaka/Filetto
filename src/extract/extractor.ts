@@ -36,6 +36,8 @@ export interface ExtractorOptions {
   readonly onWorkerStart?: (pid: number) => void;
   /** 位置の表現の定義のファイル。既定は同梱の config/positions.json */
   readonly positionsPath?: string;
+  /** OCR のモデルの置き場。省くと、Hugging Face の既定の置き場 */
+  readonly ocrModelPath?: string;
 }
 
 const POSITIONS = fileURLToPath(new URL('../../config/positions.json', import.meta.url));
@@ -105,7 +107,12 @@ export function openExtractor(options: ExtractorOptions): Extractor {
   };
 
   const startWorker = (): Worker => {
-    const child = fork(workerPath(), [], { serialization: 'advanced', execArgv: [], stdio: ['ignore', 'ignore', 'ignore', 'ipc'] });
+    const child = fork(workerPath(), [], {
+      serialization: 'advanced',
+      execArgv: [],
+      stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
+      env: options.ocrModelPath === undefined ? process.env : { ...process.env, XBERG_OCR_MODEL_CACHE_DIR: options.ocrModelPath },
+    });
     let settle: () => void = () => undefined;
     const worker: Worker = { child, exited: new Promise((resolve) => (settle = resolve)), job: undefined, timer: undefined };
     workers.add(worker);

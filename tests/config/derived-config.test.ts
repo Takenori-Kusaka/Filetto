@@ -106,11 +106,4 @@ describe('派生物の置き場の設定の読み取り(loadDerivedConfig)', () 
       );
     });
   });
-
-  describe('起動(start)', () => {
-    // Wired to the startup entry point in Task-9.
-    it.todo(
-      'F-002/AC-36 FILETTO_DERIVED_PATH が原本の中を指すとき、start は { ok: false, exitCode: 78 } を返し、標準エラー出力に FILETTO_DERIVED_PATH を含む行を書き、原本ディレクトリの中に何も作らない',
-    );
-  });
 });

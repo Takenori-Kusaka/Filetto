@@ -72,10 +72,12 @@ export async function startStack(options: { siteDir: string; files?: Readonly<Re
       FILETTO_SOURCE_PATH: sourceDir,
       FILETTO_LORE_PATH: path.join(root, 'lore'),
       FILETTO_TRASH_PATH: trashDir,
+      FILETTO_DERIVED_PATH: path.join(root, 'derived'),
       FILETTO_PORT: String(apiPort),
       ...(options.env ?? {}),
     },
     stderr: { write: (text: string) => stderr.push(text) },
+    ingestion: false,
   });
   if (!started.ok) throw new Error(`Filetto のサーバーを起動できません(終了コード ${started.exitCode}): ${stderr.join('')}`);
 

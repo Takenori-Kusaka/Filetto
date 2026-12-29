@@ -7,3 +7,7 @@ export { openPipeline } from './pipeline.js';
 export type { Pipeline, PipelineOptions, ProcessedReport, ProcessedStatus } from './pipeline.js';
 export { openDocumentSearch } from './document-search.js';
 export type { DocumentHit, DocumentSearch, HitNote } from './document-search.js';
+export { openCleaner } from './cleaner.js';
+export type { Cleaner } from './cleaner.js';
+export { startIngestion } from './service.js';
+export type { Ingestion, IngestionOptions, IngestionParts, IngestionStatus } from './service.js';
