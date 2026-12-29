@@ -30,6 +30,8 @@ export interface Pipeline {
   /** 列が空になるまで処理する。途中の stop() で、次の 1 件へ進まずに終わる */
   drain(onReport?: (report: ProcessedReport) => void): Promise<void>;
   stop(): void;
+  /** 処理中の 1 件の結果を記録せずに終わる(列に残し、次の起動でやり直す) */
+  abort(): void;
   /** 起動のときに 1 回呼ぶ。作り直すべきものを列へ戻す。戻した内容の数を返す */
   refresh(): number;
 }
@@ -74,6 +76,10 @@ export function openPipeline(options: PipelineOptions): Pipeline {
   const versions = { ...extractor.versions, ...glyphs.versions, ...tokenizer.versions };
   const internalFailures = new Map<string, number>();
   let stopped = false;
+  let aborted = false;
+  const checkAborted = (): void => {
+    if (aborted) throw new Error('打ち切られました');
+  };
 
   /** 同じ内容のファイルの名前を順に試す(拡張子の違う写しのどれかが対応する形式なら、それで読む) */
   const extract = async (contentHash: string, content: Uint8Array): Promise<ExtractionResult> => {
@@ -133,6 +139,7 @@ export function openPipeline(options: PipelineOptions): Pipeline {
 
   const store = async (contentHash: string, content: Uint8Array): Promise<Omit<ProcessedReport, 'contentHash' | 'path'>> => {
     const result = await extract(contentHash, content);
+    checkAborted();
     if (result.status === 'unsupported' || result.status === 'failed') {
       const failure = result.status === 'failed' ? { reason: result.reason, message: result.message, attempts: attemptsOf(contentHash), durationMs: result.durationMs } : {};
       derived.put({ contentHash, status: result.status, segments: [], versions, notes: { chunk, ...failure } });
@@ -143,6 +150,7 @@ export function openPipeline(options: PipelineOptions): Pipeline {
     const { segments, notes } = normalize(result.segments);
     const chunks = toChunks(segments, chunk);
     const embedding = await embed(chunks);
+    checkAborted();
     const { status, usedOcr, durationMs } = result;
     derived.put({
       contentHash,
@@ -170,6 +178,7 @@ export function openPipeline(options: PipelineOptions): Pipeline {
       if (read.contentHash !== contentHash) throw new Error('走査の後に書き換えられました');
       content = read.content;
     } catch {
+      if (aborted) return failed('aborted');
       // いまの内容は、次の走査が見つけて列へ入れる
       catalog.complete(contentHash);
       return failed('unreadable-source');
@@ -181,6 +190,7 @@ export function openPipeline(options: PipelineOptions): Pipeline {
       internalFailures.delete(contentHash);
       return { contentHash, path: file.path, ...report };
     } catch {
+      if (aborted) return failed('aborted');
       const count = (internalFailures.get(contentHash) ?? 0) + 1;
       internalFailures.set(contentHash, count);
       if (count >= MAXIMUM_INTERNAL_FAILURES) {
@@ -215,6 +225,10 @@ export function openPipeline(options: PipelineOptions): Pipeline {
     },
     stop(): void {
       stopped = true;
+    },
+    abort(): void {
+      stopped = true;
+      aborted = true;
     },
     refresh(): number {
       const settled = new Set(catalog.files().map((file) => file.contentHash));

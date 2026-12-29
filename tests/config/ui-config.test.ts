@@ -146,12 +146,13 @@ describe('画面のファイルのディレクトリの設定', () => {
         FILETTO_SOURCE_PATH: path.join(tempRoot, 'source'),
         FILETTO_LORE_PATH: path.join(tempRoot, 'lore'),
         FILETTO_TRASH_PATH: path.join(tempRoot, 'trash'),
+        FILETTO_DERIVED_PATH: path.join(tempRoot, 'derived'),
         ...extra,
       };
     }
 
     async function boot(extra: Record<string, string>): Promise<Awaited<ReturnType<typeof start>>> {
-      const result = await start({ env: env(extra), stderr: { write: (text: string) => stderr.push(text) }, listen: false });
+      const result = await start({ env: env(extra), stderr: { write: (text: string) => stderr.push(text) }, listen: false, ingestion: false });
       if (result.ok) runnings.push(result.running);
       return result;
     }

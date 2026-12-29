@@ -42,9 +42,11 @@ describe('ブラウザでの試験の土台', () => {
         FILETTO_SOURCE_PATH: path.join(root, 'source'),
         FILETTO_LORE_PATH: path.join(root, 'lore'),
         FILETTO_TRASH_PATH: path.join(root, 'trash'),
+        FILETTO_DERIVED_PATH: path.join(root, 'derived'),
         FILETTO_PORT: String(port),
       },
       stderr: { write: () => true },
+      ingestion: false,
     });
     if (!result.ok) throw new Error(`サーバーを起動できません(終了コード ${result.exitCode})`);
     running = result.running;

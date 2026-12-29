@@ -4,6 +4,7 @@
  */
 import type { Position } from '../derived/index.js';
 import type { Ledger } from '../ledger/index.js';
+import { pack, unpack } from '../support/packed.js';
 import type { Chunk } from './chunks.js';
 import type { Tokenizer } from './tokenizer.js';
 
@@ -37,9 +38,7 @@ const SCHEMA: readonly string[] = [
   `CREATE TABLE chunks(
     content_hash TEXT NOT NULL,
     ordinal INTEGER NOT NULL,
-    text TEXT NOT NULL,
-    positions TEXT NOT NULL,
-    tokens TEXT NOT NULL,
+    content BLOB NOT NULL,
     PRIMARY KEY(content_hash, ordinal)
   )`,
 ];
@@ -47,7 +46,14 @@ const SCHEMA: readonly string[] = [
 interface Row {
   content_hash: string;
   ordinal: number;
-  tokens: string;
+  content: Uint8Array;
+}
+
+/** 圧縮して保存する、チャンク 1 つの中身 */
+interface StoredChunk {
+  readonly text: string;
+  readonly positions: readonly Position[];
+  readonly tokens: readonly string[];
 }
 
 interface Entry {
@@ -95,8 +101,8 @@ export function openTextIndex(options: { readonly ledger: Ledger; readonly token
     entries.delete(contentHash);
   };
 
-  for (const row of ledger.all<Row>('SELECT content_hash, ordinal, tokens FROM chunks ORDER BY content_hash, ordinal')) {
-    load(row.content_hash, row.ordinal, JSON.parse(row.tokens) as string[]);
+  for (const row of ledger.all<Row>('SELECT content_hash, ordinal, content FROM chunks ORDER BY content_hash, ordinal')) {
+    load(row.content_hash, row.ordinal, (unpack(row.content) as StoredChunk).tokens);
   }
 
   const has = (contentHash: string): boolean => ledger.get('SELECT 1 FROM indexed WHERE content_hash = ?', contentHash) !== undefined;
@@ -106,8 +112,10 @@ export function openTextIndex(options: { readonly ledger: Ledger; readonly token
   };
 
   const chunk = (contentHash: string, ordinal: number): { readonly text: string; readonly positions: readonly Position[] } | undefined => {
-    const row = ledger.get<{ text: string; positions: string }>('SELECT text, positions FROM chunks WHERE content_hash = ? AND ordinal = ?', contentHash, ordinal);
-    return row === undefined ? undefined : { text: row.text, positions: JSON.parse(row.positions) as Position[] };
+    const row = ledger.get<{ content: Uint8Array }>('SELECT content FROM chunks WHERE content_hash = ? AND ordinal = ?', contentHash, ordinal);
+    if (row === undefined) return undefined;
+    const { text, positions } = unpack(row.content) as StoredChunk;
+    return { text, positions };
   };
 
   return Object.freeze({
@@ -119,14 +127,8 @@ export function openTextIndex(options: { readonly ledger: Ledger; readonly token
         erase(contentHash);
         ledger.run('INSERT INTO indexed(content_hash) VALUES(?)', contentHash);
         for (const { chunk, tokens } of analyzed) {
-          ledger.run(
-            'INSERT INTO chunks(content_hash, ordinal, text, positions, tokens) VALUES(?, ?, ?, ?, ?)',
-            contentHash,
-            chunk.ordinal,
-            chunk.text,
-            JSON.stringify(chunk.positions),
-            JSON.stringify(tokens),
-          );
+          const stored: StoredChunk = { text: chunk.text, positions: chunk.positions, tokens };
+          ledger.run('INSERT INTO chunks(content_hash, ordinal, content) VALUES(?, ?, ?)', contentHash, chunk.ordinal, pack(stored));
         }
       });
       // 保存できてから、メモリの側を替える

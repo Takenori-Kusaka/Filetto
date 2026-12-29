@@ -1012,6 +1012,7 @@ describe('見た目を持たないコアの削除とゴミ箱(FileBrowser.remove
           FILETTO_SOURCE_PATH: sourceDir,
           FILETTO_LORE_PATH: path.join(tempRoot, 'lore'),
           FILETTO_TRASH_PATH: path.join(tempRoot, 'trash'),
+          FILETTO_DERIVED_PATH: path.join(tempRoot, 'derived'),
         },
         stderr: {
           write(chunk: string): unknown {
@@ -1020,6 +1021,7 @@ describe('見た目を持たないコアの削除とゴミ箱(FileBrowser.remove
           },
         },
         listen: false,
+        ingestion: false,
         // Records nothing and never fires.
         timers: {
           setInterval: (): unknown => ({}),
@@ -1047,6 +1049,12 @@ describe('見た目を持たないコアの削除とゴミ箱(FileBrowser.remove
           FILETTO_TRASH_RETENTION_DAYS: String(RETENTION_DAYS),
           FILETTO_TRASH_SWEEP_INTERVAL_MINUTES: '60',
           FILETTO_VERIFY_INTERVAL_MINUTES: '1440',
+          FILETTO_CHUNK_CHARACTERS: '400',
+          FILETTO_CHUNK_OVERLAP_CHARACTERS: '100',
+          FILETTO_EXTRACT_CONCURRENCY: '1',
+          FILETTO_EXTRACT_TIMEOUT_SECONDS: '300',
+          FILETTO_SCAN_INTERVAL_SECONDS: '60',
+          FILETTO_SEARCH_WEIGHTS: '3:7',
         }),
       );
       running = undefined;

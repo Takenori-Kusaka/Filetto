@@ -6,6 +6,9 @@ import type { RawDocument, RawSheet } from './protocol.js';
 /** 位置の取り方。形式(拡張子)ごとに決まる */
 export type PositionSource = 'page' | 'slide' | 'sheet' | 'image' | 'order';
 
+/** 座標は 1/100 の細かさで足りる(桁の多い数は、保存する大きさを増やすだけ) */
+const rounded = (values: readonly number[]): readonly number[] => values.map((value) => Math.round(value * 100) / 100);
+
 const finite = (values: readonly number[], length: number): boolean => values.length === length && values.every((value) => Number.isFinite(value));
 
 function sheetSegments(sheet: RawSheet, kind: string): Segment[] {
@@ -28,11 +31,11 @@ export function toSegments(document: RawDocument, source: PositionSource, kind: 
       case 'image':
         return document.lines
           .filter((line) => line.text.trim() !== '')
-          .map((line) => ({ text: line.text, position: line.points !== null && finite(line.points, 8) ? { kind, points: line.points } : null }));
+          .map((line) => ({ text: line.text, position: line.points !== null && finite(line.points, 8) ? { kind, points: rounded(line.points) } : null }));
       case 'page':
         return pdfLines(document.blocks, document.pdfPages).map((line) => ({
           text: line.text,
-          position: line.page !== null && line.box !== null && finite(line.box, 4) ? { kind, page: line.page, box: line.box } : null,
+          position: line.page !== null && line.box !== null && finite(line.box, 4) ? { kind, page: line.page, box: rounded(line.box) } : null,
           ...(line.continues ? { continues: true as const } : {}),
         }));
       case 'slide':

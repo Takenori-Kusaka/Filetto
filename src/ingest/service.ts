@@ -1,0 +1,258 @@
+/**
+ * 取り込みの全体(F-002)。モデルの準備、走査、バージョンの保管、抽出と索引、後始末を裏で進める。
+ * 準備を待たずに返るので、サーバーは先に待ち受けを始められる。準備の間も、前の起動で処理した文書は全文検索で見つかる。
+ */
+import * as fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { openDerivedStore } from '../derived/index.js';
+import { ensureModelFiles, loadModelManifest, openEmbedder } from '../embed/index.js';
+import type { Embedder } from '../embed/index.js';
+import { openExtractor } from '../extract/index.js';
+import type { Extractor, ExtractorOptions } from '../extract/index.js';
+import type { FileKeys } from '../files/index.js';
+import { openConfusableDetector, openGlyphNormalizer } from '../glyph/index.js';
+import { openHybridSearch, openTextIndex, openTokenizer, openVectorIndex } from '../index/index.js';
+import type { VectorIndex } from '../index/index.js';
+import type { SourceRoot } from '../storage/index.js';
+import type { TrashedContents } from '../trash/index.js';
+import type { VersionStore } from '../version/index.js';
+import { openCatalog } from './catalog.js';
+import type { ScanReport } from './catalog.js';
+import { openCleaner } from './cleaner.js';
+import type { Cleaner } from './cleaner.js';
+import { openDocumentSearch } from './document-search.js';
+import type { DocumentSearch } from './document-search.js';
+import { startPeriodicScan } from './periodic-scan.js';
+import { openPipeline } from './pipeline.js';
+import type { Pipeline, ProcessedReport } from './pipeline.js';
+import { openVersionKeeper } from './version-keeper.js';
+
+export interface IngestionStatus {
+  readonly phase: 'preparing' | 'running' | 'stopped';
+  readonly pending: number;
+  /** 埋め込みを使えるか */
+  readonly embedding: 'preparing' | 'ready' | 'unavailable';
+}
+
+export interface Ingestion {
+  readonly search: DocumentSearch;
+  status(): IngestionStatus;
+  /** 準備と、最初の走査の分の処理が終わるまで待つ */
+  settled(): Promise<void>;
+  /** 派生物の後始末を 1 回行う。消した数 */
+  clean(): Promise<number>;
+  /** 処理中の 1 件を待たずに止める(結果は記録しない。次の起動でやり直す) */
+  stop(): Promise<void>;
+}
+
+/** 試験での差し替え。省いたものは本物 */
+export interface IngestionParts {
+  readonly openExtractor?: (options: ExtractorOptions) => Extractor;
+  readonly ensureModelFiles?: typeof ensureModelFiles;
+  readonly openEmbedder?: typeof openEmbedder;
+  readonly openTokenizer?: typeof openTokenizer;
+}
+
+export interface IngestionOptions {
+  readonly source: SourceRoot;
+  readonly derivedPath: string;
+  readonly modelPath: string;
+  readonly extract: { readonly concurrency: number; readonly timeoutMs: number };
+  readonly chunk: { readonly characters: number; readonly overlap: number };
+  readonly weights: { readonly text: number; readonly vector: number };
+  readonly scanIntervalMs: number;
+  /** 台帳・バージョンの保管を開けなかったときは渡さない */
+  readonly fileKeys?: FileKeys;
+  readonly versions?: VersionStore;
+  readonly trashed?: TrashedContents;
+  /** 1 行(改行なし)。本文の文字は出さない */
+  readonly log: (line: string) => void;
+  readonly clock?: () => Date;
+  readonly timers?: { setTimeout(fn: () => void, ms: number): unknown; clearTimeout(id: unknown): void };
+  readonly parts?: IngestionParts;
+}
+
+/** OCR のモデルを取得させるために、起動のときに 1 回読ませる画像 */
+const WARMUP_IMAGE = fileURLToPath(new URL('../../config/ocr-warmup.png', import.meta.url));
+
+/** 止めるときに、進行中の処理が終わるのを待つ時間。終わらない処理は待たない(結果は記録されない) */
+const STOP_GRACE_MS = 1000;
+/** 派生物の大きさの、原本に対する割合の目安。超えたら記録する */
+const MAXIMUM_DERIVED_RATIO = 0.5;
+
+const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error)).replace(/\s*\n\s*/g, ' ');
+
+export async function startIngestion(options: IngestionOptions): Promise<Ingestion> {
+  const { source, parts = {} } = options;
+  const clock = options.clock === undefined ? {} : { clock: options.clock };
+  const derived = openDerivedStore({ derivedPath: options.derivedPath, ...clock });
+
+  let phase: IngestionStatus['phase'] = 'preparing';
+  let embedding: IngestionStatus['embedding'] = 'preparing';
+  let embedder: Embedder | undefined;
+  let vectorIndex: VectorIndex | undefined;
+  let extractor: Extractor | undefined;
+  let pipeline: Pipeline | undefined;
+  let cleaner: Cleaner | undefined;
+  let scanner: { stop(): Promise<void> } | undefined;
+  const isStopped = (): boolean => phase === 'stopped';
+  const stopping = new AbortController();
+  const log = (line: string): void => {
+    if (!isStopped()) options.log(line);
+  };
+
+  const tokenizer = await (parts.openTokenizer ?? openTokenizer)();
+  const catalog = openCatalog({ source, ledger: derived.ledger, ...(options.fileKeys === undefined ? {} : { fileKeys: options.fileKeys }), ...clock });
+  const textIndex = openTextIndex({ ledger: derived.ledger, tokenizer });
+  const keeper =
+    options.versions === undefined || options.fileKeys === undefined
+      ? undefined
+      : openVersionKeeper({ catalog, source, fileKeys: options.fileKeys, versions: options.versions });
+
+  // 準備が済むまでは全文検索だけで返し、モデルが使えるようになったら統合した検索に替える
+  let hybrid = openHybridSearch({ text: textIndex, weights: options.weights });
+  const search = openDocumentSearch({ catalog, derived, search: { search: (query, searchOptions) => hybrid.search(query, searchOptions) } });
+
+  const clean = async (): Promise<number> => {
+    if (cleaner === undefined || isStopped()) return 0;
+    const removed = await cleaner.run();
+    if (removed.length > 0) log(`指すファイルの無くなった派生物を消しました: ${removed.length} 件`);
+    return removed.length;
+  };
+
+  /** 埋め込みのモデルと、OCR のモデルをそろえる。どちらも、失敗しても取り込みは進める */
+  const prepare = async (): Promise<void> => {
+    const manifest = loadModelManifest();
+    const opened = (parts.openExtractor ?? openExtractor)({ ...options.extract, ocrModelPath: path.join(options.modelPath, 'ocr') });
+    extractor = opened;
+    const [files, warmup] = await Promise.all([
+      (parts.ensureModelFiles ?? ensureModelFiles)({ modelPath: options.modelPath, manifest, fetch: (url) => fetch(url, { signal: stopping.signal }) }),
+      opened.extract({ name: path.basename(WARMUP_IMAGE), content: fs.readFileSync(WARMUP_IMAGE) }),
+    ]);
+    if (isStopped()) return;
+    if (warmup.status === 'failed') log(`OCR の準備に失敗しました。画像と、文字の層の無い PDF は読めません: ${messageOf(warmup.message)}`);
+    if (files.status === 'unavailable') {
+      embedding = 'unavailable';
+      log(`${messageOf(files.message)}。全文検索だけで続けます`);
+    } else {
+      embedder = (parts.openEmbedder ?? openEmbedder)({ directory: files.directory, manifest });
+      vectorIndex = openVectorIndex({ ledger: derived.ledger, dimensions: embedder.dimensions, model: Object.values(embedder.versions).join(' ') });
+      hybrid = openHybridSearch({
+        text: textIndex,
+        vectors: { index: vectorIndex, embedder },
+        weights: options.weights,
+        onVectorError: (error) => log(`検索語の埋め込みに失敗したため、全文検索だけで返しました: ${messageOf(error)}`),
+      });
+      embedding = 'ready';
+    }
+    pipeline = openPipeline({
+      catalog,
+      source,
+      derived,
+      extractor: opened,
+      glyphs: openGlyphNormalizer(),
+      confusables: openConfusableDetector(),
+      tokenizer,
+      textIndex,
+      ...(embedder === undefined || vectorIndex === undefined ? {} : { vectors: { index: vectorIndex, embedder } }),
+      chunk: options.chunk,
+    });
+    if (options.trashed !== undefined) {
+      cleaner = openCleaner({ catalog, derived, textIndex, ...(vectorIndex === undefined ? {} : { vectorIndex }), trashed: options.trashed });
+    }
+    const outdated = pipeline.refresh();
+    if (outdated > 0) log(`作り直す文書を処理待ちへ戻しました: ${outdated} 件`);
+  };
+
+  /** 一時的に読めなかった内容。次の走査の後に、列へ戻す */
+  const unread = new Set<string>();
+  const onProcessed = (report: ProcessedReport): void => {
+    if (report.reason === 'unreadable-source') unread.add(report.contentHash);
+    const reason = report.reason === undefined ? '' : ` 原因 ${report.reason}`;
+    const ocr = report.usedOcr === undefined ? '' : ` OCR ${report.usedOcr ? 'あり' : 'なし'}`;
+    log(`取り込み: ${report.path} 状態 ${report.status}${reason} 所要 ${report.durationMs} ミリ秒${ocr}`);
+  };
+
+  const scan = async (): Promise<ScanReport> => {
+    const report = await catalog.scan();
+    for (const { path: target, message } of report.failed) log(`原本を読めません(次の走査でやり直します): ${target} ${messageOf(message)}`);
+    for (const { path: target, message } of (await keeper?.run())?.failed ?? []) log(`バージョンを保管できません(次の走査でやり直します): ${target} ${messageOf(message)}`);
+    for (const contentHash of unread) catalog.requeue(contentHash);
+    unread.clear();
+    return report;
+  };
+
+  /** 派生物が原本に比べて大きくなりすぎていないかを見る(非機能の要求)。起動ごとに 1 回だけ記録する */
+  let sizeReported = false;
+  const checkSize = (): void => {
+    const originals = catalog.files().reduce((sum, file) => sum + file.size, 0);
+    if (sizeReported || originals === 0) return;
+    const row = derived.ledger.get<{ bytes: number }>('SELECT page_count * page_size AS bytes FROM pragma_page_count(), pragma_page_size()');
+    const ratio = Number(row?.bytes ?? 0) / originals;
+    if (ratio <= MAXIMUM_DERIVED_RATIO) return;
+    sizeReported = true;
+    log(`派生物の大きさが、原本の 50% を超えました: 約 ${Math.round(ratio * 100)}%`);
+  };
+
+  /** 走査のたびに、列が空になるまで処理してから後始末をする。処理の途中の走査で増えた分は、同じ流れが拾う */
+  let working: Promise<void> | undefined;
+  const work = (): Promise<void> => {
+    working ??= (async () => {
+      await pipeline?.drain(onProcessed);
+      await clean();
+      if (!isStopped()) checkSize();
+    })()
+      .catch((error: unknown) => log(`取り込みの処理に失敗しました: ${messageOf(error)}`))
+      .finally(() => {
+        working = undefined;
+      });
+    return working;
+  };
+
+  let settle: () => void = () => undefined;
+  const settled = new Promise<void>((resolve) => (settle = resolve));
+
+  const preparing = (async () => {
+    try {
+      await prepare();
+    } catch (error) {
+      log(`取り込みを始められません: ${messageOf(error)}`);
+      settle();
+      return;
+    }
+    if (isStopped()) return;
+    phase = 'running';
+    scanner = startPeriodicScan({
+      catalog: { scan },
+      intervalMs: options.scanIntervalMs,
+      ...(options.timers === undefined ? {} : { timers: options.timers }),
+      onReport: () => void work().then(settle),
+      onError: (error) => {
+        log(`原本を走査できません(次の走査でやり直します): ${messageOf(error)}`);
+        settle();
+      },
+    });
+  })();
+
+  return Object.freeze({
+    search,
+    status: () => ({ phase, pending: isStopped() ? 0 : catalog.pendingCount(), embedding }),
+    settled: () => settled,
+    clean,
+    async stop(): Promise<void> {
+      if (isStopped()) return;
+      phase = 'stopped';
+      stopping.abort();
+      settle();
+      // 処理中の 1 件は、抽出器を閉じると失敗として返ってくる。それを記録しないように、先に打ち切る
+      pipeline?.abort();
+      await Promise.all([extractor?.close(), embedder?.close()]);
+      let timer: NodeJS.Timeout | undefined;
+      const grace = new Promise<void>((resolve) => (timer = setTimeout(resolve, STOP_GRACE_MS)));
+      await Promise.race([Promise.allSettled([preparing, scanner?.stop(), working]), grace]);
+      clearTimeout(timer);
+      derived.close();
+    },
+  });
+}

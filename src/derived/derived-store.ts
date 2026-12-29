@@ -8,6 +8,7 @@ import * as fs from 'node:fs';
 import path from 'node:path';
 import { openLedger } from '../ledger/index.js';
 import type { Ledger } from '../ledger/index.js';
+import { pack, unpack } from '../support/packed.js';
 
 /** 原本内の位置。kind は形式ごとの表現の名前 */
 export interface Position {
@@ -66,7 +67,7 @@ const SCHEMA: readonly string[] = [
   `CREATE TABLE derived(
     content_hash TEXT PRIMARY KEY,
     status TEXT NOT NULL,
-    segments TEXT NOT NULL,
+    segments BLOB NOT NULL,
     versions TEXT NOT NULL,
     notes TEXT NOT NULL,
     processed_at TEXT NOT NULL
@@ -76,7 +77,7 @@ const SCHEMA: readonly string[] = [
 interface Row {
   content_hash: string;
   status: DerivedStatus;
-  segments: string;
+  segments: Uint8Array;
   versions: string;
   notes: string;
   processed_at: string;
@@ -112,7 +113,7 @@ export function openDerivedStore(options: { derivedPath: string; clock?: () => D
            versions = excluded.versions, notes = excluded.notes, processed_at = excluded.processed_at`,
         record.contentHash,
         record.status,
-        JSON.stringify(record.segments),
+        pack(record.segments),
         JSON.stringify(record.versions),
         JSON.stringify(record.notes),
         clock().toISOString(),
@@ -124,7 +125,7 @@ export function openDerivedStore(options: { derivedPath: string; clock?: () => D
       return {
         contentHash: row.content_hash,
         status: row.status,
-        segments: JSON.parse(row.segments) as Segment[],
+        segments: unpack(row.segments) as Segment[],
         versions: JSON.parse(row.versions) as Record<string, string>,
         notes: JSON.parse(row.notes) as Record<string, unknown>,
         processedAt: row.processed_at,

@@ -12,7 +12,7 @@ export interface HybridSearch {
 
 const DEFAULT_LIMIT = 20;
 /** 全文検索から受け取る候補の数。多くの文書に出る語でも、点の低いチャンクの本文まで読まないようにする */
-const TEXT_CANDIDATES = 1000;
+const TEXT_CANDIDATES = 200;
 
 interface Candidate {
   readonly contentHash: string;

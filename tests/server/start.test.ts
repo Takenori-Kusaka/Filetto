@@ -15,12 +15,22 @@ vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 const SOURCE = 'FILETTO_SOURCE_PATH';
 const LORE = 'FILETTO_LORE_PATH';
 const TRASH = 'FILETTO_TRASH_PATH';
+const DERIVED = 'FILETTO_DERIVED_PATH';
 const RETENTION_DAYS = 'FILETTO_TRASH_RETENTION_DAYS';
 const SWEEP_INTERVAL = 'FILETTO_TRASH_SWEEP_INTERVAL_MINUTES';
 const VERIFY_INTERVAL = 'FILETTO_VERIFY_INTERVAL_MINUTES';
 const PORT = 'FILETTO_PORT';
 const BASE_PATH = 'FILETTO_BASE_PATH';
 const ALLOWED_ORIGINS = 'FILETTO_ALLOWED_ORIGINS';
+/** Values of the ingestion (F-002) for the temporary defaults file */
+const INGESTION_DEFAULTS = {
+  FILETTO_CHUNK_CHARACTERS: '400',
+  FILETTO_CHUNK_OVERLAP_CHARACTERS: '100',
+  FILETTO_EXTRACT_CONCURRENCY: '1',
+  FILETTO_EXTRACT_TIMEOUT_SECONDS: '300',
+  FILETTO_SCAN_INTERVAL_SECONDS: '60',
+  FILETTO_SEARCH_WEIGHTS: '3:7',
+};
 
 const MINUTE_MS = 60 * 1000;
 const DAY_MS = 24 * 60 * MINUTE_MS;
@@ -305,7 +315,7 @@ describe('起動の入口(start)', () => {
   }
 
   function baseEnv(extra: Env = {}): Env {
-    return { [SOURCE]: sourceDir, [LORE]: loreDir, [TRASH]: trashDir, ...extra };
+    return { [SOURCE]: sourceDir, [LORE]: loreDir, [TRASH]: trashDir, [DERIVED]: path.join(tempRoot, 'derived'), ...extra };
   }
 
   function sourceFile(relativePath: string): string {
@@ -320,6 +330,7 @@ describe('起動の入口(start)', () => {
       env,
       stderr,
       listen: false,
+      ingestion: false,
       timers: fake.timers,
       defaultsPath,
       clock: () => new Date(T0),
@@ -360,7 +371,7 @@ describe('起動の入口(start)', () => {
     defaultsPath = path.join(tempRoot, 'defaults.json');
     fs.writeFileSync(
       defaultsPath,
-      JSON.stringify({ [RETENTION_DAYS]: '30', [SWEEP_INTERVAL]: '60', [VERIFY_INTERVAL]: '1440' }),
+      JSON.stringify({ [RETENTION_DAYS]: '30', [SWEEP_INTERVAL]: '60', [VERIFY_INTERVAL]: '1440', ...INGESTION_DEFAULTS }),
     );
     runnings = [];
   });
@@ -766,6 +777,7 @@ describe('起動の入口(start)', () => {
       const result = await start({
         env: baseEnv({ [PORT]: String(port) }),
         stderr,
+        ingestion: false,
         timers: fake.timers,
         defaultsPath,
       });

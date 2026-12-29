@@ -19,12 +19,29 @@ function separator(previous: Segment | undefined, next: Segment): string {
   return JAPANESE_END.test(previous.text) && JAPANESE_START.test(next.text) ? '' : ' ';
 }
 
+/**
+ * Excel の行から、行ごとの見出し(シート名と行番号)を除く。シート名は、シートの先頭に 1 回だけ残す。
+ * どの行にも同じ語が並ぶと、行の中身よりシート名が検索に効いてしまう。行番号は位置に在る
+ */
+function withoutRowHeadings(segments: readonly Segment[]): Segment[] {
+  let currentSheet: unknown;
+  return segments.flatMap((segment) => {
+    const sheet = segment.position?.['sheet'];
+    const heading = `${String(sheet)} 行${String(segment.position?.['row'])}: `;
+    if (sheet === undefined || !segment.text.startsWith(heading)) return [segment];
+    const row = { ...segment, text: segment.text.slice(heading.length) };
+    if (sheet === currentSheet) return [row];
+    currentSheet = sheet;
+    return [{ text: String(sheet), position: null }, row];
+  });
+}
+
 export function toChunks(segments: readonly Segment[], options: { readonly characters: number; readonly overlap: number }): readonly Chunk[] {
   const characters: string[] = [];
   /** つないだ文の中の、各部分の範囲(字数で数える) */
   const spans: { readonly from: number; readonly to: number; readonly position: Position | null }[] = [];
   let previous: Segment | undefined;
-  for (const segment of segments) {
+  for (const segment of withoutRowHeadings(segments)) {
     if (segment.text.trim() === '') continue;
     characters.push(...separator(previous, segment));
     const from = characters.length;

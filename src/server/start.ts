@@ -6,19 +6,26 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { createApp } from '../api/index.js';
 import type { AppDeps } from '../api/index.js';
 import { ConfigError, ENV_LORE_PATH, loadConfig } from '../config/index.js';
+import { ChunkConfigError, loadChunkConfig } from '../config/chunk.js';
+import { ENV_DERIVED_PATH, loadDerivedConfig } from '../config/derived.js';
+import { ExtractConfigError, loadExtractConfig } from '../config/extract.js';
+import { loadModelConfig, loadSearchWeights, SearchConfigError } from '../config/model.js';
 import { loadRetentionConfig, RetentionConfigError } from '../config/retention.js';
+import { loadScanConfig, ScanConfigError } from '../config/scan.js';
 import { ENV_SOURCE_PATH, loadServerConfig } from '../config/server.js';
 import { ENV_TRASH_PATH, loadTrashConfig } from '../config/trash.js';
 import { loadUiConfig, UiConfigError } from '../config/ui.js';
 import { loadVerificationConfig } from '../config/verification.js';
 import { openFileKeys, openFileMover } from '../files/index.js';
 import { openHistory } from '../history/index.js';
+import { startIngestion } from '../ingest/index.js';
+import type { Ingestion, IngestionParts } from '../ingest/index.js';
 import { openLedger } from '../ledger/index.js';
 import type { Ledger } from '../ledger/index.js';
 import { createMcpHttpHandler, createMcpServer } from '../mcp/index.js';
 import type { McpDeps } from '../mcp/index.js';
 import { openSourceRoot } from '../storage/index.js';
-import { openTrash, startRetentionSweep } from '../trash/index.js';
+import { openTrash, openTrashedContents, startRetentionSweep } from '../trash/index.js';
 import { openVersionReadLog, openVersionStore, startPeriodicVerification } from '../version/index.js';
 import type { VersionStore } from '../version/index.js';
 
@@ -50,6 +57,8 @@ export interface StartOptions {
   readonly defaultsPath?: string;
   /** ディレクトリが載るボリュームの識別。既定は、在る祖先までたどった fs.statSync(…).dev */
   readonly volumeOf?: (directory: string) => unknown;
+  /** false なら、文書の取り込みを始めない(試験用)。既定は始める */
+  readonly ingestion?: false | { readonly parts?: IngestionParts; readonly scanIntervalMs?: number };
 }
 
 export interface Running {
@@ -57,7 +66,9 @@ export interface Running {
   /** 実際に待ち受けているアドレス。待ち受けていないときは undefined */
   readonly address?: { readonly host: string; readonly port: number };
   /** 開けなかったもの。空なら全部そろっている */
-  readonly degraded: readonly ('ledger' | 'versions')[];
+  readonly degraded: readonly ('ledger' | 'versions' | 'derived')[];
+  /** 文書の取り込みと検索。始めていないときは無い */
+  readonly ingestion?: Ingestion;
   /** ポートを開かずに、同じアプリへ要求を渡す */
   handle(request: Request): Promise<Response>;
   /** 巡回と検証を止め、待ち受けを閉じ、保管領域と台帳を閉じる */
@@ -68,6 +79,8 @@ export type StartResult = { readonly ok: true; readonly running: Running } | { r
 
 /** 設定の誤りで起動を中止するときの終了コード(sysexits の EX_CONFIG) */
 const EXIT_CONFIG = 78;
+/** 設定の誤り。1 つでも在れば、何も開かずに起動を中止する */
+const CONFIG_ERRORS = [ConfigError, RetentionConfigError, UiConfigError, ChunkConfigError, ExtractConfigError, ScanConfigError, SearchConfigError];
 /** 同梱の画面をまとめた出力の、既定の場所(npm run build:web が作る) */
 const DEFAULT_UI_DIR = path.resolve(import.meta.dirname, '../../web/dist');
 const MCP_STDIO_FLAG = '--mcp-stdio';
@@ -105,8 +118,8 @@ export async function start(options: StartOptions): Promise<StartResult> {
     try {
       return load();
     } catch (error) {
-      if (error instanceof ConfigError || error instanceof RetentionConfigError || error instanceof UiConfigError) {
-        problems.push(error.message);
+      if (CONFIG_ERRORS.some((kind) => error instanceof kind)) {
+        problems.push((error as Error).message);
         return undefined;
       }
       throw error;
@@ -115,20 +128,31 @@ export async function start(options: StartOptions): Promise<StartResult> {
   const lore = attempt(() => loadConfig(env));
   const server = attempt(() => loadServerConfig(env));
   const rawSource = env[ENV_SOURCE_PATH];
-  // 原本のパスが無いときも、ゴミ箱のパスの不足は同じ起動で知らせる
-  const trashConfig = attempt(() => loadTrashConfig(env, { sourcePath: rawSource === undefined || rawSource === '' ? path.resolve('.') : rawSource }));
+  // 原本のパスが無いときも、ゴミ箱と派生物のパスの不足は同じ起動で知らせる
+  const sourcePath = rawSource === undefined || rawSource === '' ? path.resolve('.') : rawSource;
+  const trashConfig = attempt(() => loadTrashConfig(env, { sourcePath }));
+  const derivedConfig = attempt(() => loadDerivedConfig(env, { sourcePath }));
   const defaults = options.defaultsPath === undefined ? {} : { defaultsPath: options.defaultsPath };
   const retentionConfig = attempt(() => loadRetentionConfig(env, defaults));
   // 同梱の画面。未設定なら、まとめた出力(web/dist)が在るときだけ配る
   const uiConfig = attempt(() => loadUiConfig(env, { defaultDir: DEFAULT_UI_DIR }));
   const verification = attempt(() => loadVerificationConfig(env, defaults));
+  const extractConfig = attempt(() => loadExtractConfig(env, defaults));
+  const chunkConfig = attempt(() => loadChunkConfig(env, defaults));
+  const weights = attempt(() => loadSearchWeights(env, defaults));
+  const scanConfig = attempt(() => loadScanConfig(env, defaults));
   if (
     problems.length > 0 ||
     lore === undefined ||
     server === undefined ||
     trashConfig === undefined ||
     retentionConfig === undefined ||
-    verification === undefined
+    verification === undefined ||
+    derivedConfig === undefined ||
+    extractConfig === undefined ||
+    chunkConfig === undefined ||
+    weights === undefined ||
+    scanConfig === undefined
   ) {
     return abort(problems);
   }
@@ -148,7 +172,7 @@ export async function start(options: StartOptions): Promise<StartResult> {
 
   const clock = options.clock ?? (() => new Date());
   const timers = options.timers;
-  const degraded: ('ledger' | 'versions')[] = [];
+  const degraded: ('ledger' | 'versions' | 'derived')[] = [];
   const closers: (() => void | Promise<void>)[] = [];
 
   // --- 台帳。開けなければ、台帳に依る経路(削除・復元・移動・履歴)を出さない
@@ -181,6 +205,10 @@ export async function start(options: StartOptions): Promise<StartResult> {
   const mcpDeps: { -readonly [K in keyof McpDeps]: McpDeps[K] } = { retention: retentionConfig.retention, clock };
   if (versions !== undefined) appDeps.versions = versions;
 
+  let ingestion: Ingestion | undefined;
+  /** 取り込みへ渡す、台帳に依る部品 */
+  let ledgerParts: Pick<Parameters<typeof startIngestion>[0], 'fileKeys' | 'trashed'> = {};
+
   if (ledger !== undefined) {
     const openedLedger = ledger;
     try {
@@ -190,6 +218,7 @@ export async function start(options: StartOptions): Promise<StartResult> {
       const mover = openFileMover({ source, history, fileKeys });
       Object.assign(appDeps, { history, fileKeys, trash, mover, versionReadLog: openVersionReadLog({ ledger: openedLedger, clock }) });
       Object.assign(mcpDeps, { trash, mover });
+      ledgerParts = { fileKeys, trashed: openTrashedContents({ trashPath: trashConfig.trashPath, ledger: openedLedger }) };
     } catch (error) {
       openedLedger.close();
       await versions?.close();
@@ -215,6 +244,8 @@ export async function start(options: StartOptions): Promise<StartResult> {
           stderr.write(`filetto: 保持期間を過ぎた項目を消しました: ${item.originalPath}(バージョン ${item.versions} 件)\n`);
         }
         for (const item of report.failed) stderr.write(`filetto: 保持期間を過ぎた項目を消せませんでした(次の巡回でやり直します): ${item.id}\n`);
+        // 消した項目の抽出テキストと索引も残さない(F-002 基準35)
+        if (report.purged.length > 0) ingestion?.clean().catch((error: unknown) => stderr.write(`filetto: 派生物の後始末に失敗しました(次の走査でやり直します): ${reasonOf(error)}\n`));
       },
     });
     closers.push(() => sweep.stop());
@@ -230,6 +261,32 @@ export async function start(options: StartOptions): Promise<StartResult> {
       },
     });
     closers.push(() => verify.stop());
+  }
+
+  // --- 文書の取り込み(F-002)。標準入出力の MCP は、待ち受けているサーバーと同時に起動されうるので、取り込みを重ねない
+  if (options.ingestion !== false && !mcpStdio) {
+    try {
+      const started = await startIngestion({
+        source,
+        derivedPath: derivedConfig.derivedPath,
+        modelPath: loadModelConfig(env, derivedConfig).modelPath,
+        extract: extractConfig,
+        chunk: chunkConfig,
+        weights,
+        scanIntervalMs: options.ingestion?.scanIntervalMs ?? scanConfig.intervalMs,
+        ...ledgerParts,
+        ...(versions === undefined ? {} : { versions }),
+        clock,
+        log: (line) => stderr.write(`filetto: ${line}\n`),
+        ...(options.ingestion?.parts === undefined ? {} : { parts: options.ingestion.parts }),
+      });
+      ingestion = started;
+      // 台帳とバージョンの保管より先に止める
+      closers.unshift(() => started.stop());
+    } catch (error) {
+      degraded.push('derived');
+      stderr.write(`filetto: 派生物の置き場を開けません。文書の取り込みと検索を行いません(${ENV_DERIVED_PATH}): ${reasonOf(error)}\n`);
+    }
   }
 
   appDeps.mcp = createMcpHttpHandler(mcpDeps);
@@ -267,6 +324,7 @@ export async function start(options: StartOptions): Promise<StartResult> {
     mode: mcpStdio ? 'mcp-stdio' : 'http',
     ...(address === undefined ? {} : { address }),
     degraded,
+    ...(ingestion === undefined ? {} : { ingestion }),
     handle(request: Request): Promise<Response> {
       // 直接渡された要求には Host が付いていないので、URL から補う
       const headers = new Headers(request.headers);
