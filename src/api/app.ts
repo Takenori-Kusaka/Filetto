@@ -486,8 +486,11 @@ const UI_CONTENT_TYPES: Readonly<Record<string, string>> = {
   '.svg': 'image/svg+xml',
   '.map': 'application/json',
 };
-/** 画面を、ほかのオリジンのページの枠の中へ埋め込ませない。読み込むのは、自分のオリジンの資産だけ */
-const UI_CSP = "default-src 'self'; frame-ancestors 'self'";
+/**
+ * 画面を、ほかのオリジンのページの枠の中へ埋め込ませない。読み込むのは、自分のオリジンの資産だけ。
+ * 'wasm-unsafe-eval' は、スキャンした PDF の画像を復号する部品(pdf.js の WebAssembly)に要る。文字列からの JavaScript の実行は許さない
+ */
+const UI_CSP = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; frame-ancestors 'self'";
 
 /** 要求のパスから、uiDir からの相対のパス(assets/…)を取り出す。解釈できなければ null */
 function uiAssetPath(requestPath: string, basePath: string): string | null {

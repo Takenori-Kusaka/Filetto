@@ -8,6 +8,7 @@ import * as path from 'node:path';
 import { build } from 'vite';
 import type { PluginOption } from 'vite';
 import { start } from '../../src/server/index.js';
+import type { StartOptions } from '../../src/server/index.js';
 
 const MIME: Readonly<Record<string, string>> = {
   '.html': 'text/html; charset=utf-8',
@@ -53,9 +54,15 @@ export interface Stack {
 
 /**
  * siteDir の静的なファイルを配り、/filetto の下を Filetto のサーバーへ転送する。
- * files は、原本ディレクトリへ先に置くファイル(相対パス → 内容)。env は、Filetto のサーバーへ足す環境変数
+ * files は、原本ディレクトリへ先に置くファイル(相対パス → 内容)。env は、Filetto のサーバーへ足す環境変数。
+ * ingestion は、文書の取り込みの設定(省略すると、取り込みを行わない)
  */
-export async function startStack(options: { siteDir: string; files?: Readonly<Record<string, string>>; env?: Readonly<Record<string, string>> }): Promise<Stack> {
+export async function startStack(options: {
+  siteDir: string;
+  files?: Readonly<Record<string, string | Uint8Array>>;
+  env?: Readonly<Record<string, string>>;
+  ingestion?: StartOptions['ingestion'];
+}): Promise<Stack> {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'filetto-e2e-')));
   const sourceDir = path.join(root, 'source');
   const trashDir = path.join(root, 'trash');
@@ -77,7 +84,7 @@ export async function startStack(options: { siteDir: string; files?: Readonly<Re
       ...(options.env ?? {}),
     },
     stderr: { write: (text: string) => stderr.push(text) },
-    ingestion: false,
+    ingestion: options.ingestion ?? false,
   });
   if (!started.ok) throw new Error(`Filetto のサーバーを起動できません(終了コード ${started.exitCode}): ${stderr.join('')}`);
 

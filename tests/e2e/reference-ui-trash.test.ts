@@ -245,9 +245,10 @@ async function openSession(browser: Browser, env: Readonly<Record<string, string
   return { stack, context, page, consoleErrors, dialogs };
 }
 
-/** Opens the screen through the reverse proxy and waits for the list of the root */
+/** Opens the screen through the reverse proxy, moves to the files (the search is opened first), and waits for the list of the root */
 async function openScreen(session: Session): Promise<void> {
   await session.page.goto(`${session.stack.origin}/filetto/`);
+  await screenButtonOf(session.page, 'ファイル').click();
   await expectRows(session.page, ROOT);
 }
 
@@ -428,6 +429,7 @@ describe.each(BROWSERS)('参照実装の削除とゴミ箱 × $engine', ({ engin
       await deleteDocsA(opened);
       // Opened anew: the report of the deletion (role="status") belongs to the screen before, and a fresh screen starts empty
       await page.reload();
+      await screenButtonOf(page, 'ファイル').click();
       await expect.poll(() => screenButtonOf(page, 'ファイル').getAttribute('aria-current'), WAIT).toBe('page');
       await expect.poll(() => statusText(page), WAIT).toBe('');
 

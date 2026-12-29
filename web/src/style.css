@@ -10,7 +10,7 @@ body {
 }
 
 #app {
-  max-width: 48rem;
+  max-width: 72rem;
   margin: 0 auto;
   padding: 1rem;
 }
@@ -113,4 +113,138 @@ button:disabled {
 
 .empty {
   opacity: 0.7;
+}
+
+.search {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  padding: 0.25rem 0.5rem;
+}
+
+.note,
+.unprocessed {
+  margin: 0 0 0.75rem;
+  font-size: 0.875em;
+}
+
+.unprocessed ul {
+  margin: 0.25rem 0 0;
+  padding-left: 1.25rem;
+}
+
+.unprocessed .kind {
+  margin-left: 0.5rem;
+}
+
+.results.with-passage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.hit {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.5rem 0.75rem;
+}
+
+.hit + .hit {
+  border-top: 1px solid color-mix(in srgb, GrayText 30%, transparent);
+}
+
+.hit .name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.hit button {
+  text-align: start;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.hit button[aria-pressed='true'] {
+  outline: 2px solid Highlight;
+}
+
+.hit .excerpt {
+  max-height: 9em;
+  overflow: hidden;
+}
+
+.hit-note {
+  font-size: 0.875em;
+}
+
+.passage {
+  position: sticky;
+  top: 1rem;
+}
+
+.passage h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.passage-body {
+  max-height: 75vh;
+  margin-bottom: 0.75rem;
+  overflow: auto;
+  border: 1px solid GrayText;
+  border-radius: 4px;
+}
+
+.passage-body p {
+  margin: 0;
+  padding: 0.75rem;
+}
+
+.passage-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.figure {
+  position: relative;
+}
+
+.figure canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.figure svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.mark-area {
+  fill: rgb(250 204 21 / 25%);
+  stroke: rgb(180 83 9 / 60%);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.passage[hidden],
+.note[hidden],
+.unprocessed[hidden] {
+  display: none;
+}
+
+@media (max-width: 48rem) {
+  .results.with-passage {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

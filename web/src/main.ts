@@ -4,6 +4,7 @@ import { createFilettoClient } from '@filetto/core';
 import { element } from './dom';
 import { mountFileList } from './file-list';
 import { MESSAGES } from './messages';
+import { mountSearchView } from './search-view';
 import { mountTrashView } from './trash-view';
 
 /**
@@ -14,17 +15,21 @@ function apiBase(): string {
   return new URL('.', document.baseURI).pathname.replace(/\/$/, '');
 }
 
+type ViewName = 'search' | 'files' | 'trash';
+
 const container = document.getElementById('app');
 if (container !== null) {
   const client = createFilettoClient({ baseUrl: apiBase() });
   const browser = client.createFileBrowser();
   const trash = client.createTrash();
+  const search = client.createDocumentSearch();
 
   // 画面の切り替え
   const views = element('nav', { class: 'views', 'aria-label': MESSAGES.viewsLabel });
+  const searchButton = element('button', { type: 'button' }, MESSAGES.searchView);
   const filesButton = element('button', { type: 'button' }, MESSAGES.filesView);
   const trashButton = element('button', { type: 'button' }, MESSAGES.trashView);
-  views.append(filesButton, trashButton);
+  views.append(searchButton, filesButton, trashButton);
 
   // 操作の結果の知らせ。完全削除の予告には使わない
   const status = element('p', { class: 'status', role: 'status' });
@@ -34,26 +39,30 @@ if (container !== null) {
 
   // 誤りの表示は 1 つ。表示している画面の誤りだけを出す
   const alert = element('p', { class: 'error', role: 'alert' });
-  const errors = { files: '', trash: '' };
-  let active: 'files' | 'trash' = 'files';
-  const showError = (view: 'files' | 'trash', text: string): void => {
+  const errors = { search: '', files: '', trash: '' };
+  let active: ViewName = 'search';
+  const showError = (view: ViewName, text: string): void => {
     errors[view] = text;
     alert.textContent = errors[active];
   };
 
+  const searchView = element('section', { class: 'view' });
   const filesView = element('section', { class: 'view' });
   const trashView = element('section', { class: 'view' });
-  container.append(views, status, alert, filesView, trashView);
+  container.append(views, status, alert, searchView, filesView, trashView);
 
+  mountSearchView(searchView, search, { announce, showError: (text) => showError('search', text) });
   mountFileList(filesView, browser, { announce, showError: (text) => showError('files', text) });
   mountTrashView(trashView, trash, { announce, showError: (text) => showError('trash', text) });
 
-  const show = (view: 'files' | 'trash'): void => {
+  const show = (view: ViewName): void => {
     active = view;
     alert.textContent = errors[view];
+    searchView.hidden = view !== 'search';
     filesView.hidden = view !== 'files';
     trashView.hidden = view !== 'trash';
     for (const [button, name] of [
+      [searchButton, 'search'],
       [filesButton, 'files'],
       [trashButton, 'trash'],
     ] as const) {
@@ -61,6 +70,7 @@ if (container !== null) {
       else button.removeAttribute('aria-current');
     }
   };
+  searchButton.addEventListener('click', () => show('search'));
   filesButton.addEventListener('click', () => {
     show('files');
     void browser.refresh();
@@ -70,6 +80,6 @@ if (container !== null) {
     void trash.load();
   });
 
-  show('files');
+  show('search');
   void browser.navigate('');
 }
