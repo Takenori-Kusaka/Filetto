@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 118,
+  "title": "docs: D-0 版 1.2 の承認の記録の所在と、欠陥の台帳の実測を書く",
+  "body": "## 対応タスク\n\nD-0 体制図 版 1.2 の承認の記録の所在を写す。欠陥の台帳に、直すと決めたことと、DF-001 の実測を書く。\n\n## 変更の概要\n\n- `docs/D-0-governance.md` 節11: 承認の記録の所在を、版 1.2 の記録(`records` ブランチ)へ向けた。版は変えていない\n- `docs/defect-ledger.md`: 事業決裁者が DF-001〜004 をすべて出荷の前に直すと決めたことを書いた。DF-001 の現象の記載が誤っていたので、実測に合わせて改めた\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `check-d0.mjs`: エラー 0 件\n> - DF-001: 見本 50 件で実測。初めての起動では、待ち受けの開始から約 1.6 秒の間、未処理 0 件・候補 0 件を返した。前回の派生物が在る起動では、最初の検索から候補を返した。モデルの取得が要る起動では、この間が長くなる見込み(未計測)\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR3\n\n確定した者: 区分は、記録だけの変更として AI の担い手が書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "docs/d0-v12",
+  "merge_commit_sha": "063c6177c13e04deacefa8ef880c7c03314e1778",
+  "head_sha": "b507ebe5d562c437e685d0f29450a1a43db235bc",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-29T23:14:15Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-29T23:14:30Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 162874049444,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-29T22:59:58Z",
+      "head_sha": "b507ebe5d562c437e685d0f29450a1a43db235bc",
+      "runs": [
+        {
+          "id": 52632355439,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
