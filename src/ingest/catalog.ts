@@ -45,6 +45,8 @@ export interface Catalog {
   /** 処理待ちの内容を持つファイルの数 */
   pendingCount(): number;
   isPending(path: string): boolean;
+  /** そのパスのファイル。一覧に無ければ undefined */
+  find(path: string): CatalogFile | undefined;
   /** 処理待ちのファイルのパス(昇順) */
   pendingPaths(): readonly string[];
   /** 一覧から外して返す(Filetto の中での操作のとき)。無ければ undefined。内容の処理の状態は、次の走査まで残す */
@@ -256,6 +258,10 @@ export function openCatalog(options: CatalogOptions): Catalog {
     pendingCount(): number {
       const row = ledger.get<{ count: number }>('SELECT COUNT(*) AS count FROM source_files JOIN source_contents USING(content_hash) WHERE done = 0');
       return Number(row?.count ?? 0);
+    },
+    find(target: string): CatalogFile | undefined {
+      const row = ledger.get<Row>('SELECT * FROM source_files WHERE path = ?', target);
+      return row === undefined ? undefined : fileOf(row);
     },
     pendingPaths(): readonly string[] {
       return ledger

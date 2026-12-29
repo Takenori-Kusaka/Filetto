@@ -6,6 +6,7 @@ import * as fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openDerivedStore } from '../derived/index.js';
+import type { DerivedRecord } from '../derived/index.js';
 import { ensureModelFiles, loadModelManifest, openEmbedder } from '../embed/index.js';
 import type { Embedder } from '../embed/index.js';
 import { openExtractor } from '../extract/index.js';
@@ -47,6 +48,8 @@ export interface Ingestion {
   status(): IngestionStatus;
   /** 未処理のファイルと、抽出に失敗したファイル(path の昇順)。対象外の形式は入れない */
   unprocessed(): readonly UnprocessedFile[];
+  /** 一覧に在るファイルと、その処理の結果(処理待ちなら無い)。一覧に無ければ undefined */
+  document(path: string): { readonly file: CatalogFile; readonly record?: DerivedRecord } | undefined;
   /** 一覧の出し入れ(Filetto の中での操作を反映するため)。止めた後は undefined */
   entries(): Pick<Catalog, 'take' | 'put'> | undefined;
   /** 準備と、最初の走査の分の処理が終わるまで待つ */
@@ -260,6 +263,12 @@ export async function startIngestion(options: IngestionOptions): Promise<Ingesti
         if (outcome === undefined) return [{ path: target, reason: 'internal' }];
         return outcome.status === 'failed' ? [{ path: target, reason: outcome.reason ?? 'internal' }] : [];
       });
+    },
+    document(target: string): { readonly file: CatalogFile; readonly record?: DerivedRecord } | undefined {
+      const file = catalog.find(target);
+      if (file === undefined) return undefined;
+      const record = catalog.isPending(target) ? undefined : derived.get(file.contentHash);
+      return record === undefined ? { file } : { file, record };
     },
     entries: () =>
       isStopped()

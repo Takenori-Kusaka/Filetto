@@ -13,7 +13,7 @@ const JAPANESE_END = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\u300
 const JAPANESE_START = /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\u3000-\u303f\u30fb\u30fc\uff00-\uffef]/u;
 
 /** 前の部分との間に挟むもの。段落の続きの日本語は、行の折り返しで語が切れているので、そのままつなぐ */
-function separator(previous: Segment | undefined, next: Segment): string {
+export function separator(previous: Segment | undefined, next: Segment): string {
   if (previous === undefined) return '';
   if (next.continues !== true) return '\n';
   return JAPANESE_END.test(previous.text) && JAPANESE_START.test(next.text) ? '' : ' ';

@@ -1,2 +1,2 @@
-export { openDocuments } from './documents.js';
-export type { DocumentCandidate, DocumentFile, Documents, SearchResult } from './documents.js';
+export { DocumentError, openDocuments } from './documents.js';
+export type { DocumentCandidate, DocumentContent, DocumentErrorCode, DocumentFile, Documents, DocumentText, SearchResult } from './documents.js';

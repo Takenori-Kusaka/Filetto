@@ -10,6 +10,8 @@ import type { Ledger } from '../ledger/index.js';
 export interface FileKeys {
   /** そのパスの fileKey。まだ無ければ undefined */
   find(path: string): string | undefined;
+  /** その fileKey のファイルの、いまのパス。無ければ undefined(ゴミ箱に在るものも) */
+  pathOf(fileKey: string): string | undefined;
   /** そのパスの fileKey。まだ無ければ割り当てて返す */
   assign(path: string): string;
   /** 対応を外す(パスが空く)。外した fileKey を返す。無ければ undefined */
@@ -35,6 +37,7 @@ export function openFileKeys(ledger: Ledger): FileKeys {
 
   return Object.freeze({
     find,
+    pathOf: (fileKey: string): string | undefined => ledger.get<{ path: string }>('SELECT path FROM file_keys WHERE file_key = ?', fileKey)?.path,
     assign(target: string): string {
       const existing = find(target);
       if (existing !== undefined) return existing;
