@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 115,
+  "title": "test: 認可の受け取り口が替わったのに合わせて、転送のテストを組み直す(F-005 Task-3)",
+  "body": "## 対応タスク\n\nF-005 Task-3 のテストの修正。受入基準 13。`main` の検査が落ちているのを直す。\n\n## 変更の概要\n\n- #105 が、`createApp` の認可の受け取り口を `authorize` から `access` へ替えた。#109 は、替わる前の形で書いたテストを足していた。2 つを別々に取り込んだので、どちらの PR の検査も通り、`main` で初めて落ちた\n- テストの組み立ての 1 行だけを、新しい受け取り口に合わせた。**確かめる内容(期待)は変えていない**。製品のコードは変えていない\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `main` では、型検査とこのテスト 2 件が落ちていた。直した後は、型検査の誤りなし、`npm test` は 2,471 件通過・9 件は対象外\n> - テストの失敗を、テストの側の変更で直している。実装が誤っていたのではなく、無くなった引数を渡していたため、認可が無効のまま動いていた\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n確定した者: 区分は、認可を有効にしたときの確かめに使うテストの変更として AI の担い手が書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-005 / Task-3\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "fix/redirect-test-access",
+  "merge_commit_sha": "b4fe628f98b69e373159a175410ac29f482cde73",
+  "head_sha": "f623c8169907d2dd5f9e80e6e012ae64f23cf538",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-29T16:42:39Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-29T16:42:56Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 162646941725,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-29T16:42:24Z",
+      "head_sha": "f623c8169907d2dd5f9e80e6e012ae64f23cf538",
+      "runs": [
+        {
+          "id": 52565425688,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
