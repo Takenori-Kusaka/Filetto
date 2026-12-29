@@ -12,6 +12,7 @@ import { ExtractConfigError, loadExtractConfig } from '../config/extract.js';
 import { loadModelConfig, loadSearchWeights, SearchConfigError } from '../config/model.js';
 import { loadRetentionConfig, RetentionConfigError } from '../config/retention.js';
 import { DocumentsConfigError, loadDocumentsConfig } from '../config/search.js';
+import { loadNoteMessages, NoteMessagesError } from '../config/note-messages.js';
 import { loadScanConfig, ScanConfigError } from '../config/scan.js';
 import { ENV_SOURCE_PATH, loadServerConfig } from '../config/server.js';
 import { ENV_TRASH_PATH, loadTrashConfig } from '../config/trash.js';
@@ -82,7 +83,7 @@ export type StartResult = { readonly ok: true; readonly running: Running } | { r
 /** 設定の誤りで起動を中止するときの終了コード(sysexits の EX_CONFIG) */
 const EXIT_CONFIG = 78;
 /** 設定の誤り。1 つでも在れば、何も開かずに起動を中止する */
-const CONFIG_ERRORS = [ConfigError, RetentionConfigError, UiConfigError, ChunkConfigError, ExtractConfigError, ScanConfigError, SearchConfigError, DocumentsConfigError];
+const CONFIG_ERRORS = [ConfigError, RetentionConfigError, UiConfigError, ChunkConfigError, ExtractConfigError, ScanConfigError, SearchConfigError, DocumentsConfigError, NoteMessagesError];
 /** 同梱の画面をまとめた出力の、既定の場所(npm run build:web が作る) */
 const DEFAULT_UI_DIR = path.resolve(import.meta.dirname, '../../web/dist');
 const MCP_STDIO_FLAG = '--mcp-stdio';
@@ -143,10 +144,12 @@ export async function start(options: StartOptions): Promise<StartResult> {
   const chunkConfig = attempt(() => loadChunkConfig(env, defaults));
   const weights = attempt(() => loadSearchWeights(env, defaults));
   const scanConfig = attempt(() => loadScanConfig(env, defaults));
+  const messages = attempt(() => loadNoteMessages(env));
   const documentsConfig = attempt(() => loadDocumentsConfig(env, defaults));
   if (
     problems.length > 0 ||
     documentsConfig === undefined ||
+    messages === undefined ||
     lore === undefined ||
     server === undefined ||
     trashConfig === undefined ||
@@ -288,7 +291,7 @@ export async function start(options: StartOptions): Promise<StartResult> {
         ...(options.ingestion?.parts === undefined ? {} : { parts: options.ingestion.parts }),
       });
       ingestion = started;
-      if (ledgerParts.fileKeys !== undefined) appDeps.documents = openDocuments({ ingestion: started, source, fileKeys: ledgerParts.fileKeys, ...documentsConfig });
+      if (ledgerParts.fileKeys !== undefined) appDeps.documents = openDocuments({ ingestion: started, source, fileKeys: ledgerParts.fileKeys, ...documentsConfig, messages });
       // 台帳とバージョンの保管より先に止める
       closers.unshift(() => started.stop());
     } catch (error) {

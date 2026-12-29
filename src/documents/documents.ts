@@ -5,7 +5,12 @@ import { SourceNotFoundError } from '../storage/index.js';
 import type { SourceEntry, SourceRoot } from '../storage/index.js';
 import type { FileKeys } from '../files/index.js';
 import type { Ingestion, UnprocessedFile } from '../ingest/index.js';
+import type { NoteMessages } from '../config/note-messages.js';
+import type { DocumentHit } from '../ingest/index.js';
+import type { Body } from './body.js';
 import { toBody } from './body.js';
+import { locationOf, noteOf } from './locations.js';
+import type { Location, Note } from './locations.js';
 
 /** 内容を持つファイル。id は安定 ID で、名前・場所・内容が変わっても同じ */
 export interface DocumentFile {
@@ -22,6 +27,9 @@ export interface DocumentCandidate {
   readonly revision: string;
   /** path の昇順。1 件以上 */
   readonly files: readonly DocumentFile[];
+  /** 一致した部分の、原本内の場所 */
+  readonly location: Location;
+  readonly notes: readonly Note[];
 }
 
 export interface SearchResult {
@@ -82,8 +90,9 @@ export function openDocuments(options: {
   readonly fileKeys: FileKeys;
   readonly unprocessedLimit: number;
   readonly textLimit: number;
+  readonly messages: NoteMessages;
 }): Documents {
-  const { ingestion, source, fileKeys, textLimit } = options;
+  const { ingestion, source, fileKeys, textLimit, messages } = options;
   const fileOf = (path: string): DocumentFile => ({ id: fileKeys.assign(path), name: path.split('/').at(-1) ?? path, path });
 
   /** 識別子の指すファイル。原本に無ければ 'not-found' */
@@ -98,6 +107,25 @@ export function openDocuments(options: {
           });
     if (path === undefined || entry?.kind !== 'file') throw new DocumentError('not-found', '指されたファイルまたはディレクトリがありません');
     return { file: { id, name: entry.name, path }, entry };
+  };
+
+  /** 同じ内容の候補が続くので、本文は 1 回の検索につき 1 回だけ組み立てる */
+  const describer = (): ((hit: DocumentHit) => Pick<DocumentCandidate, 'location' | 'notes'>) => {
+    const known = new Map<string, { readonly body: Body; readonly remaining: readonly string[] }>();
+    return (hit) => {
+      let found = known.get(hit.contentHash);
+      if (found === undefined) {
+        const record = ingestion.document(hit.paths[0] as string)?.record;
+        // 検索の間に内容が変わったら、前の内容の場所は指せない
+        const current = record?.contentHash === hit.contentHash ? record : undefined;
+        const glyph = current?.notes['glyph'] as { readonly remaining?: readonly { readonly char: string }[] } | undefined;
+        found = { body: toBody(current?.segments ?? []), remaining: (glyph?.remaining ?? []).map(({ char }) => char) };
+        known.set(hit.contentHash, found);
+      }
+      const { body, remaining } = found;
+      const name = (hit.paths[0] as string).split('/').at(-1) as string;
+      return { location: locationOf(body, hit.positions, messages), notes: hit.notes.map((code) => noteOf(code, name, body, remaining, messages)) };
+    };
   };
 
   const hashOf = async (path: string): Promise<string> => {
@@ -140,13 +168,14 @@ export function openDocuments(options: {
       let mode: SearchResult['mode'] = 'hybrid';
       const { hits } = await ingestion.search.search(query, { limit, onTextOnly: () => (mode = 'text-only') });
       const unprocessed = ingestion.unprocessed();
+      const describe = describer();
       const pending = unprocessed.filter((file) => file.reason === 'pending').length;
       return {
         mode,
         pending,
         failed: unprocessed.length - pending,
         unprocessed: unprocessed.slice(0, options.unprocessedLimit),
-        hits: hits.map((hit) => ({ text: hit.text, score: hit.score, revision: hit.contentHash, files: hit.paths.map(fileOf) })),
+        hits: hits.map((hit) => ({ text: hit.text, score: hit.score, revision: hit.contentHash, files: hit.paths.map(fileOf), ...describe(hit) })),
       };
     },
   });
