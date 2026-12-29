@@ -1,0 +1,44 @@
+# ネットワークを切った状態で、本物のモデルを使って取り込みと検索を通す検査(F-002 基準 11・12)の、週次の定期実行。
+# 採用者(Filetto)の追加(2026-12-29、Takenori Kusaka の決定「週 1 回だけ流す」)。
+#
+# - PR の必須チェックにしない。gate-g5 の集約(needs)にも入れない。違反に気づくのは、最大で 1 週間遅れる
+# - モデル(約 200 MB)は毎回取得する。使い回しの保存は 7 日使わないと消えるので、週 1 回では当てにできない
+# - 失敗したら Issue を開く(開いたものがあれば、そこへ書き足す)。止まったまま動かなくなったことを知らせる経路は無い
+
+name: offline-weekly
+
+on:
+  schedule:
+    - cron: '0 20 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  offline:
+    name: offline-weekly
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .github/gate-node-version
+      - uses: ./.github/actions/setup-stack
+      - name: ネットワークを切った取り込みと検索
+        run: npm run test:offline
+      - name: 失敗を Issue で知らせる
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title='ネットワークを切った取り込みと検索の検査が失敗しました'
+          body="週次の検査(offline-weekly)が失敗しました。外部へ接続する変更が入ったか、モデルを取得できなかった可能性があります: $RUN_URL"
+          existing=$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then gh issue comment "$existing" --body "$body"; else gh issue create --title "$title" --body "$body"; fi

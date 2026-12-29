@@ -70,7 +70,8 @@ fs.rmSync(dest, { recursive: true, force: true });
 // ---------------------------------------------------------------- この作業ツリーそのもの
 const real = tmp('pit-in-copy-real-');
 const r = copyTemplateTree(real);
-const bad = r.skippedProduct.filter((f) => /^(scripts|\.github|\.claude|templates|adapters|docs|context|profiles|specs)\//.test(f));
+// 採用者(Filetto)の変更: 採用者が足した製品の側のスクリプト(scripts/ の mutation・openapi・offline)だけを除く。ほかの置き場は今までどおり見る
+const bad = r.skippedProduct.filter((f) => /^(scripts(?!\/(mutation|openapi|offline)\/)|\.github|\.claude|templates|adapters|docs|context|profiles|specs)\//.test(f));
 check('この作業ツリーでは、外した製品のコードが道具の置き場に無い', bad.length === 0, bad.join('\n'));
 check('この作業ツリーの道具(scripts/gate/config.mjs・templates/・adapters/go.json)が複製に入る', has(real, 'scripts/gate/config.mjs') && has(real, 'adapters/go.json') && fs.existsSync(path.join(real, 'templates')));
 fs.rmSync(real, { recursive: true, force: true });
