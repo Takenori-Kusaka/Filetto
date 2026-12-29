@@ -1,4 +1,6 @@
 import type { components } from './api-types.js';
+import { createDocumentSearch } from './search.js';
+import type { DocumentSearch } from './search.js';
 import { createFileBrowser } from './file-browser.js';
 import type { FileBrowser } from './file-browser.js';
 import { createTrash } from './trash.js';
@@ -26,6 +28,7 @@ export type FileEntry = Readonly<components['schemas']['Entry']>;
 export interface FilettoClient {
   createFileBrowser(): FileBrowser;
   createTrash(): Trash;
+  createDocumentSearch(): DocumentSearch;
 }
 
 /** REST API を呼んだ結果。応答を読めたら body、読めなければ誤りのコード */
@@ -66,5 +69,6 @@ export function createFilettoClient(options: FilettoClientOptions): FilettoClien
   return {
     createFileBrowser: () => createFileBrowser(call),
     createTrash: () => createTrash(call),
+    createDocumentSearch: () => createDocumentSearch(call, base),
   };
 }
