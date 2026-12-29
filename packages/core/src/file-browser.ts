@@ -131,7 +131,10 @@ export function createFileBrowser(call: ApiCall): FileBrowser {
       update({ loading: false, error: { code: ERROR_INVALID_RESPONSE } });
       return;
     }
-    update({ path: listing.path, entries: listing.entries, loading: false, error: null, selectedPath: null });
+    // 同じディレクトリの取り直しでは、選んだ行を保つ(取り直しの間に選んでも、応答で外れないようにする)
+    const { path: shown, selectedPath: selected } = store.getState();
+    const kept = listing.path === shown && listing.entries.some((entry) => entry.path === selected);
+    update({ path: listing.path, entries: listing.entries, loading: false, error: null, selectedPath: kept ? selected : null });
   };
 
   const select = (path: string | null): void => {
