@@ -23,7 +23,7 @@ import { OutsideRootError, SourceNotFoundError } from '../storage/index.js';
 import type { SourceRoot } from '../storage/index.js';
 import { isWithin } from '../support/paths.js';
 import { describeTrash, TrashError } from '../trash/index.js';
-import { DocumentError } from '../documents/index.js';
+import { DocumentError, isSearchable, MAXIMUM_QUERY_LENGTH } from '../documents/index.js';
 import type { DocumentErrorCode, Documents } from '../documents/index.js';
 import type { Trash } from '../trash/index.js';
 import { VersionStoreError } from '../version/index.js';
@@ -295,9 +295,6 @@ const versionContentRoute = createRoute({
   },
 });
 
-/** 検索語の字数の上限(コードポイント) */
-const MAXIMUM_QUERY_LENGTH = 1000;
-
 const LocationSchema = z
   .union([
     z.object({
@@ -319,7 +316,7 @@ const searchRoute = createRoute({
     query: z.object({
       q: z
         .string()
-        .refine((value) => value.trim() !== '' && [...value].length <= MAXIMUM_QUERY_LENGTH)
+        .refine(isSearchable)
         .openapi({ param: { name: 'q', in: 'query' }, description: `検索語。空白だけは不可。${MAXIMUM_QUERY_LENGTH} 字まで` }),
       limit: z
         .string()

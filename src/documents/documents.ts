@@ -83,6 +83,13 @@ export interface Documents {
 }
 
 const DEFAULT_LIMIT = 10;
+/** 1 回の検索で返す候補の上限 */
+export const MAXIMUM_SEARCH_LIMIT = 100;
+/** 検索語の字数の上限(コードポイント) */
+export const MAXIMUM_QUERY_LENGTH = 1000;
+
+/** 空・空白だけ・長すぎる検索語を拒む */
+export const isSearchable = (query: string): boolean => query.trim() !== '' && [...query].length <= MAXIMUM_QUERY_LENGTH;
 
 export function openDocuments(options: {
   readonly ingestion: Pick<Ingestion, 'search' | 'unprocessed' | 'document'>;

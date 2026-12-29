@@ -202,13 +202,13 @@ describe('MCP のツール(createMcpServer)', () => {
   });
 
   describe('[1] ツールの一覧', () => {
-    it('F-001/AC-4 listTools のツールの名前の集合は MCP_TOOL_NAMES と一致する(4 つだけ)', async () => {
+    it('F-001/AC-4 listTools のツールの名前の集合は MCP_TOOL_NAMES と一致する(6 つだけ)', async () => {
       const client = await connect(fullDeps());
 
       const { tools } = await client.listTools();
 
-      expect([...MCP_TOOL_NAMES]).toEqual(['delete_file', 'move_file', 'restore_file', 'list_trash']);
-      expect(tools).toHaveLength(4);
+      expect([...MCP_TOOL_NAMES]).toEqual(['delete_file', 'move_file', 'restore_file', 'list_trash', 'search_documents', 'read_document']);
+      expect(tools).toHaveLength(6);
       expect(tools.map((tool) => tool.name).sort()).toEqual([...MCP_TOOL_NAMES].sort());
     });
 

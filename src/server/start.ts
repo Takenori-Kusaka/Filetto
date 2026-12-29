@@ -291,7 +291,7 @@ export async function start(options: StartOptions): Promise<StartResult> {
         ...(options.ingestion?.parts === undefined ? {} : { parts: options.ingestion.parts }),
       });
       ingestion = started;
-      if (ledgerParts.fileKeys !== undefined) appDeps.documents = openDocuments({ ingestion: started, source, fileKeys: ledgerParts.fileKeys, ...documentsConfig, messages });
+      if (ledgerParts.fileKeys !== undefined) appDeps.documents = mcpDeps.documents = openDocuments({ ingestion: started, source, fileKeys: ledgerParts.fileKeys, ...documentsConfig, messages });
       // 台帳とバージョンの保管より先に止める
       closers.unshift(() => started.stop());
     } catch (error) {

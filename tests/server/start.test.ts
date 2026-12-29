@@ -551,12 +551,12 @@ describe('起動の入口(start)', () => {
   });
 
   describe('[11] MCP がつながっている', () => {
-    it('Task-15 POST /mcp の tools/list は 200 で、4 つのツールを返す', async () => {
+    it('Task-15 POST /mcp の tools/list は 200 で、6 つのツールを返す', async () => {
       const { running } = await bootOk();
 
       const names = toolNames(await rpcResult(await rpc(running, 'tools/list', {})));
 
-      expect(names).toHaveLength(4);
+      expect(names).toHaveLength(6);
       expect([...names].sort()).toEqual([...MCP_TOOL_NAMES].sort());
     });
 
@@ -856,7 +856,7 @@ describe('起動の入口(start)', () => {
         expect((message as Json)['id']).toBe(1);
       });
 
-      it('Task-15 続けて notifications/initialized と tools/list を送ると、4 つのツールの名前が返り、stdout に JSON-RPC 以外の行が出ない', async () => {
+      it('Task-15 続けて notifications/initialized と tools/list を送ると、6 つのツールの名前が返り、stdout に JSON-RPC 以外の行が出ない', async () => {
         const stdio = await bootStdio();
         await initialize(stdio);
 
@@ -865,7 +865,7 @@ describe('起動の入口(start)', () => {
 
         expect(isObject(response['result'])).toBe(true);
         const names = toolNames(response['result'] as Json);
-        expect(names).toHaveLength(4);
+        expect(names).toHaveLength(6);
         expect([...names].sort()).toEqual([...MCP_TOOL_NAMES].sort());
         expect(stdio.out.lines.length).toBeGreaterThanOrEqual(2);
         for (const line of stdio.out.lines) {
