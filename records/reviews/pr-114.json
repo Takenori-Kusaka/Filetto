@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 114,
+  "title": "fix: 一覧の取り直しで、選んだ行の選択が外れないようにする(F-004)",
+  "body": "## 対応タスク\n\nF-004 Task-3 の修正。受入基準 5。\n\n## 変更の概要\n\n- 一覧を取り直している間に選んだ行が、応答の届いたときに外れていた。外れると、Enter を押しても移動しない。画面を開いた直後の取得と、「ファイル」を選んだときの取り直しが重なると起きる\n- 同じディレクトリの取り直しでは、選んだ行がまだ在れば選択を保つ。無くなっていれば外す。別のディレクトリへ移ったときは、今までどおり外す\n\n**組み込む側への影響**: `refresh()` の後に `selectedPath` が null になる前提のアプリでは、動きが変わる。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - #112 の検査で、画面のテスト 1 件が落ちたことから見つけた。落ちたときの画面は、フォルダへ移動しないまま最初の一覧に留まっていた。この不具合と合うが、CI で起きた順番を記録で確かめてはいない\n> - 足したテスト 3 件のうち 1 件は、直す前の版で落ちる。テストは実装と同じ担い手が書いた\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n確定した者: 区分は、組み込みの部品の振る舞いが変わる変更として AI の担い手が書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-004 / Task-3\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "fix/selection-kept-on-refresh",
+  "merge_commit_sha": "33f2f619da9f88bfecaafdfb8834f76cbc2ee49f",
+  "head_sha": "95a10e26c34824ed8b35bb55b6239acfba92c0fb",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-29T14:02:53Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-29T14:03:10Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 162543859029,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-29T14:02:47Z",
+      "head_sha": "95a10e26c34824ed8b35bb55b6239acfba92c0fb",
+      "runs": [
+        {
+          "id": 52535585262,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
