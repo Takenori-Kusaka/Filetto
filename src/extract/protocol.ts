@@ -52,12 +52,22 @@ export interface OcrExtent {
   readonly bottom: number;
 }
 
+/** 画像の向きを直してから OCR で読んだときの、直す前の向き。degrees は、正しい向きから時計回りに回っていた角度 */
+export interface ImageTurn {
+  readonly degrees: number;
+  /** 向きを直した後の画像の大きさ(画素) */
+  readonly width: number;
+  readonly height: number;
+}
+
 export interface RawDocument {
   readonly content: string;
   readonly usedOcr: boolean;
   readonly blocks: readonly RawBlock[];
   readonly sheets: readonly RawSheet[];
   readonly lines: readonly RawLine[];
+  /** 向きを直して読んだ画像だけが持つ。在るとき、lines の points は、直した後の画像の画素 */
+  readonly turn?: ImageTurn | null;
   /** PDF の文字の座標。テキスト層の無いページは items が空。読めなければ全体が空 */
   readonly pdfPages: readonly RawPdfPage[];
   /** 文書の全体を OCR で読んだ PDF だけが持つ。在るとき、blocks の box は画像の画素(原点は左下) */

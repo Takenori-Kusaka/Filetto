@@ -1,6 +1,6 @@
-import type { OcrExtent, PageFrame, RawBlock } from './protocol.js';
+import type { ImageTurn, OcrExtent, PageFrame, RawBlock } from './protocol.js';
 
-export type { OcrExtent, PageFrame };
+export type { ImageTurn, OcrExtent, PageFrame };
 
 /**
  * 文書の全体を OCR で読んだ PDF の矩形を、PDF の座標へ直す(F-002 基準30・32)。
@@ -53,4 +53,17 @@ export function toPdfBoxes(blocks: readonly RawBlock[], frames: readonly PageFra
     const converter = block.page === null ? null : converterOf(block.page);
     return { ...block, box: converter === null ? null : converter(block.box) };
   });
+}
+
+/** 向きを直した画像の画素(x, y の並び)を、直す前の画像の画素へ戻す。戻し方が分からなければ null(推定しない) */
+export function toOriginalPoints(points: readonly number[], { degrees, width, height }: ImageTurn): number[] | null {
+  if (!(width > 0 && height > 0)) return null;
+  const turned: Readonly<Record<number, (x: number, y: number) => [number, number]>> = {
+    90: (x, y) => [height - y, x],
+    180: (x, y) => [width - x, height - y],
+    270: (x, y) => [y, width - x],
+  };
+  const turn = turned[degrees];
+  if (turn === undefined) return null;
+  return points.flatMap((x, index) => (index % 2 === 0 ? turn(x, points[index + 1] as number) : []));
 }

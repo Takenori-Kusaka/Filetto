@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { toPdfBoxes, type OcrExtent, type PageFrame } from '../../src/extract/ocr-boxes.js';
+import { toOriginalPoints, toPdfBoxes, type OcrExtent, type PageFrame } from '../../src/extract/ocr-boxes.js';
 import type { RawBlock } from '../../src/extract/protocol.js';
 
 // どのページも 612 x 720 pt。画像の高さは 150 DPI で 1500、288 DPI で 2880、300 DPI で 3000 画素。
@@ -110,5 +110,38 @@ describe('OCR の矩形を PDF の座標へ直す(toPdfBoxes)', () => {
 
   it('F-002/AC-32 段落が無ければ、空を返す', () => {
     expect(toPdfBoxes([], [frame(1)], LINES)).toEqual([]);
+  });
+});
+
+describe('向きを直した画像の画素を、元の画像の画素へ戻す(toOriginalPoints)', () => {
+  // 直した後の画像は幅 400・高さ 300。90 度と 270 度では、元の画像は幅 300・高さ 400。
+  const SIZE = { width: 400, height: 300 };
+  const CORNERS = [0, 0, 400, 0, 400, 300, 0, 300];
+  // 左上の近くの、横に長い行。
+  const LINE = [10, 20, 110, 20, 110, 50, 10, 50];
+
+  it.each<[number, readonly number[], readonly number[]]>([
+    [90, [300, 0, 300, 400, 0, 400, 0, 0], [280, 10, 280, 110, 250, 110, 250, 10]],
+    [180, [400, 300, 0, 300, 0, 0, 400, 0], [390, 280, 290, 280, 290, 250, 390, 250]],
+    [270, [0, 400, 0, 0, 300, 0, 300, 400], [20, 390, 20, 290, 50, 290, 50, 390]],
+  ])('F-002/AC-30 時計回りに %i 度回っていた画像の、4 隅と行を、点の順を保って戻す', (degrees, corners, line) => {
+    expect(toOriginalPoints(CORNERS, { degrees, ...SIZE })).toEqual(corners);
+    expect(toOriginalPoints(LINE, { degrees, ...SIZE })).toEqual(line);
+  });
+
+  it.each([
+    ['幅が 0', { degrees: 90, width: 0, height: 300 }],
+    ['高さが 0', { degrees: 90, width: 400, height: 0 }],
+    ['幅が負', { degrees: 180, width: -400, height: 300 }],
+    ['高さが負', { degrees: 180, width: 400, height: -300 }],
+    ['幅が数でない', { degrees: 270, width: Number.NaN, height: 300 }],
+    ['高さが数でない', { degrees: 270, width: 400, height: Number.NaN }],
+    ['角度が 0', { degrees: 0, ...SIZE }],
+    ['角度が 45', { degrees: 45, ...SIZE }],
+    ['角度が -90', { degrees: -90, ...SIZE }],
+    ['角度が 360', { degrees: 360, ...SIZE }],
+    ['角度が数でない', { degrees: Number.NaN, ...SIZE }],
+  ])('F-002/AC-32 %sなら、推定せずに null を返す', (_, turn) => {
+    expect(toOriginalPoints(LINE, turn)).toBeNull();
   });
 });

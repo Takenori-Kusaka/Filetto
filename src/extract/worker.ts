@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import * as spreadsheet from 'xlsx';
-import type { ExtractRequest, ExtractResponse, OcrExtent, PageFrame, RawBlock, RawDocument, RawLine, RawPdfPage, RawSheet } from './protocol.js';
+import type { ExtractRequest, ExtractResponse, ImageTurn, OcrExtent, PageFrame, RawBlock, RawDocument, RawLine, RawPdfPage, RawSheet } from './protocol.js';
 
 const IMAGE = /\.(png|jpe?g)$/i;
 const EXCEL = /\.xlsx?$/i;
@@ -22,6 +22,8 @@ function configFor(name: string): ExtractionConfig {
     includeDocumentStructure: true,
     ocr: {
       enabled: true,
+      // 横や逆さに撮った写真と、横向きのままのスキャンを、向きを直してから読む
+      autoRotate: true,
       backend: 'paddle-ocr',
       language: ['ja'],
       paddleOcrSettings: { language: 'japan' },
@@ -117,6 +119,14 @@ function linesOf(document: ExtractedDocument): RawLine[] {
   });
 }
 
+/** 向きを直して読んだときだけ値を返す。大きさか角度が無ければ、位置を戻せないので大きさを 0 にする(位置なしになる) */
+function turnOf(document: ExtractedDocument): ImageTurn | null {
+  const facts = (document.metadata?.additional ?? {}) as Readonly<Record<string, unknown>>;
+  if (facts['auto_rotated'] !== true || facts['ocr_backend_rotation_undone'] === true) return null;
+  const [degrees, width, height] = ['orientation_degrees', 'ocr_processed_image_width', 'ocr_processed_image_height'].map((key) => Number(facts[key] ?? 0));
+  return { degrees: degrees as number, width: width as number, height: height as number };
+}
+
 const PDFJS = path.join(path.dirname(createRequire(import.meta.url).resolve('pdfjs-dist/legacy/build/pdf.mjs')), '../..');
 /** pdf.js は、Node.js では URL ではなくファイルのパスとして読む。末尾の区切りが要る */
 const pdfjsData = (name: string): string => `${path.join(PDFJS, name).split(path.sep).join('/')}/`;
@@ -190,6 +200,7 @@ async function extract(request: ExtractRequest): Promise<RawDocument> {
     pdfPages: isPdf ? await pdfPagesOf(request.content) : [],
     sheets: EXCEL.test(request.name) ? sheetsOf(document, request.content) : [],
     lines: isImage ? linesOf(document) : [],
+    turn: isImage ? turnOf(document) : null,
   };
 }
 
