@@ -50,6 +50,8 @@ export interface PipelineOptions {
   /** モデルを使えないときは渡さない */
   readonly vectors?: { readonly index: VectorIndex; readonly embedder: Pick<Embedder, 'embedPassages' | 'versions'> };
   readonly chunk: { readonly characters: number; readonly overlap: number };
+  /** OCR のモデルがそろっているか。既定は true。false の間に読めなかったものは、true で開いた refresh() が列へ戻す */
+  readonly ocrReady?: boolean;
 }
 
 type Embedding = 'done' | 'missing' | 'none';
@@ -73,7 +75,7 @@ function merge<T extends { readonly count: number }>(items: readonly T[], keyOf:
 }
 
 export function openPipeline(options: PipelineOptions): Pipeline {
-  const { catalog, source, derived, extractor, glyphs, confusables, tokenizer, textIndex, vectors, chunk } = options;
+  const { catalog, source, derived, extractor, glyphs, confusables, tokenizer, textIndex, vectors, chunk, ocrReady = true } = options;
   /** 変わったら抽出と索引を作り直す版 */
   const versions = { ...extractor.versions, ...glyphs.versions, ...tokenizer.versions };
   const internalFailures = new Map<string, number>();
@@ -142,8 +144,10 @@ export function openPipeline(options: PipelineOptions): Pipeline {
   const store = async (contentHash: string, content: Uint8Array): Promise<Omit<ProcessedReport, 'contentHash' | 'path'>> => {
     const result = await extract(contentHash, content);
     checkAborted();
+    /** 読めなかった理由が、OCR のモデルが無いことかもしれないという印 */
+    const withoutOcr = ocrReady ? {} : { ocrReady: false };
     if (result.status === 'unsupported' || result.status === 'failed') {
-      const failure = result.status === 'failed' ? { reason: result.reason, message: result.message, attempts: attemptsOf(contentHash), durationMs: result.durationMs } : {};
+      const failure = result.status === 'failed' ? { reason: result.reason, message: result.message, attempts: attemptsOf(contentHash), durationMs: result.durationMs, ...withoutOcr } : {};
       derived.put({ contentHash, status: result.status, segments: [], versions, notes: { chunk, ...failure } });
       forget(contentHash);
       return result.status === 'failed' ? { status: 'failed', reason: result.reason, durationMs: result.durationMs } : { status: 'unsupported', durationMs: 0 };
@@ -159,7 +163,7 @@ export function openPipeline(options: PipelineOptions): Pipeline {
       status,
       segments,
       versions: { ...versions, ...(embedding.state === 'done' ? vectors?.embedder.versions : {}) },
-      notes: { ...notes, chunk, usedOcr, durationMs, embedding: embedding.state, ...(embedding.message === undefined ? {} : { embeddingMessage: embedding.message }) },
+      notes: { ...notes, chunk, usedOcr, durationMs, ...(status === 'unreadable' ? withoutOcr : {}), embedding: embedding.state, ...(embedding.message === undefined ? {} : { embeddingMessage: embedding.message }) },
     });
     textIndex.add(contentHash, chunks);
     if (embedding.state === 'done') vectors?.index.add(contentHash, embedding.vectors);
@@ -210,6 +214,7 @@ export function openPipeline(options: PipelineOptions): Pipeline {
     const previous = notes['chunk'] as { characters?: number; overlap?: number } | undefined;
     if (previous?.characters !== chunk.characters || previous.overlap !== chunk.overlap) return true;
     if (Object.entries(versions).some(([name, version]) => record.versions[name] !== version)) return true;
+    if (notes['ocrReady'] === false) return ocrReady;
     if (record.status === 'failed') return RETRYABLE.has(notes['reason']) && Number(notes['attempts']) < MAXIMUM_ATTEMPTS;
     if (record.status === 'unsupported') return false;
     if (!textIndex.has(record.contentHash)) return true;

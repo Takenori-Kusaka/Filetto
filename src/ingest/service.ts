@@ -182,12 +182,12 @@ export async function startIngestion(options: IngestionOptions): Promise<Ingesti
   };
 
   /** 抽出器を開き、OCR のモデルをそろえる。そろわなくても取り込みは進める */
-  const prepareExtractor = async (): Promise<Extractor> => {
+  const prepareExtractor = async (): Promise<{ extractor: Extractor; ocrReady: boolean }> => {
     const opened = (parts.openExtractor ?? openExtractor)({ ...options.extract, ocrModelPath: path.join(options.modelPath, 'ocr') });
     extractor = opened;
     const warmup = await opened.extract({ name: path.basename(WARMUP_IMAGE), content: fs.readFileSync(WARMUP_IMAGE) });
-    if (warmup.status === 'failed') log(`OCR の準備に失敗しました。画像と、文字の層の無い PDF は読めません: ${messageOf(warmup.message)}`);
-    return opened;
+    if (warmup.status === 'failed') log(`OCR の準備に失敗しました。画像と、文字の層の無い PDF は読めません(次の起動でモデルがそろえば、やり直します): ${messageOf(warmup.message)}`);
+    return { extractor: opened, ocrReady: warmup.status !== 'failed' };
   };
 
   /** 一時的に読めなかった内容。次の走査の後に、列へ戻す */
@@ -240,7 +240,7 @@ export async function startIngestion(options: IngestionOptions): Promise<Ingesti
   const settled = new Promise<void>((resolve) => (settle = resolve));
 
   /** 取り込みを始める。leader でなくなっていたら何もしない */
-  const lead = (opened: Extractor): void => {
+  const lead = ({ extractor: opened, ocrReady }: { extractor: Extractor; ocrReady: boolean }): void => {
     if (isStopped() || role !== 'leader') return;
     // 前の leader が保存した分を入れてから、作り直すものを決める
     textIndex.sync();
@@ -256,6 +256,7 @@ export async function startIngestion(options: IngestionOptions): Promise<Ingesti
       textIndex,
       ...(embedder === undefined || vectorIndex === undefined ? {} : { vectors: { index: vectorIndex, embedder } }),
       chunk: options.chunk,
+      ocrReady,
     });
     if (options.trashed !== undefined) {
       cleaner = openCleaner({ catalog, derived, textIndex, ...(vectorIndex === undefined ? {} : { vectorIndex }), trashed: options.trashed });
