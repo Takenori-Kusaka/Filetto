@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 98,
+  "title": "feat: 標準入出力の MCP でも取り込み、同時に動く 2 つのうち 1 つだけが処理する(F-003 Task-5)",
+  "body": "## 対応タスク\n\nF-003 Task-5: 標準入出力の MCP だけで使っても取り込みを動かし、サーバーと同時に動かしても二重に処理しない。受入基準 46・47・48。\n\n## 変更の概要\n\n**実装の方針(コア機能の段階1)**: Takenori Kusaka が 2026-12-29 に、質問への回答「この案で進める」で選んだ。**方針の文は AI の担い手の案で、本人の言葉ではない。** 案の内容(Task-5 の分): 派生物の置き場に、取り込み中のプロセスの印を SQLite で持ち、一定の間隔で更新する。印を持つプロセスだけが取り込む。更新が途絶えたら(既定 30 秒)、もう一方が引き継ぐ。印を持たないプロセスは、取り込みの結果が変わったことを確かめて、自分の検索の索引を読み直す。\n\n- `src/ingest/lease.ts`: 取り込み中の印。5 秒ごとに更新し、30 秒途絶えたら引き継がれる\n- `src/index/change-detector.ts`: 別のプロセスが索引を変えたことに気づく\n- 印を持たない側は、派生物を消さない・書かない\n\n**案と違う所(AI の担い手の作業上の選択)**: 案では「定期的に確かめて読み直す」としたが、**検索のたびに変化を確かめて読み直す**ようにした。遅れが、確かめる間隔の分だけ減る。\n\n**既存のテストの変更**: `tests/server/start-ingestion.test.ts` の「--mcp-stdio では、取り込みを始めない」を削除した。承認済みの基準 48(標準入出力の MCP でも取り込む)で、振る舞いが変わるため。テストの失敗を通すための変更ではない。\n\n**テストと実装の分離**: 新しいテスト(`tests/server/shared-ingestion.test.ts` ほか)は、公開の形と約束だけを渡した別のエージェントが書いた。\n\n**確かめていないこと**: 別々の OS プロセスでの動き(1 つのプロセスの中で 2 つ起動して確かめた)、まっさらな保管領域での同時の起動、OS が止まって印の更新だけが遅れた場合の一時的な重なり(同じ内容を 2 回処理しうるが、派生物は内容のハッシュごとに置き換わる)。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - 関わる範囲(tests/server・tests/ingest・tests/index): 369 件通過\n> - 変異試験(`lease.ts`・`change-detector.ts`): 86.84(検出 33 / 38。生き残った 5 件はそのまま残している)\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n確定した者: 区分は、派生物(作り直せる)の処理の重なりを防ぐ変更で、原本・台帳のデータの形を変えないものとして AI の担い手が書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-003 / Task-5\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "feature/F-003-task-5",
+  "merge_commit_sha": "2f2fe9f06b3a278eda38666a286fe2951eb86c82",
+  "head_sha": "c3bdfc04f0b1c63f468652ac134d45742a7cccef",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-29T10:43:41Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-29T10:43:56Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 162431220009,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-29T10:43:33Z",
+      "head_sha": "c3bdfc04f0b1c63f468652ac134d45742a7cccef",
+      "runs": [
+        {
+          "id": 52502822815,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
