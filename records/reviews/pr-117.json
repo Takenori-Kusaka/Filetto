@@ -1,0 +1,58 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 117,
+  "title": "chore: AI の担い手を宣言し、例外 D-005 を返却済みにする",
+  "body": "## 対応タスク\n\n2026-12-30 の 2 つの決定を写す。担い手の宣言と、例外承認 D-005 の返却。\n\n## 変更の概要\n\n- `process.config.json` ほか: 開発者(検証者)の席の AI の担い手を Claude Opus 5.6 と宣言した。`/process-change`(種別 performer)で書き換え、手では編集していない。運用形態は協働のまま。D-0 の版が 1.1 から 1.2 へ上がる\n- `docs/debt-ledger.md`: D-005 を返却済みにした。対象は旧リポジトリの PR #162 で、いまのリポジトリには無い\n\nどちらも Takenori Kusaka が質問への回答で決めた。\n\n**残ること**: 担い手の適合性確認は行っていない(協働が上限のまま)。D-0 の承認の記録は版 1.1 を対象としていて、1.2 の承認の記録は無い。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - 適用の前の差分: 失効するもの・未達の発生・統制を緩める変更は、いずれも「なし」\n> - 契約検査は整合、check-d0 はエラーなし\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR3\n\n確定した者: 区分は、宣言と記録だけの変更として AI の担い手が書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "chore/declare-performer",
+  "merge_commit_sha": "719296fc42466d49456041c12fb99c6e5756cad0",
+  "head_sha": "058c9b68f48b418a675c2a03e5961be44bafa564",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-29T22:14:26Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-29T22:14:42Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 162849461113,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-29T22:14:15Z",
+      "head_sha": "058c9b68f48b418a675c2a03e5961be44bafa564",
+      "runs": [
+        {
+          "id": 52624130191,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [
+    {
+      "author_association": "OWNER",
+      "body": "**この確認は、AI維持管理者・開発者・事業決裁者の席の責任者 Takenori Kusaka が質問のツール(AskUserQuestion)への回答で行ったものです。AI の担い手(Claude Code のセッション)が、質問の文と選ばれた回答を写しています。** 回答の日: 2026-12-30。\n\n1. 質問(要旨): 「【AI維持管理者の決定: AI の担い手の宣言】…宣言しても、判定や決定をする人は変わりません。モデルを替えるたびに、宣言の更新が要ります。」 — 選択肢: 開発者の席に Opus 5.6 を宣言する (Recommended) / 宣言しない。AI の担い手の推奨が付いていました\n   - 回答(原文): 「開発者の席に Opus 5.6 を宣言する (Recommended)」\n2. 質問(要旨): 「【事業決裁者の決定: 期限の切れた例外承認 D-005】…期限は 2026-11-11 で、状態は『未返却』のままです。…いまの Filetto に PR #162 はありません。」 — 選択肢: 返却済みにする / 期限を延ばして承認し直す / いまは決めない。推奨は付けていません\n   - 回答(原文): 「返却済みにする」\n\nD-0 の版が 1.2 へ上がることは、質問の文には書いていませんでした。\n",
+      "commit_id": "058c9b68f48b418a675c2a03e5961be44bafa564",
+      "id": 6552090190,
+      "state": "COMMENTED",
+      "submitted_at": "2026-12-29T22:07:18Z",
+      "user": {
+        "id": 22556919,
+        "login": "Takenori-Kusaka",
+        "type": "User"
+      },
+      "edited_by": null
+    }
+  ],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
