@@ -880,11 +880,39 @@ export interface components {
             /** @description 内容の版。内容が変わると変わる。ファイルの識別子ではない */
             revision: string;
             files: components["schemas"]["DocumentFile"][];
+            location: components["schemas"]["Location"];
+            notes: components["schemas"]["Note"][];
         };
         DocumentFile: {
             id: string;
             name: string;
             path: string;
+        };
+        Location: {
+            /** @enum {string} */
+            status: "known";
+            /** @description 最初の位置の、人に見せる名前 */
+            label: string;
+            /** @description 原本内の位置。kind ごとに欄が違う(page-box: page, box / image-quad: points / sheet-cell: sheet, row, columns / slide: slide / ordinal: index) */
+            positions: ({
+                kind: string;
+            } & {
+                [key: string]: string | number | number[];
+            })[];
+            /** @description 本文(/api/documents/{id}/text)の上の範囲 */
+            range: {
+                start: number;
+                length: number;
+            };
+        } | {
+            /** @enum {string} */
+            status: "unknown";
+        };
+        Note: {
+            /** @enum {string} */
+            code: "unreadable" | "glyph-remaining";
+            message: string;
+            location: components["schemas"]["Location"];
         };
         DocumentText: {
             id: string;

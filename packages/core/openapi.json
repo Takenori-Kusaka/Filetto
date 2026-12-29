@@ -300,13 +300,24 @@
             "items": {
               "$ref": "#/components/schemas/DocumentFile"
             }
+          },
+          "location": {
+            "$ref": "#/components/schemas/Location"
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Note"
+            }
           }
         },
         "required": [
           "text",
           "score",
           "revision",
-          "files"
+          "files",
+          "location",
+          "notes"
         ]
       },
       "DocumentFile": {
@@ -326,6 +337,115 @@
           "id",
           "name",
           "path"
+        ]
+      },
+      "Location": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "known"
+                ]
+              },
+              "label": {
+                "type": "string",
+                "description": "最初の位置の、人に見せる名前"
+              },
+              "positions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ],
+                  "additionalProperties": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        }
+                      }
+                    ]
+                  }
+                },
+                "description": "原本内の位置。kind ごとに欄が違う(page-box: page, box / image-quad: points / sheet-cell: sheet, row, columns / slide: slide / ordinal: index)"
+              },
+              "range": {
+                "type": "object",
+                "properties": {
+                  "start": {
+                    "type": "number"
+                  },
+                  "length": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "start",
+                  "length"
+                ],
+                "description": "本文(/api/documents/{id}/text)の上の範囲"
+              }
+            },
+            "required": [
+              "status",
+              "label",
+              "positions",
+              "range"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "unknown"
+                ]
+              }
+            },
+            "required": [
+              "status"
+            ]
+          }
+        ]
+      },
+      "Note": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "unreadable",
+              "glyph-remaining"
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "location": {
+            "$ref": "#/components/schemas/Location"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "location"
         ]
       },
       "DocumentText": {

@@ -298,6 +298,20 @@ const versionContentRoute = createRoute({
 /** 検索語の字数の上限(コードポイント) */
 const MAXIMUM_QUERY_LENGTH = 1000;
 
+const LocationSchema = z
+  .union([
+    z.object({
+      status: z.literal('known'),
+      label: z.string().openapi({ description: '最初の位置の、人に見せる名前' }),
+      positions: z
+        .array(z.object({ kind: z.string() }).catchall(z.union([z.string(), z.number(), z.array(z.number())])))
+        .openapi({ description: '原本内の位置。kind ごとに欄が違う(page-box: page, box / image-quad: points / sheet-cell: sheet, row, columns / slide: slide / ordinal: index)' }),
+      range: z.object({ start: z.number(), length: z.number() }).openapi({ description: '本文(/api/documents/{id}/text)の上の範囲' }),
+    }),
+    z.object({ status: z.literal('unknown') }),
+  ])
+  .openapi('Location');
+
 const searchRoute = createRoute({
   method: 'get',
   path: '/api/search',
@@ -332,6 +346,8 @@ const searchRoute = createRoute({
                     score: z.number(),
                     revision: z.string().openapi({ description: '内容の版。内容が変わると変わる。ファイルの識別子ではない' }),
                     files: z.array(z.object({ id: z.string(), name: z.string(), path: z.string() }).openapi('DocumentFile')),
+                    location: LocationSchema,
+                    notes: z.array(z.object({ code: z.enum(['unreadable', 'glyph-remaining']), message: z.string(), location: LocationSchema }).openapi('Note')),
                   })
                   .openapi('SearchHit'),
               ),
@@ -594,7 +610,7 @@ export function createApp(deps: AppDeps): Hono {
     if (deps.documents === undefined) return documentsUnavailable(c) as never;
     const { q, limit } = c.req.valid('query');
     const result = await deps.documents.search(q, limit === undefined ? {} : { limit: Number(limit) });
-    return c.json({ ...result, unprocessed: [...result.unprocessed], hits: result.hits.map((hit) => ({ ...hit, files: [...hit.files] })) }, 200);
+    return c.json(result as never, 200) as never;
   });
 
   const documentsUnavailable = (c: Context): Response => fail(c, 503, 'search-unavailable', '文書の検索を使えません');

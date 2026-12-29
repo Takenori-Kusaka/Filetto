@@ -1,0 +1,13 @@
+{
+  "notes": {
+    "unreadable": "{where}の文字を、私は読み取れませんでした",
+    "glyph-remaining": "{where}に、私が日本語の字へ直せなかった字が残っています"
+  },
+  "positions": {
+    "page-box": "{page}ページ",
+    "image-quad": "画像の中",
+    "sheet-cell": "シート「{sheet}」の{row}行目",
+    "slide": "スライド{slide}",
+    "ordinal": "{index+1}番目の段落"
+  }
+}
