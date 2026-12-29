@@ -1,6 +1,6 @@
 # Filetto
 
-<!-- license: code=AGPL-3.0-or-later docs=CC-BY-4.0 -->
+<!-- license: code=MIT docs=MIT -->
 
 **人にも AI にも検索可能なファイル倉庫。** 自分の PC に 1 コマンドで立てられ、**ファイルを置いた瞬間から検索できるようになります。**
 
@@ -47,4 +47,4 @@ Node.js 26 以上で動きます。始め方、AI(MCP)からの使い方、設�
 
 ## ライセンス
 
-コードは AGPL-3.0-or-later([LICENSE](LICENSE))、文書は CC BY 4.0([LICENSE-docs](LICENSE-docs))です。第三者の帰属は [NOTICE](NOTICE) にあります。
+コードも文書も MIT License です([LICENSE](LICENSE))。依存する第三者の部品は、それぞれのライセンスに従います。

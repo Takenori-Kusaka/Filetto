@@ -2,6 +2,7 @@
   "name": "@filetto/vue",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "Filetto のコアの状態を、Vue の反応性へつなぐアダプタ",
   "exports": {
