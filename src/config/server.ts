@@ -51,8 +51,9 @@ export function loadServerConfig(env: Readonly<Record<string, string | undefined
   let basePath = '';
   const rawBasePath = env[ENV_BASE_PATH];
   if (rawBasePath !== undefined && rawBasePath !== '') {
-    if (!rawBasePath.startsWith('/') || rawBasePath.includes('..')) invalid.push(ENV_BASE_PATH);
-    else basePath = rawBasePath.replace(/\/+$/, '');
+    basePath = rawBasePath.replace(/\/+$/, '');
+    // // や /\ で始まる値は、ブラウザがよそのホストと読む
+    if (!rawBasePath.startsWith('/') || rawBasePath.includes('..') || basePath.includes('//') || basePath.includes('\\')) invalid.push(ENV_BASE_PATH);
   }
 
   if (invalid.length > 0) throw new ConfigError(invalid);
