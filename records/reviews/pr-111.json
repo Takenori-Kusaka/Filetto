@@ -1,0 +1,58 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 111,
+  "title": "ci: 配布のコンテナの通しの試験を、週 1 回流す",
+  "body": "## 対応タスク\n\nF-005 の計画にある、コンテナの通しの試験の定期実行。\n\n## 変更の概要\n\n- `.github/workflows/container-weekly.yml`: 毎週月曜 5 時半ごろ(日本時間)に、イメージを作って `scripts/container/verify.mjs` を流す。失敗したら Issue を開く。PR の必須チェックにはしない\n- `scripts/gate/test-template-copy.mjs`: 採用者が足した道具の置き場として `scripts/container` と `scripts/licenses` を除く。加えないと、定期の自己試験が失敗する。ほかの置き場は今までどおり見る\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - Windows 11 の Docker Desktop で、基準 1〜9 が通過\n> - GitHub の Linux 上での実行と、失敗時に Issue を開く動きは、まだ確かめていない。取り込んだ後に手動で 1 回起動する\n> - test-template-copy は 13/13、test-edition-end は 116 件が期待と一致\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n確定した者: 区分は、Issue への書き込みの権限を持つ定期実行を足す変更として AI の担い手が書いた。名簿に、作成を指示した者以外の人はいない\n\n## 統制の設定の陰性の確認(統制の設定を変えるときだけ書く)\n\n通した違反の場面: (1) compose.yaml のポートの公開先を全アドレスに広げて verify.mjs を流した(基準 2 が失敗、終了コード 1)。(2) scripts/newtool に製品のコードを置いて試験を流した(終了コード 1)。場面を実際に流したのは AI の担い手で、記入は本人の回答による\n結果: 止まった\n確かめた者: Takenori Kusaka\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "ci/container-weekly",
+  "merge_commit_sha": "ae3a5ff778ca2ddb4f978ebaef0a42baad85dd7d",
+  "head_sha": "8c0e6144af1088e4270b209c74848157d1ca146e",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-29T13:45:25Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-29T13:45:43Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 162532469873,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-29T13:45:17Z",
+      "head_sha": "8c0e6144af1088e4270b209c74848157d1ca146e",
+      "runs": [
+        {
+          "id": 52532381888,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [
+    {
+      "author_association": "OWNER",
+      "body": "**この確認は、AI維持管理者の席の責任者 Takenori Kusaka が質問のツール(AskUserQuestion)への回答で行ったものです。AI の担い手(Claude Code のセッション)が、質問の文と選ばれた回答を写しています。** 回答の日: 2026-12-29。質問には AI の担い手の推奨が付いていました。\n\n- 質問(要旨): 「【AI維持管理者の確認: 配布のコンテナの週次の検査】…(1) 新しいワークフロー container-weekly.yml…失敗したら Issue を開く(Issue への書き込みの権限を持つ)。PR の必須チェックにはしない。(2) テンプレートの試験 test-template-copy.mjs の除外の一覧に、足した道具の置き場 scripts/container と scripts/licenses を加える…陰性の確認として次を記入してよいですか。『(1) compose.yaml のポートの公開先を全アドレスに広げて verify.mjs を流した → 止まった(基準 2 が失敗、終了コード 1)。(2) scripts/newtool に製品のコードを置いて試験を流した → 止まった(終了コード 1) / 確かめた者: Takenori Kusaka』(実際に流したのは AI です。…)」 — 選択肢: この内容で取り込む (Recommended) / 内容を直す\n- 回答(原文): 「この内容で取り込む (Recommended)」\n",
+      "commit_id": "8c0e6144af1088e4270b209c74848157d1ca146e",
+      "id": 6545649345,
+      "state": "COMMENTED",
+      "submitted_at": "2026-12-29T13:37:35Z",
+      "user": {
+        "id": 22556919,
+        "login": "Takenori-Kusaka",
+        "type": "User"
+      },
+      "edited_by": null
+    }
+  ],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
