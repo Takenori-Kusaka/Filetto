@@ -112,6 +112,7 @@ const EntrySchema = z
     kind: z.enum(['file', 'directory']),
     size: z.number(),
     modifiedAt: z.string(),
+    id: z.string().optional(),
   })
   .openapi('Entry');
 
@@ -646,7 +647,7 @@ export function createApp(deps: AppDeps): Hono {
     // 検査を先に行う。外を指すパスでは、ディスクに触れない(基準31)
     const path = partsOf(c).source.resolve(c.req.valid('query').path ?? '');
     const entries = await partsOf(c).source.list(path);
-    return c.json({ path, entries: entries.map((entry) => ({ ...entry })) }, 200);
+    return c.json({ path, entries: entries.map((entry) => ({ ...entry, ...(entry.kind === 'file' && partsOf(c).fileKeys !== undefined ? { id: partsOf(c).fileKeys?.assign(entry.path) } : {}) })) }, 200);
   });
 
   api.openapi(deleteFileRoute, async (c) => {
