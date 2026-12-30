@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 125,
+  "title": "fix: 後始末の間に消されたファイルの派生物を残す(F-002 Task-9)",
+  "body": "## 対応タスク\n\nF-002 Task-9 の修正(基準 5)。派生物の後始末と削除が重なると、まだ要る派生物を消すことがある。\n\n## 変更の概要\n\n- `src/ingest/cleaner.ts`: ゴミ箱の内容を調べる前と後の、両方の一覧に在るファイルの派生物を残す。これまでは、調べている間に消されたファイルが「ゴミ箱にも一覧にも無い」と見えていた\n- `tests/ingest/cleaner.test.ts`: この場合のテストを足した。いまあるテストは変えていない\n- `docs/defect-ledger.md`: 別に見つかった不具合 DF-005(バージョンの保管の、混雑時の一過性の失敗)を載せた。この PR では直していない\n\n影響していた範囲: 原本・ゴミ箱・バージョンは失われない。復元すると、派生物は作り直される。\n\n**残っている弱点**: 削除の操作の途中(一覧から外した後、ゴミ箱の台帳へ載せる前)に後始末の全部が収まると、同じことが起きる隙間が残る。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - 全体のテストで `tests/server/start-ingestion.test.ts` の F-002/AC-5 が 1 回落ちたことから見つけた\n> - 足したテストは、直す前に落ち、直した後に通った。`tests/ingest` と `tests/server` の 293 件が通過\n> - テストと修正は同じ AI の担い手が書いた\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n確定した者: 区分は、派生物を消す処理に触れる変更として AI の担い手が書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-002 / Task-9\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "fix/cleaner-race",
+  "merge_commit_sha": "ef51c8fa954dc493395377e00c01c3f8fad36cd2",
+  "head_sha": "0aebb9646bcc43f2c383428aa1495760d7eb91b9",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-30T02:11:59Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-30T02:12:15Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 162968181278,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-30T02:11:49Z",
+      "head_sha": "0aebb9646bcc43f2c383428aa1495760d7eb91b9",
+      "runs": [
+        {
+          "id": 52659812066,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
