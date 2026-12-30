@@ -660,8 +660,10 @@ const UI_CONTENT_TYPES: Readonly<Record<string, string>> = {
 /**
  * 画面を、ほかのオリジンのページの枠の中へ埋め込ませない。読み込むのは、自分のオリジンの資産だけ。
  * 'wasm-unsafe-eval' は、スキャンした PDF の画像を復号する部品(pdf.js の WebAssembly)に要る。文字列からの JavaScript の実行は許さない
+ * style-src の hash は「中身が空の style 要素」だけを指す。Fluent UI は空の要素を作り、規則をスクリプト(CSSOM)から足す。中身を持つ style 要素は許さない
  */
-const UI_CSP = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; frame-ancestors 'self'";
+const EMPTY_STYLE_HASH = `'sha256-${createHash('sha256').digest('base64')}'`;
+const UI_CSP = `default-src 'self'; style-src 'self' ${EMPTY_STYLE_HASH}; script-src 'self' 'wasm-unsafe-eval'; frame-ancestors 'self'`;
 
 /** 要求のパスから、uiDir からの相対のパス(assets/…)を取り出す。解釈できなければ null */
 function uiAssetPath(requestPath: string, basePath: string): string | null {

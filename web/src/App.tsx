@@ -1,0 +1,105 @@
+// 同梱の画面の全体。タブと、タブが分け合うもの(操作・切り取った項目・フォルダーの木・知らせ)を持つ
+import { Button, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle, FluentProvider, Tab, TabList, webDarkTheme, webLightTheme } from '@fluentui/react-components';
+import { AddRegular, DismissRegular } from '@fluentui/react-icons';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import type { ReactNode } from 'react';
+import type { Answer, Outcome } from './actions';
+import { loadFolders, operations, trash } from './client';
+import type { Folder } from './client';
+import { FolderIcon } from './icons';
+import { ROOT_NAME } from './names';
+import { Workspace } from './Workspace';
+import type { Clip, Shared } from './Workspace';
+
+const DARK = window.matchMedia('(prefers-color-scheme: dark)');
+const watchDark = (listener: () => void): (() => void) => {
+  DARK.addEventListener('change', listener);
+  return () => DARK.removeEventListener('change', listener);
+};
+
+interface OpenTab {
+  readonly id: number;
+  readonly start: string;
+  readonly title: string;
+}
+
+export function App(): ReactNode {
+  const isDark = useSyncExternalStore(watchDark, () => DARK.matches);
+  const [tabs, setTabs] = useState<readonly OpenTab[]>([{ id: 0, start: '', title: ROOT_NAME }]);
+  const [current, setCurrent] = useState(0);
+  const [folders, setFolders] = useState<Folder>({ path: '', name: '', folders: [] });
+  const [clip, setClip] = useState<Clip | null>(null);
+  const [{ notice, problem }, setNews] = useState({ notice: '', problem: '' });
+  const [version, setVersion] = useState(0);
+  const [question, setQuestion] = useState<{ readonly names: readonly string[]; readonly answer: (answer: Answer) => void } | null>(null);
+
+  const say = useCallback((text: string, trouble = ''): void => setNews({ notice: text, problem: trouble }), []);
+  const readAround = useCallback((): void => {
+    void loadFolders().then(setFolders);
+    void trash.load();
+  }, []);
+  useEffect(readAround, [readAround]);
+  const reload = useCallback((): void => {
+    readAround();
+    setVersion((now) => now + 1);
+  }, [readAround]);
+  const perform = useCallback(async (run: () => Promise<Outcome>): Promise<Outcome | null> => {
+    if (operations.getState().running) return null;
+    say('');
+    const outcome = await run();
+    say(outcome.message, outcome.problem);
+    reload();
+    return outcome;
+  }, [say, reload]);
+  const ask = useCallback((names: readonly string[]): Promise<Answer> => new Promise((resolve) => setQuestion({ names, answer: (answer) => { setQuestion(null); resolve(answer); } })), []);
+  const shared: Shared = { folders, clip, setClip, notice, problem, say, perform, ask, version, reload };
+
+  const openTab = (start: string): void => {
+    const id = Math.max(...tabs.map((tab) => tab.id)) + 1;
+    setTabs([...tabs, { id, start, title: ROOT_NAME }]);
+    setCurrent(id);
+    say('');
+  };
+  const closeTab = (): void => {
+    const at = tabs.findIndex((tab) => tab.id === current);
+    const rest = tabs.filter((tab) => tab.id !== current);
+    setTabs(rest);
+    setCurrent((rest[at] ?? rest[at - 1] ?? tabs[0])?.id ?? 0);
+  };
+  const answerButton = (label: string, answer: Answer, isMain = false): ReactNode => <Button appearance={isMain ? 'primary' : 'secondary'} onClick={() => question?.answer(answer)}>{label}</Button>;
+
+  return (
+    <FluentProvider theme={isDark ? webDarkTheme : webLightTheme}>
+      {/* FluentProvider のクラスはメニューとダイアログの入れ物にも写るので、寸法は内側の要素に付ける */}
+      <div className="explorer">
+        <div className="tabs">
+          <TabList aria-label="タブ" size="small" selectedValue={current} onTabSelect={(_event, data) => setCurrent(data.value as number)}>
+            {tabs.map((tab) => <Tab key={tab.id} value={tab.id} icon={<FolderIcon />}>{tab.title}</Tab>)}
+          </TabList>
+          <Button appearance="subtle" size="small" aria-label="タブを閉じる" title="タブを閉じる" icon={<DismissRegular />} disabled={tabs.length === 1} onClick={closeTab} />
+          <Button appearance="subtle" size="small" aria-label="新しいタブ" title="新しいタブ" icon={<AddRegular />} onClick={() => openTab('')} />
+        </div>
+        {tabs.map((tab) => (
+          <Workspace key={tab.id} active={tab.id === current} start={tab.start} shared={shared} onOpenTab={openTab} onTitle={(title) => setTabs((now) => now.map((item) => (item.id === tab.id ? { ...item, title } : item)))} />
+        ))}
+      </div>
+      <Dialog open={question !== null} onOpenChange={(_event, data) => { if (!data.open) question?.answer('cancel'); }}>
+        <DialogSurface>
+          <DialogBody>
+            <DialogTitle>同じ名前の項目があります</DialogTitle>
+            <DialogContent>
+              <p>行き先に、同じ名前の項目が {question?.names.length} 個あります。置き換えられる項目は、ごみ箱へ入ります。</p>
+              <ul className="same-names">{question?.names.map((name) => <li key={name}>{name}</li>)}</ul>
+            </DialogContent>
+            <DialogActions fluid>
+              {answerButton('置き換える', 'replace', true)}
+              {answerButton('スキップ', 'skip')}
+              {answerButton('両方とも残す', 'both')}
+              {answerButton('キャンセル', 'cancel')}
+            </DialogActions>
+          </DialogBody>
+        </DialogSurface>
+      </Dialog>
+    </FluentProvider>
+  );
+}
