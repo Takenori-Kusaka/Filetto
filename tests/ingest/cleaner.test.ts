@@ -116,4 +116,26 @@ describe('使われなくなった派生物の後始末(openCleaner)', () => {
     target.trashed = new Set();
     expect(await cleaner.run()).toEqual([A]);
   });
+
+  it.each([
+    ['消された', [file('a.txt', A)], []],
+    ['復元された', [], [file('a.txt', A)]],
+  ])('F-002/AC-5 ゴミ箱の内容を調べている間に%sファイルの派生物は、消さない', async (_name, before, after) => {
+    const target = world(before, new Set(), [A]);
+    const cleaner = openCleaner({
+      catalog: { files: () => target.files },
+      derived: target.derived,
+      textIndex: target.textIndex,
+      trashed: {
+        hashes: async () => {
+          target.files = after;
+          return new Set();
+        },
+      },
+    });
+
+    expect(await cleaner.run()).toEqual([]);
+    expect(target.derived.hashes()).toEqual([A]);
+    expect(target.textIndex.hashes()).toEqual([A]);
+  });
 });
