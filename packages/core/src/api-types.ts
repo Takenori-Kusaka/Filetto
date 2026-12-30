@@ -1456,6 +1456,8 @@ export interface components {
              * @enum {string}
              */
             mode: "hybrid" | "text-only";
+            /** @description 起動してから最初の走査が済んでいない。在る文書が、候補にも未処理にも出ないことが在る */
+            preparing: boolean;
             /** @description 未処理のファイルの数 */
             pending: number;
             /** @description 抽出に失敗したファイルの数 */

@@ -51,6 +51,8 @@ export interface Ingestion {
   readonly search: DocumentSearch;
   status(): IngestionStatus;
   role(): IngestionRole;
+  /** 起動してから最初の走査を終えていないか。true の間は、在る文書が候補にも未処理にも出ないことが在る */
+  preparing(): boolean;
   /** 未処理のファイルと、抽出に失敗したファイル(path の昇順)。対象外の形式は入れない */
   unprocessed(): readonly UnprocessedFile[];
   /** 一覧に在るファイルと、その処理の結果(処理待ちなら無い)。一覧に無ければ undefined */
@@ -103,6 +105,13 @@ const STOP_GRACE_MS = 1000;
 /** 派生物の大きさの、原本に対する割合の目安。超えたら記録する */
 const MAXIMUM_DERIVED_RATIO = 0.5;
 
+/** 大きさを、読みやすい単位で書く */
+function sizeText(bytes: number): string {
+  if (bytes < 1024) return `${bytes} バイト`;
+  const step = Math.min(3, Math.floor(Math.log2(bytes) / 10));
+  return `${(bytes / 1024 ** step).toFixed(1)} ${['', 'KB', 'MB', 'GB'][step]}`;
+}
+
 const DEFAULT_LEASE_MS = 30_000;
 const DEFAULT_LEASE_INTERVAL_MS = 5_000;
 
@@ -117,6 +126,8 @@ export async function startIngestion(options: IngestionOptions): Promise<Ingesti
   /** 取り込むのは leader だけ。follower は、leader の保存したものを検索する */
   let role: IngestionRole = lease.renew() ? 'leader' : 'follower';
   let phase: IngestionStatus['phase'] = 'preparing';
+  /** 最初の走査を終えたか。ほかのプロセスが取り込んでいるときは、索引を使えるようになったら true にする(その走査が済んだかは分からない) */
+  let scanned = false;
   let embedding: IngestionStatus['embedding'] = 'preparing';
   let embedder: Embedder | undefined;
   let vectorIndex: SharedVectorIndex | undefined;
@@ -202,6 +213,7 @@ export async function startIngestion(options: IngestionOptions): Promise<Ingesti
 
   const scan = async (): Promise<ScanReport> => {
     const report = await catalog.scan();
+    scanned = true;
     for (const { path: target, message } of report.failed) log(`原本を読めません(次の走査でやり直します): ${target} ${messageOf(message)}`);
     for (const { path: target, message } of (await keeper?.run())?.failed ?? []) log(`バージョンを保管できません(次の走査でやり直します): ${target} ${messageOf(message)}`);
     for (const contentHash of unread) catalog.requeue(contentHash);
@@ -215,10 +227,10 @@ export async function startIngestion(options: IngestionOptions): Promise<Ingesti
     const originals = catalog.files().reduce((sum, file) => sum + file.size, 0);
     if (sizeReported || originals === 0) return;
     const row = derived.ledger.get<{ bytes: number }>('SELECT page_count * page_size AS bytes FROM pragma_page_count(), pragma_page_size()');
-    const ratio = Number(row?.bytes ?? 0) / originals;
-    if (ratio <= MAXIMUM_DERIVED_RATIO) return;
+    const bytes = Number(row?.bytes ?? 0);
+    if (bytes / originals <= MAXIMUM_DERIVED_RATIO) return;
     sizeReported = true;
-    log(`派生物の大きさが、原本の 50% を超えました: 約 ${Math.round(ratio * 100)}%`);
+    log(`派生物の大きさが、原本の 50% を超えました: 派生物 ${sizeText(bytes)}、原本 ${sizeText(originals)}`);
   };
 
   /** 走査のたびに、列が空になるまで処理してから後始末をする。処理の途中の走査で増えた分は、同じ流れが拾う */
@@ -299,6 +311,7 @@ export async function startIngestion(options: IngestionOptions): Promise<Ingesti
     if (opened !== undefined) lead(opened);
     if (role === 'leader') return;
     phase = 'running';
+    scanned = true;
     settle();
   })().catch(reportFailure);
 
@@ -327,6 +340,7 @@ export async function startIngestion(options: IngestionOptions): Promise<Ingesti
   return Object.freeze({
     search,
     role: () => role,
+    preparing: () => !scanned,
     status: () => ({ phase, pending: isStopped() ? 0 : catalog.pendingCount(), embedding }),
     unprocessed(): readonly UnprocessedFile[] {
       const pending = new Set(catalog.pendingPaths());

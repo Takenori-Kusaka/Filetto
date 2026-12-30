@@ -6,6 +6,7 @@ export const MESSAGES = {
   hitsLabel: '見つかった箇所',
   found: (count: number): string => `${count} 件見つかりました`,
   notFound: (query: string): string => `「${query}」は見つかりませんでした`,
+  preparing: '文書を読み込む準備をしています。少し待ってから、もう一度検索してください',
   textOnly: 'いまは、言葉の一致だけで探しています',
   unprocessed: (count: number): string => `まだ検索できないファイルが ${count} 件あります`,
   unprocessedRest: (count: number): string => `ほか ${count} 件`,
