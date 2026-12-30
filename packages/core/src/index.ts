@@ -20,4 +20,6 @@ export type {
   ListProps,
   RowProps,
 } from './file-browser.js';
+export type { CopyItem, FileOperationItem, FileOperationKind, FileOperations, FileOperationsState, MoveItem, RemoveItem, UploadFile } from './file-operations.js';
+export type { FileVersion, VersionList, VersionListState } from './version-list.js';
 export type { Trash, TrashItem, TrashState } from './trash.js';
