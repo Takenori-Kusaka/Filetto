@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 121,
+  "title": "fix: 混んでいるときの、保管の直後の読み直しを延ばす(F-001 Task-10)",
+  "body": "## 対応タスク\n\nF-001 Task-10 の修正。混んでいる PC で、バージョンの保管が「Not found」で失敗することがある。\n\n## 変更の概要\n\n- `src/version/lore/lore-version-store.ts`: 保管の直後の読み出しのやり直しを、合わせて約 0.2 秒(5 回)から約 2.5 秒(8 回)へ延ばした。間隔は 2 倍ずつ延ばす\n\nLore は、書き込みの完了を通知した後も索引の書き出しを続けるため、直後の読み出しが一過性に失敗する(S0-026)。2026-12-30 に、コンテナの作成とテストを同時に流していたとき、手元のテストが 2 回、この誤り(`Lore error 79: Not found`・`80: Address not found`)で落ちた。\n\n**確かめていないこと**: 失敗を狙って再現できていないので、延ばしたことで無くなったとは言えない。同じ日に別の失敗(消す操作の `Failed opening packstore file`)が 1 回あり、こちらは書き込みの側なので、この変更では直らない。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `tests/version` の 128 件が通過\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR2\n\n確定した者: 区分は、バージョンの保管に触れる変更として AI の担い手が書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-001 / Task-10\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "fix/lore-read-retry",
+  "merge_commit_sha": "8cdfac643b7d7caf63a9407b2724b2f81f8bd71f",
+  "head_sha": "88d4d94abea7f8e7aec6524780864eade4984bff",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-30T01:08:17Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-30T01:08:35Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 162938721936,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-30T01:08:02Z",
+      "head_sha": "88d4d94abea7f8e7aec6524780864eade4984bff",
+      "runs": [
+        {
+          "id": 52650914957,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
