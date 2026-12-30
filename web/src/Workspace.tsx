@@ -105,7 +105,9 @@ export function Workspace({ active, start, shared, onTitle, onOpenTab }: { activ
         const state = search.getState();
         // 続けて検索したときは、最後の検索が終わってから知らせる
         if (state.loading) return;
-        say(state.error !== null ? '' : state.hits.length === 0 ? MESSAGES.notFound(state.query) : MESSAGES.found(state.hits.length));
+        if (state.error !== null) say('');
+        else if (state.hits.length > 0) say(MESSAGES.found(state.hits.length));
+        else say(state.preparing ? MESSAGES.preparing : MESSAGES.notFound(state.query));
       });
     }
   }, [browser, search, say]);

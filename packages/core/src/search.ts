@@ -35,6 +35,8 @@ export interface DocumentSearchState {
   /** 1 回でも検索が成功したか */
   readonly searched: boolean;
   readonly mode: 'hybrid' | 'text-only' | null;
+  /** サーバーが起動の直後で、文書を読み終えていないときだけ true。在る文書が、hits にも unprocessed にも出ないことが在る */
+  readonly preparing?: boolean | undefined;
   /** まだ処理していないファイルの数 */
   readonly pending: number;
   /** 読み取りに失敗したファイルの数 */
@@ -74,7 +76,7 @@ const REDUCED_CHARACTERS = 1000;
 /** 原本を描いて示す位置の種類 */
 const DRAWN_KINDS: ReadonlySet<string> = new Set(['page-box', 'image-quad']);
 
-type SearchBody = Pick<DocumentSearchState, 'pending' | 'failed' | 'unprocessed' | 'hits'> & { readonly mode: 'hybrid' | 'text-only' };
+type SearchBody = Pick<DocumentSearchState, 'preparing' | 'pending' | 'failed' | 'unprocessed' | 'hits'> & { readonly mode: 'hybrid' | 'text-only' };
 
 function searchBodyOf(body: unknown): SearchBody | null {
   const candidate = body as Partial<SearchBody> | null;
@@ -83,6 +85,8 @@ function searchBodyOf(body: unknown): SearchBody | null {
   if (typeof candidate.pending !== 'number' || typeof candidate.failed !== 'number') return null;
   return {
     mode: candidate.mode,
+    // 前の版のサーバーの応答には無い
+    preparing: candidate.preparing === true ? true : undefined,
     pending: candidate.pending,
     failed: candidate.failed,
     unprocessed: candidate.unprocessed,

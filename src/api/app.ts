@@ -487,6 +487,7 @@ const searchRoute = createRoute({
           schema: z
             .object({
               mode: z.enum(['hybrid', 'text-only']).openapi({ description: 'text-only は、埋め込みを使えず全文検索だけで返したとき' }),
+              preparing: z.boolean().openapi({ description: '起動してから最初の走査が済んでいない。在る文書が、候補にも未処理にも出ないことが在る' }),
               pending: z.number().openapi({ description: '未処理のファイルの数' }),
               failed: z.number().openapi({ description: '抽出に失敗したファイルの数' }),
               unprocessed: z.array(z.object({ path: z.string(), reason: z.string().openapi({ description: "'pending' は処理待ち。ほかは失敗の種別" }) })),
