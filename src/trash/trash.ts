@@ -273,8 +273,9 @@ export async function openTrash(options: {
           const inside = folderFiles(ledger, item.id);
           ledger.run('DELETE FROM trash_items WHERE id = ?', item.id);
           ledger.run('DELETE FROM trash_folder_files WHERE id = ?', item.id);
-          if (fileKeys !== undefined && row.file_key !== null) fileKeys.bind(item.originalPath, row.file_key);
-          // 前に Filetto の外で消えたファイルの対応が、復元先に残っていることが在る。いまは何も無い場所なので外す
+          // もう無いファイルの対応が、復元先に残っていることが在る。いまは何も無い場所なので外す
+          fileKeys?.release(item.originalPath);
+          if (row.file_key !== null) fileKeys?.bind(item.originalPath, row.file_key);
           if (row.kind === 'directory') for (const stale of fileKeys?.under(item.originalPath) ?? []) fileKeys?.release(stale.path);
           for (const file of inside) fileKeys?.bind(`${item.originalPath}/${file.path}`, file.file_key);
           history?.record({ kind: 'restore', pathBefore: item.originalPath, pathAfter: item.originalPath, via: operation.via ?? 'rest' });
