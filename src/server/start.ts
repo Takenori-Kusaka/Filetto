@@ -18,12 +18,13 @@ import { DocumentsConfigError, loadDocumentsConfig } from '../config/search.js';
 import { loadNoteMessages, NoteMessagesError } from '../config/note-messages.js';
 import { loadScanConfig, ScanConfigError } from '../config/scan.js';
 import { ENV_SOURCE_PATH, loadServerConfig } from '../config/server.js';
+import { loadUploadConfig } from '../config/upload.js';
 import { ENV_TRASH_PATH, loadTrashConfig } from '../config/trash.js';
 import { loadUiConfig, UiConfigError } from '../config/ui.js';
 import { loadVerificationConfig } from '../config/verification.js';
 import { openDocuments, recordUses } from '../documents/index.js';
 import type { Documents } from '../documents/index.js';
-import { openFileKeys, openFileMover } from '../files/index.js';
+import { openFileCreator, openFileKeys, openFileMover } from '../files/index.js';
 import { openDocumentUses, openHistory } from '../history/index.js';
 import { followOperations, startIngestion } from '../ingest/index.js';
 import type { Ingestion, IngestionParts } from '../ingest/index.js';
@@ -155,6 +156,7 @@ export async function start(options: StartOptions): Promise<StartResult> {
   const scanConfig = attempt(() => loadScanConfig(env, defaults));
   const messages = attempt(() => loadNoteMessages(env));
   const documentsConfig = attempt(() => loadDocumentsConfig(env, defaults));
+  const uploadConfig = attempt(() => loadUploadConfig(env));
   const auth = attempt(() => loadAuthConfig(env));
   if (auth !== undefined && mcpStdio) {
     problems.push(`認可を適用する設定(環境変数 ${ENV_AUTH}=on)では、標準入出力の MCP(${MCP_STDIO_FLAG})を使えません。JWT を渡す所が無いためです`);
@@ -172,7 +174,8 @@ export async function start(options: StartOptions): Promise<StartResult> {
     extractConfig === undefined ||
     chunkConfig === undefined ||
     weights === undefined ||
-    scanConfig === undefined
+    scanConfig === undefined ||
+    uploadConfig === undefined
   ) {
     return abort(problems);
   }
@@ -241,7 +244,9 @@ export async function start(options: StartOptions): Promise<StartResult> {
         mover: openFileMover({ source, history, fileKeys }),
         entries: () => ingestion?.entries(),
       });
-      Object.assign(appDeps, { history, fileKeys, trash, mover, versionReadLog: openVersionReadLog({ ledger: openedLedger, clock }) });
+      // 置き場はゴミ箱の中に作る。原本ディレクトリの外で、同じボリュームに在ることを確かめた場所のため
+      const creator = openFileCreator({ source, history, fileKeys, stagingPath: path.join(trashConfig.trashPath, '.incoming'), ...uploadConfig });
+      Object.assign(appDeps, { history, fileKeys, trash, mover, creator, versionReadLog: openVersionReadLog({ ledger: openedLedger, clock }) });
       Object.assign(mcpDeps, { trash, mover });
       ledgerParts = { fileKeys, trashed: openTrashedContents({ trashPath: trashConfig.trashPath, ledger: openedLedger }) };
     } catch (error) {
@@ -342,8 +347,8 @@ export async function start(options: StartOptions): Promise<StartResult> {
         const claims = await verify(authorization);
         if (claims === undefined) return undefined;
         let refused = false;
-        const { fileKeys, trash, mover, history } = appDeps;
-        const all = { source, ...present({ fileKeys, trash, mover, history, ingestion }) } as GuardedParts;
+        const { fileKeys, trash, mover, creator, history } = appDeps;
+        const all = { source, ...present({ fileKeys, trash, mover, creator, history, ingestion }) } as GuardedParts;
         const guarded = scopeParts(all, scopeOf(claims, auth.policy), () => (refused = true));
         const { ingestion: _, ...scoped } = guarded;
         return {

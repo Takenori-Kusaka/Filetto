@@ -96,6 +96,7 @@ npm run build:web
 | `FILETTO_TRASH_RETENTION_DAYS` | `30` | ゴミ箱に残す日数。`unlimited` で無期限 |
 | `FILETTO_TRASH_SWEEP_INTERVAL_MINUTES` | `60` | 日数の過ぎたものを消す間隔(分) |
 | `FILETTO_VERIFY_INTERVAL_MINUTES` | `1440` | 保管したバージョンが壊れていないかを確かめる間隔(分) |
+| `FILETTO_MAX_UPLOAD_BYTES` | `1073741824` | アップロードできる 1 つのファイルの大きさの上限(バイト) |
 | `FILETTO_SCAN_INTERVAL_SECONDS` | `60` | 文書のフォルダを確かめる間隔(秒) |
 | `FILETTO_EXTRACT_CONCURRENCY` | `1` | 同時に読み取る数。増やすとメモリも増えます |
 | `FILETTO_EXTRACT_TIMEOUT_SECONDS` | `300` | 1 件の読み取りの上限の時間(秒) |
