@@ -1,5 +1,6 @@
 // 参照実装(web/ をまとめた画面)の削除とゴミ箱の画面を、実物のサーバーにつないで、逆プロキシのサブパス(/filetto/)で開き、
-// chromium・firefox・webkit のそれぞれで確かめる(F-004 基準 23・24・25・26・29)。要素は role とアクセシブルな名前で引く。
+// chromium・firefox・webkit のそれぞれで確かめる(F-004 基準 23・24・25・26・29、F-006 基準 8)。
+// 領域は role とアクセシブルな名前で、項目は data-path(原本からの相対パス。ゴミ箱では削除前のパス)で引く。
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -16,10 +17,10 @@ const TEST_TIMEOUT = 60_000;
 const WAIT = { timeout: 20_000 };
 /** How long an action waits for its element (shorter than the test, so a missing element is reported as such) */
 const ACTION_TIMEOUT = 15_000;
-/** How many times a key is pressed at most while looking for a row */
+/** How many times a key is pressed at most while looking for an item */
 const MAX_PRESSES = 10;
 /** How many times Tab, or Shift+Tab, is pressed at most while looking for a focus target */
-const MAX_TABS = 15;
+const MAX_TABS = 40;
 
 const BROWSERS: ReadonlyArray<{ engine: string; type: BrowserType }> = [
   { engine: 'chromium', type: chromium },
@@ -35,18 +36,25 @@ const FILES: Readonly<Record<string, string>> = {
 };
 
 const ROOT = ['docs', 'readme.txt'];
-const DOCS = ['a.txt', 'b.txt', 'sub'];
-const DOCS_WITHOUT_A = ['b.txt', 'sub'];
-const SUB = ['c.txt'];
+const DOCS = ['docs/a.txt', 'docs/b.txt', 'docs/sub'];
+const DOCS_WITHOUT_A = ['docs/b.txt', 'docs/sub'];
+const DOCS_WITHOUT_SUB = ['docs/a.txt', 'docs/b.txt'];
 const ALL_FILES = ['docs/a.txt', 'docs/b.txt', 'docs/sub/c.txt', 'readme.txt'];
 
 /** The path of the deleted file before the deletion, and the texts the screen shows for it */
 const DELETED = 'docs/a.txt';
 const RESTORE_NAME = `${DELETED} を復元`;
-const MOVED_MESSAGE = 'a.txt をゴミ箱へ移動しました';
+const MOVED_MESSAGE = 'a.txt をごみ箱へ移動しました';
 const RESTORED_MESSAGE = `${DELETED} を復元しました`;
 const CONFLICT_MESSAGE = `同じ名前のファイルが在るため復元できません: ${DELETED}`;
-const EMPTY_MESSAGE = 'ゴミ箱は空です';
+const FOLDER_MOVED_MESSAGE = 'sub をごみ箱へ移動しました';
+const EMPTY_MESSAGE = 'ごみ箱は空です';
+
+/**
+ * The servers of this file do not take documents in, so they answer 503 to the preview of a selected file (its text or its content).
+ * Only that failure is left out of the checks
+ */
+const PREVIEW_URL = /\/api\/documents\/[^/]+\/(?:text|content|pdf|thumbnail)(?:\?|$)/;
 
 interface Session {
   readonly stack: Stack;
@@ -63,43 +71,42 @@ let uiDir = '';
 /** The directory of the page of the user's app: one empty index.html */
 let siteDir = '';
 
-function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** The list of the items, in the display of the details */
+function itemsOf(page: Page): Locator {
+  return page.getByRole('grid', { name: '項目', exact: true });
 }
 
-function listOf(page: Page): Locator {
-  return page.getByRole('listbox', { name: 'ファイルの一覧', exact: true });
+/** The item of the list, by its path from the source directory */
+function itemOf(page: Page, itemPath: string): Locator {
+  return itemsOf(page).locator(`[data-path=${JSON.stringify(itemPath)}]`);
 }
 
-/** The row of the entry: the accessible name of a row starts with the name of the entry */
-function rowOf(page: Page, name: string): Locator {
-  return listOf(page).getByRole('option', { name: new RegExp(`^${escapeRegExp(name)}`) });
+const nameOf = (itemPath: string): string => itemPath.slice(itemPath.lastIndexOf('/') + 1);
+
+/** The paths of the items, sorted. An item whose first cell does not start with its name is reported with that text */
+async function shownItems(page: Page): Promise<string[]> {
+  const found = await itemsOf(page)
+    .locator('[data-path]')
+    .evaluateAll((items) => items.map((item) => ({ path: item.getAttribute('data-path') ?? '', name: (item.querySelector('[role="gridcell"]')?.textContent ?? '').trim() })));
+  return found.map(({ path: itemPath, name }) => (name.startsWith(nameOf(itemPath)) ? itemPath : `${itemPath}(表示は「${name}」)`)).sort();
 }
 
-async function rowCounts(page: Page, names: readonly string[]): Promise<{ rows: number; byName: Record<string, number> }> {
-  const byName: Record<string, number> = {};
-  for (const name of names) byName[name] = await rowOf(page, name).count();
-  return { rows: await listOf(page).getByRole('option').count(), byName };
+/** Waits until the list has exactly one item for each of the paths, shown with its name, and no other item */
+async function expectItems(page: Page, paths: readonly string[]): Promise<void> {
+  await expect.poll(() => shownItems(page), WAIT).toEqual([...paths].sort());
 }
 
-/** Waits until the list has exactly one row for each of the names, and no other row */
-async function expectRows(page: Page, names: readonly string[]): Promise<void> {
-  await expect
-    .poll(() => rowCounts(page, names), WAIT)
-    .toEqual({ rows: names.length, byName: Object.fromEntries(names.map((name) => [name, 1])) });
-}
-
-/** The button of the switch of the screens (role="navigation", name `画面`) */
-function screenButtonOf(page: Page, name: 'ファイル' | 'ゴミ箱'): Locator {
-  return page.getByRole('navigation', { name: '画面', exact: true }).getByRole('button', { name, exact: true });
+/** The button that opens the trash */
+function trashButtonOf(page: Page): Locator {
+  return page.getByRole('button', { name: 'ごみ箱', exact: true });
 }
 
 function deleteOf(page: Page): Locator {
-  return page.getByRole('button', { name: '削除', exact: true });
+  return page.getByRole('toolbar', { name: 'コマンド バー', exact: true }).getByRole('button', { name: '削除', exact: true });
 }
 
 function trashListOf(page: Page): Locator {
-  return page.getByRole('list', { name: 'ゴミ箱の一覧', exact: true });
+  return page.getByRole('list', { name: 'ごみ箱の項目', exact: true });
 }
 
 function trashItemsOf(page: Page): Locator {
@@ -123,25 +130,30 @@ async function isShown(page: Page, text: string): Promise<boolean> {
   return false;
 }
 
-/** The text of the one element of role="status" (looked up by the attribute: the element stays while it is empty) */
-async function statusText(page: Page): Promise<string> {
-  const texts = await page.locator('[role="status"]').allTextContents();
-  if (texts.length !== 1) throw new Error(`role="status" の要素が ${texts.length} 個在ります(1 個のはず)`);
-  return (texts[0] ?? '').trim();
-}
-
-/** The texts of the elements of role="alert" that are not empty, joined ('' while nothing is reported) */
-async function alertText(page: Page): Promise<string> {
-  const texts = await page.locator('[role="alert"]').allTextContents();
-  if (texts.length === 0) throw new Error('role="alert" の要素が在りません');
-  return texts
+/** The texts of the elements of the role that are not empty, joined ('' while nothing is reported) */
+async function textOf(page: Page, role: 'status' | 'alert'): Promise<string> {
+  return (await page.locator(`[role="${role}"]`).allTextContents())
     .map((text) => text.trim())
     .filter((text) => text !== '')
     .join('\n');
 }
 
-async function activeRole(page: Page): Promise<string | null> {
-  return await page.evaluate(() => document.activeElement?.getAttribute('role') ?? null);
+const statusText = (page: Page): Promise<string> => textOf(page, 'status');
+const alertText = (page: Page): Promise<string> => textOf(page, 'alert');
+
+/** Whether the focus is on the list, or on something in it */
+async function listHasFocus(page: Page): Promise<boolean> {
+  return await itemsOf(page).evaluate((list) => list.contains(document.activeElement));
+}
+
+/** The path of the item the keyboard is on: the focused one, or the one aria-activedescendant points to */
+async function activeItem(page: Page): Promise<string | null> {
+  return await page.evaluate(() => {
+    const focused = document.activeElement;
+    const pointed = focused?.getAttribute('aria-activedescendant');
+    const target = pointed ? document.getElementById(pointed) : focused;
+    return target?.closest('[data-path]')?.getAttribute('data-path') ?? null;
+  });
 }
 
 /** Whether the keyboard focus fell to the body (or to nothing) */
@@ -153,8 +165,10 @@ async function isFocused(target: Locator): Promise<boolean> {
   return await target.evaluate((element) => element === document.activeElement);
 }
 
-async function isSelected(page: Page, name: string): Promise<boolean> {
-  return (await rowOf(page, name).getAttribute('aria-selected')) === 'true';
+async function selectedItems(page: Page): Promise<string[]> {
+  return await itemsOf(page)
+    .locator('[data-path][aria-selected="true"]')
+    .evaluateAll((items) => items.map((item) => item.getAttribute('data-path') ?? ''));
 }
 
 /** Presses the key until the condition holds (at most `max` times). Returns whether it holds */
@@ -167,20 +181,23 @@ async function pressUntil(page: Page, key: string, max: number, condition: () =>
   return false;
 }
 
-/** Presses ArrowDown until the row of the entry is the selected one (keyboard only) */
-async function selectWithArrowDown(page: Page, name: string): Promise<void> {
-  const list = listOf(page);
-  for (let pressed = 0; pressed < MAX_PRESSES && !(await isSelected(page, name)); pressed += 1) {
-    const before = await list.getAttribute('aria-activedescendant');
-    await page.keyboard.press('ArrowDown');
-    // The selection moves with the key; at the last row it stays where it is
-    try {
-      await expect.poll(() => list.getAttribute('aria-activedescendant'), { timeout: 2_000 }).not.toBe(before);
-    } catch {
-      // not moved: the loop ends by the count, and the check below reports it
+/** Presses ArrowDown to the last item, then ArrowUp, until the item is the only selected one (keyboard only) */
+async function selectWithArrows(page: Page, itemPath: string): Promise<void> {
+  const isSelected = async (): Promise<boolean> => (await selectedItems(page)).join('\n') === itemPath;
+  for (const key of ['ArrowDown', 'ArrowUp']) {
+    for (let pressed = 0; pressed < MAX_PRESSES && !(await isSelected()); pressed += 1) {
+      const before = await selectedItems(page);
+      await page.keyboard.press(key);
+      // The selection moves with the key; at the last item it stays where it is
+      try {
+        await expect.poll(() => selectedItems(page), { timeout: 2_000 }).not.toEqual(before);
+      } catch {
+        break;
+      }
     }
   }
-  await expect.poll(() => isSelected(page, name), WAIT).toBe(true);
+  await expect.poll(() => selectedItems(page), WAIT).toEqual([itemPath]);
+  await expect.poll(() => activeItem(page), WAIT).toBe(itemPath);
 }
 
 /** Tab, or Shift+Tab, until the target has the focus (at most MAX_TABS times each; keyboard only) */
@@ -233,7 +250,9 @@ async function openSession(browser: Browser, env: Readonly<Record<string, string
   const consoleErrors: string[] = [];
   const dialogs: string[] = [];
   page.on('console', (message) => {
-    if (message.type() === 'error') consoleErrors.push(message.text());
+    if (message.type() !== 'error') return;
+    const isPreview = /Failed to load resource.*503/i.test(message.text()) && PREVIEW_URL.test(message.location().url);
+    if (!isPreview) consoleErrors.push(message.text());
   });
   page.on('pageerror', (error) => {
     consoleErrors.push(`uncaught: ${error.message}`);
@@ -245,31 +264,42 @@ async function openSession(browser: Browser, env: Readonly<Record<string, string
   return { stack, context, page, consoleErrors, dialogs };
 }
 
-/** Opens the screen through the reverse proxy, moves to the files (the search is opened first), and waits for the list of the root */
+/** Opens the screen through the reverse proxy, and waits for the list of the root (the screen that is opened first) */
 async function openScreen(session: Session): Promise<void> {
   await session.page.goto(`${session.stack.origin}/filetto/`);
-  await screenButtonOf(session.page, 'ファイル').click();
-  await expectRows(session.page, ROOT);
+  await expectItems(session.page, ROOT);
 }
 
 /** With the mouse: opens the screen, moves into docs, selects a.txt and presses the button `削除` */
 async function deleteDocsA(session: Session): Promise<void> {
   const { page, stack } = session;
   await openScreen(session);
-  await rowOf(page, 'docs').dblclick();
-  await expectRows(page, DOCS);
-  await rowOf(page, 'a.txt').click();
+  await itemOf(page, 'docs').dblclick();
+  await expectItems(page, DOCS);
+  await itemOf(page, DELETED).click();
   await expect.poll(() => deleteOf(page).isDisabled(), WAIT).toBe(false);
   await deleteOf(page).click();
-  await expectRows(page, DOCS_WITHOUT_A);
+  await expectItems(page, DOCS_WITHOUT_A);
   await expect.poll(() => statusText(page), WAIT).toBe(MOVED_MESSAGE);
   await expect.poll(() => sourceContent(stack, DELETED), WAIT).toBeNull();
 }
 
-/** Presses the button `ゴミ箱` and waits until the screen of the trash is the shown one */
+/** Waits until the trash is the shown screen: the list of the items is gone, and the trash or its emptiness is shown */
+async function expectTrashShown(page: Page): Promise<void> {
+  await expect.poll(async () => (await trashListOf(page).isVisible()) || (await isShown(page, EMPTY_MESSAGE)), WAIT).toBe(true);
+  await expect.poll(() => itemsOf(page).isVisible(), WAIT).toBe(false);
+}
+
+/** Presses the button `ごみ箱` and waits until the screen of the trash is the shown one */
 async function openTrash(page: Page): Promise<void> {
-  await screenButtonOf(page, 'ゴミ箱').click();
-  await expect.poll(() => screenButtonOf(page, 'ゴミ箱').getAttribute('aria-current'), WAIT).toBe('page');
+  await trashButtonOf(page).click();
+  await expectTrashShown(page);
+}
+
+/** Today in the time zone of the browser and of this process, as [year, month, day] */
+function today(): number[] {
+  const now = new Date();
+  return [now.getFullYear(), now.getMonth() + 1, now.getDate()];
 }
 
 beforeAll(async () => {
@@ -318,35 +348,40 @@ describe.each(BROWSERS)('参照実装の削除とゴミ箱 × $engine', ({ engin
   }, SETUP_TIMEOUT);
 
   it(
-    `F-004/AC-24 F-004/AC-29 [1] ${engine}: 「削除」はファイルの行が選ばれている間だけ有効で、押すと行が一覧から消え、実体が原本ディレクトリからゴミ箱のディレクトリへ移る`,
+    `F-004/AC-24 F-004/AC-29 [1] ${engine}: 「削除」は項目(ファイルとフォルダー)が選ばれている間だけ有効で、押すと項目が一覧から消え、実体が原本ディレクトリからゴミ箱のディレクトリへ移る`,
     async () => {
       const opened = await open();
       const { page, stack } = opened;
       await openScreen(opened);
 
-      // The screen starts on the files, with nothing reported and no row selected
-      expect(await screenButtonOf(page, 'ファイル').getAttribute('aria-current')).toBe('page');
-      expect(await screenButtonOf(page, 'ゴミ箱').getAttribute('aria-current')).not.toBe('page');
+      // The screen starts on the files, with nothing reported and no item selected
+      expect(await itemsOf(page).isVisible()).toBe(true);
+      expect(await trashListOf(page).isVisible()).toBe(false);
       expect(await statusText(page)).toBe('');
+      expect(await selectedItems(page)).toEqual([]);
       expect(await deleteOf(page).isDisabled()).toBe(true);
 
-      await rowOf(page, 'docs').dblclick();
-      await expectRows(page, DOCS);
+      await itemOf(page, 'docs').dblclick();
+      await expectItems(page, DOCS);
 
-      // A directory is selected: disabled
-      await rowOf(page, 'sub').click();
-      await expect.poll(() => isSelected(page, 'sub'), WAIT).toBe(true);
-      expect(await rowOf(page, 'sub').getAttribute('data-kind')).toBe('directory');
-      expect(await deleteOf(page).isDisabled()).toBe(true);
+      // A folder is selected: enabled (F-006 AC-8)
+      await itemOf(page, 'docs/sub').click();
+      await expect.poll(() => selectedItems(page), WAIT).toEqual(['docs/sub']);
+      await expect.poll(() => deleteOf(page).isDisabled(), WAIT).toBe(false);
+
+      // The selection is taken back with Ctrl: disabled
+      await itemOf(page, 'docs/sub').click({ modifiers: ['ControlOrMeta'] });
+      await expect.poll(() => selectedItems(page), WAIT).toEqual([]);
+      await expect.poll(() => deleteOf(page).isDisabled(), WAIT).toBe(true);
 
       // A file is selected: enabled
-      await rowOf(page, 'a.txt').click();
-      await expect.poll(() => isSelected(page, 'a.txt'), WAIT).toBe(true);
+      await itemOf(page, DELETED).click();
+      await expect.poll(() => selectedItems(page), WAIT).toEqual([DELETED]);
       await expect.poll(() => deleteOf(page).isDisabled(), WAIT).toBe(false);
 
       await deleteOf(page).click();
 
-      await expectRows(page, DOCS_WITHOUT_A);
+      await expectItems(page, DOCS_WITHOUT_A);
       await expect.poll(() => statusText(page), WAIT).toBe(MOVED_MESSAGE);
       await expect.poll(() => sourceContent(stack, DELETED), WAIT).toBeNull();
       expect(filesBelow(stack.sourceDir)).toEqual(ALL_FILES.filter((file) => file !== DELETED));
@@ -360,20 +395,20 @@ describe.each(BROWSERS)('参照実装の削除とゴミ箱 × $engine', ({ engin
   );
 
   it(
-    `F-004/AC-23 F-004/AC-24 F-004/AC-29 [2] ${engine}: 削除の後に「ゴミ箱」を押すと、一覧(listbox)が見えなくなり、ゴミ箱の一覧に docs/a.txt・残り 30 日・復元のボタンを持つ項目が 1 つ在る`,
+    `F-004/AC-23 F-004/AC-24 F-004/AC-29 [2] ${engine}: 削除の後に「ごみ箱」を押すと、項目の一覧が見えなくなり、ごみ箱の項目に docs/a.txt・残り 30 日・復元のボタンを持つ項目が 1 つ在る`,
     async () => {
       const opened = await open();
       const { page } = opened;
       await deleteDocsA(opened);
-      expect(await listOf(page).isVisible()).toBe(true);
+      expect(await itemsOf(page).isVisible()).toBe(true);
+      expect(await trashListOf(page).isVisible()).toBe(false);
 
-      await screenButtonOf(page, 'ゴミ箱').click();
+      await trashButtonOf(page).click();
 
-      await expect.poll(() => screenButtonOf(page, 'ゴミ箱').getAttribute('aria-current'), WAIT).toBe('page');
-      await expect.poll(() => screenButtonOf(page, 'ファイル').getAttribute('aria-current'), WAIT).not.toBe('page');
-      await expect.poll(() => listOf(page).isVisible(), WAIT).toBe(false);
+      await expect.poll(() => itemsOf(page).isVisible(), WAIT).toBe(false);
       await expect.poll(() => trashItemsOf(page).count(), WAIT).toBe(1);
       expect(await trashListOf(page).isVisible()).toBe(true);
+      expect(await trashItemsOf(page).getAttribute('data-path')).toBe(DELETED);
       const text = await itemText(trashItemsOf(page));
       expect(text).toContain(DELETED);
       expect(text).toContain('残り 30 日');
@@ -385,7 +420,7 @@ describe.each(BROWSERS)('参照実装の削除とゴミ箱 × $engine', ({ engin
   );
 
   it(
-    `F-004/AC-23 F-004/AC-29 [2] ${engine}: 何も削除していないときにゴミ箱を開くと、「ゴミ箱は空です」が見え、項目(listitem)は 0 個`,
+    `F-004/AC-23 F-004/AC-29 [2] ${engine}: 何も削除していないときにごみ箱を開くと、「ごみ箱は空です」が見え、項目(listitem)は 0 個`,
     async () => {
       const opened = await open();
       const { page } = opened;
@@ -395,8 +430,10 @@ describe.each(BROWSERS)('参照実装の削除とゴミ箱 × $engine', ({ engin
 
       await expect.poll(() => isShown(page, EMPTY_MESSAGE), WAIT).toBe(true);
       expect(await trashItemsOf(page).count()).toBe(0);
-      expect(await page.getByRole('listitem').count()).toBe(0);
-      expect(await listOf(page).isVisible()).toBe(false);
+      // No other list on the screen has an item either (the breadcrumbs of the address bar are list items too)
+      const crumbs = await page.getByRole('navigation', { name: 'アドレス バー', exact: true }).getByRole('listitem').count();
+      expect(await page.getByRole('listitem').count()).toBe(crumbs);
+      expect(await itemsOf(page).isVisible()).toBe(false);
       expectQuiet(opened);
     },
     TEST_TIMEOUT,
@@ -426,11 +463,12 @@ describe.each(BROWSERS)('参照実装の削除とゴミ箱 × $engine', ({ engin
     async () => {
       const opened = await open({ FILETTO_TRASH_RETENTION_DAYS: '1' });
       const { page } = opened;
+      const days = [today()];
       await deleteDocsA(opened);
+      days.push(today());
       // Opened anew: the report of the deletion (role="status") belongs to the screen before, and a fresh screen starts empty
       await page.reload();
-      await screenButtonOf(page, 'ファイル').click();
-      await expect.poll(() => screenButtonOf(page, 'ファイル').getAttribute('aria-current'), WAIT).toBe('page');
+      await expectItems(page, ROOT);
       await expect.poll(() => statusText(page), WAIT).toBe('');
 
       await openTrash(page);
@@ -440,12 +478,24 @@ describe.each(BROWSERS)('参照実装の削除とゴミ箱 × $engine', ({ engin
       expect(await itemText(item)).toContain('残り 1 日');
       expect(await item.getByRole('button', { name: RESTORE_NAME, exact: true }).count()).toBe(1);
 
-      // Nothing but the path, the remaining days and the name of the button in the item (no date of the deletion either)
-      const squeeze = (text: string): string => text.replace(/\s+/g, '');
-      const residue = squeeze(await item.innerText())
-        .replaceAll(squeeze(RESTORE_NAME), '')
-        .replaceAll(squeeze(DELETED), '')
-        .replaceAll(squeeze('残り 1 日'), '');
+      // Nothing but the name, the path, the place, the date of the deletion, the size, the remaining days and the name of the button in the item.
+      // Each of the date, the time and the size is taken out once: a second date (the one of the complete deletion) would be left
+      const text = await itemText(item);
+      const dates = [...text.matchAll(/(\d{4})\D{1,2}(\d{1,2})\D{1,2}(\d{1,2})/g)].map((match) => match.slice(1, 4).map(Number));
+      expect(dates).toHaveLength(1);
+      expect(days).toContainEqual(dates[0]);
+      const residue = ['元の場所', '削除した日時', 'サイズ']
+        .reduce((rest, label) => rest.replace(label, ''), text)
+        .replaceAll(RESTORE_NAME, '')
+        .replaceAll('残り 1 日', '')
+        .replaceAll(DELETED, '')
+        .replace(/\d{4}\D{1,2}\d{1,2}\D{1,2}\d{1,2}日?/, '')
+        .replace(/(?:午前|午後)?\s*\d{1,2}:\d{2}(?::\d{2})?/, '')
+        .replace(/\d+(?:\.\d+)?\s*(?:バイト|KB|B)/, '')
+        .replace('a.txt', '')
+        .replace('書類', '')
+        .replace('docs', '')
+        .replace(/[\s:/\\>›・,、()()]/g, '');
       expect(residue).toBe('');
 
       // No toast, no popup, no badge of the title
@@ -459,7 +509,7 @@ describe.each(BROWSERS)('参照実装の削除とゴミ箱 × $engine', ({ engin
   );
 
   it(
-    `F-004/AC-24 F-004/AC-29 [5] ${engine}: 「docs/a.txt を復元」を押すと、項目が消えて「ゴミ箱は空です」になり、ファイルが削除前のパスへ戻り、「ファイル」へ戻ると一覧に a.txt が在る`,
+    `F-004/AC-24 F-004/AC-29 [5] ${engine}: 「docs/a.txt を復元」を押すと、項目が消えて「ごみ箱は空です」になり、ファイルが削除前のパスへ戻り、木から docs へ戻ると一覧に a.txt が在る`,
     async () => {
       const opened = await open();
       const { page, stack } = opened;
@@ -478,12 +528,15 @@ describe.each(BROWSERS)('参照実装の削除とゴミ箱 × $engine', ({ engin
       await expect.poll(() => focusIsLost(page), WAIT).toBe(false);
       expect(await alertText(page)).toBe('');
 
-      await screenButtonOf(page, 'ファイル').click();
+      // Back to the files by the tree: the root is always in it
+      await page.getByRole('tree', { name: 'フォルダー', exact: true }).getByText('書類', { exact: true }).click();
 
-      await expect.poll(() => screenButtonOf(page, 'ファイル').getAttribute('aria-current'), WAIT).toBe('page');
-      await expect.poll(() => listOf(page).isVisible(), WAIT).toBe(true);
-      // The list is fetched again for the current directory (docs)
-      await expectRows(page, DOCS);
+      await expect.poll(() => itemsOf(page).isVisible(), WAIT).toBe(true);
+      expect(await trashListOf(page).isVisible()).toBe(false);
+      await expectItems(page, ROOT);
+      // The list is fetched again for docs
+      await itemOf(page, 'docs').dblclick();
+      await expectItems(page, DOCS);
       expectQuiet(opened);
     },
     TEST_TIMEOUT,
@@ -525,32 +578,32 @@ describe.each(BROWSERS)('参照実装の削除とゴミ箱 × $engine', ({ engin
   );
 
   it(
-    `F-004/AC-26 F-004/AC-29 [7] ${engine}: キーボードだけで、docs へ移動して a.txt を Delete で削除し、「ゴミ箱」を開いて復元でき、フォーカスが body に落ちない`,
+    `F-004/AC-26 F-004/AC-29 [7] ${engine}: キーボードだけで、docs へ移動して a.txt を Delete で削除し、「ごみ箱」を開いて復元でき、フォーカスが body に落ちない`,
     async () => {
       const opened = await open();
       const { page, stack } = opened;
       await openScreen(opened);
 
       // Tab reaches the list; the arrow keys and Enter move into docs
-      expect(await pressUntil(page, 'Tab', MAX_PRESSES, async () => (await activeRole(page)) === 'listbox')).toBe(true);
-      await selectWithArrowDown(page, 'docs');
+      expect(await pressUntil(page, 'Tab', MAX_TABS, () => listHasFocus(page))).toBe(true);
+      await selectWithArrows(page, 'docs');
       await page.keyboard.press('Enter');
-      await expectRows(page, DOCS);
+      await expectItems(page, DOCS);
 
-      await selectWithArrowDown(page, 'a.txt');
+      await selectWithArrows(page, DELETED);
       await page.keyboard.press('Delete');
 
-      await expectRows(page, DOCS_WITHOUT_A);
+      await expectItems(page, DOCS_WITHOUT_A);
       await expect.poll(() => sourceContent(stack, DELETED), WAIT).toBeNull();
       await expect.poll(() => statusText(page), WAIT).toBe(MOVED_MESSAGE);
       await expect.poll(() => trashContents(stack), WAIT).toEqual(['alpha']);
       await expect.poll(() => focusIsLost(page), WAIT).toBe(false);
 
-      // Tab or Shift+Tab reaches the button `ゴミ箱`, Enter opens the screen of the trash
-      expect(await focusWithTab(page, screenButtonOf(page, 'ゴミ箱'))).toBe(true);
+      // Tab or Shift+Tab reaches the button `ごみ箱`, Enter opens the screen of the trash
+      expect(await focusWithTab(page, trashButtonOf(page))).toBe(true);
       await page.keyboard.press('Enter');
 
-      await expect.poll(() => screenButtonOf(page, 'ゴミ箱').getAttribute('aria-current'), WAIT).toBe('page');
+      await expectTrashShown(page);
       await expect.poll(() => restoreOf(page).count(), WAIT).toBe(1);
 
       // Tab reaches the button of the restoration, Enter restores
@@ -568,33 +621,37 @@ describe.each(BROWSERS)('参照実装の削除とゴミ箱 × $engine', ({ engin
   );
 
   it(
-    `F-004/AC-26 F-004/AC-29 [8] ${engine}: Delete キーは、行が選ばれていないときとディレクトリの行が選ばれているときは、何も消さない`,
+    `F-004/AC-26 F-004/AC-29 F-006/AC-8 F-006/AC-26 [8] ${engine}: Delete キーは、項目が選ばれていないときは何も消さず、フォルダーが選ばれているときは、中の項目ごとゴミ箱へ移す`,
     async () => {
       const opened = await open();
       const { page, stack } = opened;
       await openScreen(opened);
-      expect(await pressUntil(page, 'Tab', MAX_PRESSES, async () => (await activeRole(page)) === 'listbox')).toBe(true);
+      expect(await pressUntil(page, 'Tab', MAX_TABS, () => listHasFocus(page))).toBe(true);
 
-      // No row is selected yet (the first row is a directory in any case)
+      // No item is selected yet (the first item is a folder in any case)
+      expect(await selectedItems(page)).toEqual([]);
       await page.keyboard.press('Delete');
 
-      // The directory docs is selected
-      await selectWithArrowDown(page, 'docs');
-      expect(await rowOf(page, 'docs').getAttribute('data-kind')).toBe('directory');
-      await page.keyboard.press('Delete');
-
-      // The moves below pass through the server after the key: what the key would have done is done by then
+      // The move below passes through the server after the key: what the key would have done is done by then
+      await selectWithArrows(page, 'docs');
       await page.keyboard.press('Enter');
-      await expectRows(page, DOCS);
-      await selectWithArrowDown(page, 'sub');
-      await page.keyboard.press('Delete');
-      await page.keyboard.press('Enter');
-      await expectRows(page, SUB);
-
+      await expectItems(page, DOCS);
       expect(filesBelow(stack.sourceDir)).toEqual(ALL_FILES);
       expect(filesBelow(stack.trashDir)).toEqual([]);
       expect(await statusText(page)).toBe('');
       expect(await alertText(page)).toBe('');
+
+      // The folder sub is selected: it goes to the trash with what is in it, and nothing else does
+      await selectWithArrows(page, 'docs/sub');
+      await page.keyboard.press('Delete');
+
+      await expectItems(page, DOCS_WITHOUT_SUB);
+      await expect.poll(() => fs.existsSync(sourcePath(stack, 'docs/sub')), WAIT).toBe(false);
+      expect(filesBelow(stack.sourceDir)).toEqual(ALL_FILES.filter((file) => file !== 'docs/sub/c.txt'));
+      await expect.poll(() => trashContents(stack), WAIT).toEqual(['charlie']);
+      await expect.poll(() => statusText(page), WAIT).toBe(FOLDER_MOVED_MESSAGE);
+      expect(await alertText(page)).toBe('');
+      await expect.poll(() => focusIsLost(page), WAIT).toBe(false);
       expectQuiet(opened);
     },
     TEST_TIMEOUT,

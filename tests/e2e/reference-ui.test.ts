@@ -1,6 +1,7 @@
 // 参照実装(web/ をまとめた画面。Filetto のサーバーがベースパスの直下で配る)を、実物のサーバーにつないで、
 // 直結と、逆プロキシのサブパス(/filetto/)の 2 つの開き方で、chromium・firefox・webkit のそれぞれで確かめる
-// (F-004 基準 22・26・27・29)。要素は role とアクセシブルな名前で引く。
+// (F-004 基準 22・26・27・29。F-006 の画面にも適用する)。
+// 領域は role とアクセシブルな名前で、一覧の項目は data-path(原本からの相対パス)で引く。
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -15,8 +16,10 @@ const SETUP_TIMEOUT = 120_000;
 const TEST_TIMEOUT = 60_000;
 /** How long a change of the screen is awaited */
 const WAIT = { timeout: 20_000 };
-/** How many times a key is pressed at most while looking for a focus target or a row */
+/** How many times an arrow key is pressed at most while looking for an item */
 const MAX_PRESSES = 10;
+/** How many times Tab, or Shift+Tab, is pressed at most while looking for a focus target (the screen has more controls than the lists) */
+const MAX_TABS = 40;
 
 const BROWSERS: ReadonlyArray<{ engine: string; type: BrowserType }> = [
   { engine: 'chromium', type: chromium },
@@ -36,8 +39,14 @@ const FILES: Readonly<Record<string, string>> = {
 };
 
 const ROOT = ['docs', 'readme.txt', AMP_NAME];
-const DOCS = ['a.txt', 'b.txt', 'sub'];
-const SUB = ['c.txt'];
+const DOCS = ['docs/a.txt', 'docs/b.txt', 'docs/sub'];
+const SUB = ['docs/sub/c.txt'];
+
+/**
+ * The servers of this file do not take documents in, so they answer 503 to the preview of a selected file (its text or its content).
+ * Only that failure is left out of the checks
+ */
+const PREVIEW_URL = /\/api\/documents\/[^/]+\/(?:text|content|pdf|thumbnail)(?:\?|$)/;
 
 type Opening = 'direct' | 'proxy';
 
@@ -79,36 +88,42 @@ function pageUrl(stack: Stack, opening: Opening): string {
   return opening === 'direct' ? `${stack.apiOrigin}/` : `${stack.origin}/filetto/`;
 }
 
-/** The search is the screen that is opened first: moves to the files */
-async function openFiles(page: Page): Promise<void> {
-  await page.getByRole('navigation', { name: '画面', exact: true }).getByRole('button', { name: 'ファイル', exact: true }).click();
+/** The list of the items, in the display of the details */
+function itemsOf(page: Page): Locator {
+  return page.getByRole('grid', { name: '項目', exact: true });
 }
 
-function listOf(page: Page): Locator {
-  return page.getByRole('listbox', { name: 'ファイルの一覧', exact: true });
+/** The item of the list, by its path from the source directory */
+function itemOf(page: Page, itemPath: string): Locator {
+  return itemsOf(page).locator(`[data-path=${JSON.stringify(itemPath)}]`);
 }
 
-/** The row of the entry: the accessible name of a row starts with the name of the entry */
-function rowOf(page: Page, name: string): Locator {
-  return listOf(page).getByRole('option', { name: new RegExp(`^${escapeRegExp(name)}`) });
+/** The texts of the cells of the item: 名前・更新日時・種類・サイズ */
+async function cellsOf(page: Page, itemPath: string): Promise<string[]> {
+  return (await itemOf(page, itemPath).getByRole('gridcell').allInnerTexts()).map((text) => text.trim());
 }
 
-/** How many rows the list has, and how many rows start with each of the names */
-async function rowCounts(page: Page, names: readonly string[]): Promise<{ rows: number; byName: Record<string, number> }> {
-  const byName: Record<string, number> = {};
-  for (const name of names) byName[name] = await rowOf(page, name).count();
-  return { rows: await listOf(page).getByRole('option').count(), byName };
+const nameOf = (itemPath: string): string => itemPath.slice(itemPath.lastIndexOf('/') + 1);
+
+/** The paths of the items, sorted. An item whose first cell does not start with its name is reported with that text */
+async function shownItems(page: Page): Promise<string[]> {
+  const found = await itemsOf(page)
+    .locator('[data-path]')
+    .evaluateAll((items) => items.map((item) => ({ path: item.getAttribute('data-path') ?? '', name: (item.querySelector('[role="gridcell"]')?.textContent ?? '').trim() })));
+  return found.map(({ path: itemPath, name }) => (name.startsWith(nameOf(itemPath)) ? itemPath : `${itemPath}(表示は「${name}」)`)).sort();
 }
 
-/** Waits until the list has exactly one row for each of the names, and no other row */
-async function expectRows(page: Page, names: readonly string[]): Promise<void> {
-  await expect
-    .poll(() => rowCounts(page, names), WAIT)
-    .toEqual({ rows: names.length, byName: Object.fromEntries(names.map((name) => [name, 1])) });
+/** Waits until the list has exactly one item for each of the paths, shown with its name, and no other item */
+async function expectItems(page: Page, paths: readonly string[]): Promise<void> {
+  await expect.poll(() => shownItems(page), WAIT).toEqual([...paths].sort());
+}
+
+function folderOf(page: Page, folder: string): Locator {
+  return page.getByRole('tree', { name: 'フォルダー', exact: true }).locator(`[data-folder=${JSON.stringify(folder)}]`);
 }
 
 function crumbsOf(page: Page): Locator {
-  return page.getByRole('navigation', { name: 'パンくず', exact: true });
+  return page.getByRole('navigation', { name: 'アドレス バー', exact: true });
 }
 
 function crumbOf(page: Page, name: string): Locator {
@@ -120,67 +135,83 @@ function upOf(page: Page): Locator {
 }
 
 function refreshOf(page: Page): Locator {
-  return page.getByRole('button', { name: '更新', exact: true });
+  return page.getByRole('button', { name: '最新の情報に更新', exact: true });
 }
 
-/** The text of the element of role="alert" (looked up by the attribute: the element stays while it is empty) */
+/** The texts of the elements of role="alert" that are not empty, joined ('' while nothing is reported) */
 async function alertText(page: Page): Promise<string> {
-  return ((await page.locator('[role="alert"]').textContent()) ?? '').trim();
+  return (await page.locator('[role="alert"]').allTextContents())
+    .map((text) => text.trim())
+    .filter((text) => text !== '')
+    .join('\n');
 }
 
-async function activeRole(page: Page): Promise<string | null> {
-  return await page.evaluate(() => document.activeElement?.getAttribute('role') ?? null);
+/** Whether the focus is on the list, or on something in it */
+async function listHasFocus(page: Page): Promise<boolean> {
+  return await itemsOf(page).evaluate((list) => list.contains(document.activeElement));
+}
+
+/** The path of the item the keyboard is on: the focused one, or the one aria-activedescendant points to */
+async function activeItem(page: Page): Promise<string | null> {
+  return await page.evaluate(() => {
+    const focused = document.activeElement;
+    const pointed = focused?.getAttribute('aria-activedescendant');
+    const target = pointed ? document.getElementById(pointed) : focused;
+    return target?.closest('[data-path]')?.getAttribute('data-path') ?? null;
+  });
 }
 
 async function isFocused(target: Locator): Promise<boolean> {
   return await target.evaluate((element) => element === document.activeElement);
 }
 
-async function isSelected(page: Page, name: string): Promise<boolean> {
-  return (await rowOf(page, name).getAttribute('aria-selected')) === 'true';
+async function selectedItems(page: Page): Promise<string[]> {
+  return await itemsOf(page)
+    .locator('[data-path][aria-selected="true"]')
+    .evaluateAll((items) => items.map((item) => item.getAttribute('data-path') ?? ''));
 }
 
-/** Presses the key until the condition holds (at most MAX_PRESSES times). Returns whether it holds */
+/** Presses the key until the condition holds (at most MAX_TABS times). Returns whether it holds */
 async function pressUntil(page: Page, key: string, condition: () => Promise<boolean>): Promise<boolean> {
   if (await condition()) return true;
-  for (let pressed = 0; pressed < MAX_PRESSES; pressed += 1) {
+  for (let pressed = 0; pressed < MAX_TABS; pressed += 1) {
     await page.keyboard.press(key);
     if (await condition()) return true;
   }
   return false;
 }
 
-/** Presses ArrowDown until the row of the entry is the selected one (keyboard only) */
-async function selectWithArrowDown(page: Page, name: string): Promise<void> {
-  const list = listOf(page);
-  for (let pressed = 0; pressed < MAX_PRESSES && !(await isSelected(page, name)); pressed += 1) {
-    const before = await list.getAttribute('aria-activedescendant');
-    await page.keyboard.press('ArrowDown');
-    // The selection moves with the key; at the last row it stays where it is
-    try {
-      await expect.poll(() => list.getAttribute('aria-activedescendant'), { timeout: 2_000 }).not.toBe(before);
-    } catch {
-      // not moved: the loop ends by the count, and the check below reports it
+/** Presses ArrowDown to the last item, then ArrowUp, until the item is the only selected one (keyboard only) */
+async function selectWithArrows(page: Page, itemPath: string): Promise<void> {
+  const isSelected = async (): Promise<boolean> => (await selectedItems(page)).join('\n') === itemPath;
+  for (const key of ['ArrowDown', 'ArrowUp']) {
+    for (let pressed = 0; pressed < MAX_PRESSES && !(await isSelected()); pressed += 1) {
+      const before = await selectedItems(page);
+      await page.keyboard.press(key);
+      // The selection moves with the key; at the last item it stays where it is
+      try {
+        await expect.poll(() => selectedItems(page), { timeout: 2_000 }).not.toEqual(before);
+      } catch {
+        break;
+      }
     }
   }
-  await expect.poll(() => isSelected(page, name), WAIT).toBe(true);
-  const id = await rowOf(page, name).getAttribute('id');
-  expect(id ?? '').not.toBe('');
-  expect(await list.getAttribute('aria-activedescendant')).toBe(id);
+  await expect.poll(() => selectedItems(page), WAIT).toEqual([itemPath]);
+  await expect.poll(() => activeItem(page), WAIT).toBe(itemPath);
 }
 
-/** Tab, or Shift+Tab, until the target has the focus (at most MAX_PRESSES times each; keyboard only) */
+/** Tab, or Shift+Tab, until the target has the focus (at most MAX_TABS times each; keyboard only) */
 async function focusWithTab(page: Page, target: Locator): Promise<boolean> {
   if (await pressUntil(page, 'Shift+Tab', () => isFocused(target))) return true;
   // Back to where the search started, then the other way
-  for (let pressed = 0; pressed < MAX_PRESSES; pressed += 1) await page.keyboard.press('Tab');
+  for (let pressed = 0; pressed < MAX_TABS; pressed += 1) await page.keyboard.press('Tab');
   return await pressUntil(page, 'Tab', () => isFocused(target));
 }
 
 /** Requests that failed: a status of 400 or more, or no response at all */
 function failuresOf(session: Session): string[] {
   return [
-    ...session.responses.filter((seen) => seen.status >= 400).map((seen) => `${seen.status} ${seen.url}`),
+    ...session.responses.filter((seen) => seen.status >= 400 && !(seen.status === 503 && PREVIEW_URL.test(seen.url))).map((seen) => `${seen.status} ${seen.url}`),
     ...session.failedRequests.map((url) => `failed ${url}`),
   ];
 }
@@ -200,7 +231,9 @@ async function openSession(browser: Browser): Promise<Session> {
   const responses: Seen[] = [];
   const failedRequests: string[] = [];
   page.on('console', (message) => {
-    if (message.type() === 'error') consoleErrors.push(message.text());
+    if (message.type() !== 'error') return;
+    const isPreview = /Failed to load resource.*503/i.test(message.text()) && PREVIEW_URL.test(message.location().url);
+    if (!isPreview) consoleErrors.push(message.text());
   });
   page.on('pageerror', (error) => {
     consoleErrors.push(`uncaught: ${error.message}`);
@@ -261,22 +294,26 @@ describe.each(BROWSERS)('参照実装 × $engine', ({ engine, type }) => {
   }, SETUP_TIMEOUT);
 
   it.each(OPENINGS)(
-    `F-004/AC-22 F-004/AC-29 [7] ${engine} × $label: 開くと一覧に docs・readme.txt・a&amp;b.txt の行が描かれ、ページの要求に失敗が無い`,
+    `F-004/AC-22 F-004/AC-29 [7] ${engine} × $label: 開くと、最初の画面の一覧に docs・readme.txt・a&amp;b.txt の行が描かれ、ページの要求に失敗が無い`,
     async ({ opening }) => {
       const { page, stack } = session;
 
       await page.goto(pageUrl(stack, opening));
-      await openFiles(page);
 
-      await expectRows(page, ROOT);
+      await expectItems(page, ROOT);
       expect(await page.title()).toBe('Filetto');
       expect(await page.locator('html').getAttribute('lang')).toBe('ja');
-      expect(await rowOf(page, 'docs').getAttribute('data-kind')).toBe('directory');
-      expect(await rowOf(page, 'readme.txt').getAttribute('data-kind')).toBe('file');
+      // docs is a folder and readme.txt is a file: by the tree, and by the cell of the kind
+      await expect.poll(() => folderOf(page, 'docs').count(), WAIT).toBe(1);
+      expect(await folderOf(page, 'readme.txt').count()).toBe(0);
+      const [folderKind, fileKind] = [(await cellsOf(page, 'docs'))[2] ?? '', (await cellsOf(page, 'readme.txt'))[2] ?? ''];
+      expect(folderKind).not.toBe('');
+      expect(fileKind).not.toBe('');
+      expect(folderKind).not.toBe(fileKind);
       // The name is shown as the 5 characters `&amp;`, not as `&`
-      expect(await rowOf(page, 'a&b.txt').count()).toBe(0);
-      expect(await rowOf(page, AMP_NAME).innerText()).toContain(AMP_NAME);
-      expect(await listOf(page).innerText()).not.toContain('a&b.txt');
+      expect(await itemOf(page, 'a&b.txt').count()).toBe(0);
+      expect(await itemOf(page, AMP_NAME).innerText()).toContain(AMP_NAME);
+      expect(await itemsOf(page).innerText()).not.toContain('a&b.txt');
       expect(await alertText(page)).toBe('');
 
       expect(failuresOf(session)).toEqual([]);
@@ -293,36 +330,35 @@ describe.each(BROWSERS)('参照実装 × $engine', ({ engine, type }) => {
   );
 
   it(
-    `F-004/AC-22 F-004/AC-29 [8] ${engine}: docs のダブルクリックで一覧とパンくずが替わり、パンくずの「ルート」と「上へ」でルートへ戻る`,
+    `F-004/AC-22 F-004/AC-29 [8] ${engine}: docs のダブルクリックで一覧とパンくずが替わり、パンくずの「書類」と「上へ」でルートへ戻る`,
     async () => {
       const { page, stack } = session;
       await page.goto(pageUrl(stack, 'proxy'));
-      await openFiles(page);
-      await expectRows(page, ROOT);
-      expect(await crumbOf(page, 'ルート').count()).toBe(1);
+      await expectItems(page, ROOT);
+      expect(await crumbOf(page, '書類').count()).toBe(1);
       expect(await crumbOf(page, 'docs').count()).toBe(0);
       expect(await upOf(page).isDisabled()).toBe(true);
 
-      await rowOf(page, 'docs').dblclick();
+      await itemOf(page, 'docs').dblclick();
 
-      await expectRows(page, DOCS);
+      await expectItems(page, DOCS);
       await expect.poll(() => crumbOf(page, 'docs').count(), WAIT).toBe(1);
       await expect.poll(() => crumbOf(page, 'docs').getAttribute('aria-current'), WAIT).toBe('page');
       await expect.poll(() => upOf(page).isDisabled(), WAIT).toBe(false);
 
-      await crumbOf(page, 'ルート').click();
+      await crumbOf(page, '書類').click();
 
-      await expectRows(page, ROOT);
+      await expectItems(page, ROOT);
       await expect.poll(() => crumbOf(page, 'docs').count(), WAIT).toBe(0);
       await expect.poll(() => upOf(page).isDisabled(), WAIT).toBe(true);
 
-      await rowOf(page, 'docs').dblclick();
-      await expectRows(page, DOCS);
+      await itemOf(page, 'docs').dblclick();
+      await expectItems(page, DOCS);
       await expect.poll(() => upOf(page).isDisabled(), WAIT).toBe(false);
 
       await upOf(page).click();
 
-      await expectRows(page, ROOT);
+      await expectItems(page, ROOT);
       await expect.poll(() => upOf(page).isDisabled(), WAIT).toBe(true);
       expect(failuresOf(session)).toEqual([]);
       expectQuietConsole(session);
@@ -335,37 +371,31 @@ describe.each(BROWSERS)('参照実装 × $engine', ({ engine, type }) => {
     async () => {
       const { page, stack } = session;
       await page.goto(pageUrl(stack, 'proxy'));
-      await openFiles(page);
-      await expectRows(page, ROOT);
+      await expectItems(page, ROOT);
 
       // Tab reaches the list
-      expect(await pressUntil(page, 'Tab', async () => (await activeRole(page)) === 'listbox')).toBe(true);
-      const list = await listOf(page).elementHandle();
-      if (list === null) throw new Error('一覧(listbox)の要素が在りません');
-      expect(await list.evaluate((element) => element === document.activeElement)).toBe(true);
+      expect(await pressUntil(page, 'Tab', () => listHasFocus(page))).toBe(true);
 
-      // ArrowDown selects docs, Enter moves into it
-      await selectWithArrowDown(page, 'docs');
+      // The arrow keys select docs, Enter moves into it
+      await selectWithArrows(page, 'docs');
       await page.keyboard.press('Enter');
 
-      await expectRows(page, DOCS);
-      // The list is the same element, and it keeps the focus
-      expect(await list.evaluate((element) => element.isConnected && element === document.activeElement)).toBe(true);
-      expect(await activeRole(page)).toBe('listbox');
+      await expectItems(page, DOCS);
+      // The list keeps the focus
+      await expect.poll(() => listHasFocus(page), WAIT).toBe(true);
 
-      // ArrowDown selects sub, Enter moves into it
-      await selectWithArrowDown(page, 'sub');
+      // The arrow keys select sub, Enter moves into it
+      await selectWithArrows(page, 'docs/sub');
       await page.keyboard.press('Enter');
 
-      await expectRows(page, SUB);
-      expect(await list.evaluate((element) => element.isConnected && element === document.activeElement)).toBe(true);
-      expect(await activeRole(page)).toBe('listbox');
+      await expectItems(page, SUB);
+      await expect.poll(() => listHasFocus(page), WAIT).toBe(true);
 
       // Tab or Shift+Tab reaches the button "上へ", Enter moves one level up
       expect(await focusWithTab(page, upOf(page))).toBe(true);
       await page.keyboard.press('Enter');
 
-      await expectRows(page, DOCS);
+      await expectItems(page, DOCS);
       await expect.poll(() => crumbOf(page, 'docs').getAttribute('aria-current'), WAIT).toBe('page');
       expect(failuresOf(session)).toEqual([]);
       expectQuietConsole(session);
@@ -374,25 +404,24 @@ describe.each(BROWSERS)('参照実装 × $engine', ({ engine, type }) => {
   );
 
   it(
-    `F-004/AC-22 F-004/AC-29 [10] ${engine}: 表示中のディレクトリが消えた後の「更新」で「見つかりません」が出て一覧は直前のまま、パンくずの「ルート」で誤りの表示が消える`,
+    `F-004/AC-22 F-004/AC-29 [10] ${engine}: 表示中のディレクトリが消えた後の「最新の情報に更新」で「見つかりません」が出て一覧は直前のまま、パンくずの「書類」で誤りの表示が消える`,
     async () => {
       const { page, stack } = session;
       await page.goto(pageUrl(stack, 'proxy'));
-      await openFiles(page);
-      await expectRows(page, ROOT);
-      await rowOf(page, 'docs').dblclick();
-      await expectRows(page, DOCS);
+      await expectItems(page, ROOT);
+      await itemOf(page, 'docs').dblclick();
+      await expectItems(page, DOCS);
       expect(await alertText(page)).toBe('');
 
       fs.rmSync(path.join(stack.sourceDir, 'docs'), { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
       await refreshOf(page).click();
 
       await expect.poll(() => alertText(page), WAIT).toContain('見つかりません');
-      expect(await rowCounts(page, DOCS)).toEqual({ rows: 3, byName: { 'a.txt': 1, 'b.txt': 1, sub: 1 } });
+      expect(await shownItems(page)).toEqual(DOCS);
 
-      await crumbOf(page, 'ルート').click();
+      await crumbOf(page, '書類').click();
 
-      await expectRows(page, ['readme.txt', AMP_NAME]);
+      await expectItems(page, ['readme.txt', AMP_NAME]);
       await expect.poll(() => alertText(page), WAIT).toBe('');
       // The 404 of the refresh is the only failure
       expect(failuresOf(session).filter((failure) => !failure.startsWith('404 '))).toEqual([]);
@@ -407,11 +436,10 @@ describe.each(BROWSERS)('参照実装 × $engine', ({ engine, type }) => {
       const { page, stack } = session;
 
       const response = await page.goto(pageUrl(stack, opening));
-      await openFiles(page);
 
       expect(response?.status()).toBe(200);
       expect(response?.headers()['content-security-policy'] ?? '').toContain("frame-ancestors 'self'");
-      await expectRows(page, ROOT);
+      await expectItems(page, ROOT);
       expectQuietConsole(session);
     },
     TEST_TIMEOUT,

@@ -1,5 +1,5 @@
 // 参照実装(web/ をまとめた画面)の検索と該当箇所の表示を、実物のサーバーにつないで、逆プロキシのサブパス(/filetto/)で開き、
-// chromium・firefox・webkit のそれぞれで確かめる(F-003 基準 38・39・40・49・50・51)。画面はサーバーが CSP を付けて配る。
+// chromium・firefox・webkit のそれぞれで確かめる(F-003 基準 38・39・40・49・50・51、F-006 基準 32)。画面はサーバーが CSP を付けて配る。
 // 抽出器・分かち書きは偽の部品で、位置はファイル名ごとに決めてある。原本(PDF・PNG)は、同じ場所に四角を塗った本物を試験の中で作る。
 import * as fs from 'node:fs';
 import { createRequire } from 'node:module';
@@ -24,7 +24,7 @@ const WAIT = { timeout: 10_000 };
 const ACTION_TIMEOUT = 10_000;
 /** How long the tests wait before they say that something did NOT happen */
 const QUIET_MS = 500;
-const MAX_TABS = 20;
+const MAX_TABS = 40;
 /**
  * How far the edges of the frame may be outside of the painted rectangle, in units of the original (points of the PDF, pixels of the image):
  * the canvas has more pixels than the original, and the small pages of this test are shown enlarged
@@ -384,10 +384,15 @@ interface Session {
 
 const squeeze = (text: string): string => text.replace(/\s+/g, ' ').trim();
 
-const searchboxOf = (page: Page): Locator => page.getByRole('search').getByRole('searchbox', { name: '検索する言葉', exact: true });
+const searchboxOf = (page: Page): Locator => {
+  const area = page.getByRole('search');
+  return area.getByRole('searchbox', { name: '検索する言葉', exact: true }).or(area.getByRole('textbox', { name: '検索する言葉', exact: true }));
+};
 const searchButtonOf = (page: Page): Locator => page.getByRole('search').getByRole('button', { name: '検索', exact: true });
-const screenButtonOf = (page: Page, name: string): Locator => page.getByRole('navigation', { name: '画面', exact: true }).getByRole('button', { name, exact: true });
-const hitsOf = (page: Page): Locator => page.getByRole('list', { name: '見つかった箇所', exact: true }).locator(':scope > li, :scope > [role="listitem"]');
+/** The list of the items of the folder: the screen that is opened first */
+const itemsOf = (page: Page): Locator => page.getByRole('grid', { name: '項目', exact: true });
+const hitListOf = (page: Page): Locator => page.getByRole('list', { name: '見つかった箇所', exact: true });
+const hitsOf = (page: Page): Locator => hitListOf(page).locator(':scope > li, :scope > [role="listitem"]');
 const hitOf = (page: Page, filePath: string): Locator => hitsOf(page).filter({ hasText: filePath });
 /** The button of the excerpt: its name is the text of the excerpt, which starts with the word */
 const excerptOf = (page: Page, word: string): Locator => hitsOf(page).getByRole('button', { name: new RegExp(`(^|\\s)${word}(\\s|$)`) });
@@ -447,7 +452,7 @@ async function expectShown(page: Page, button: Locator, heading: string): Promis
   expect(await regionOf(page).isVisible()).toBe(true);
   await expect.poll(() => isFocused(headingOf(page, heading)), WAIT).toBe(true);
   await expect.poll(() => button.getAttribute('aria-pressed'), WAIT).toBe('true');
-  expect(await page.locator('[aria-pressed="true"]').count()).toBe(1);
+  expect(await hitListOf(page).locator('[aria-pressed="true"]').count()).toBe(1);
 }
 
 interface Extent {
@@ -646,12 +651,13 @@ describe.each(BROWSERS)('参照実装の検索と該当箇所 × $engine', ({ en
   });
 
   it(
-    `F-003/AC-39 ${engine}: 最初に開くのは検索で、入力の途中では要求を送らず、Enter とボタンで 1 回ずつ検索し、件数・0 件を知らせる`,
+    `F-003/AC-39 ${engine}: 最初の画面はファイルの一覧で検索欄も在り、入力の途中では要求を送らず、Enter とボタンで 1 回ずつ検索し、件数・0 件を知らせる`,
     async () => {
-      const names = await page.getByRole('navigation', { name: '画面', exact: true }).getByRole('button').allInnerTexts();
-      expect(names.map(squeeze)).toEqual(['検索', 'ファイル', 'ゴミ箱']);
-      expect(await screenButtonOf(page, '検索').getAttribute('aria-current')).toBe('page');
-      expect(await screenButtonOf(page, 'ファイル').getAttribute('aria-current')).not.toBe('page');
+      await expect.poll(() => itemsOf(page).isVisible(), WAIT).toBe(true);
+      expect(await searchboxOf(page).isVisible()).toBe(true);
+      expect(await searchButtonOf(page).isVisible()).toBe(true);
+      expect(await page.getByRole('button', { name: 'ごみ箱', exact: true }).isVisible()).toBe(true);
+      expect(await hitListOf(page).isVisible()).toBe(false);
       expect(await regionOf(page).isVisible()).toBe(false);
 
       await searchboxOf(page).click();
@@ -662,6 +668,8 @@ describe.each(BROWSERS)('参照実装の検索と該当箇所 × $engine', ({ en
       await page.keyboard.press('Enter');
       await expect.poll(() => visibleTexts(page, 'status'), WAIT).toEqual(['5 件見つかりました']);
       expect(await hitsOf(page).count()).toBe(5);
+      // The hits stand in the place of the items
+      expect(await itemsOf(page).isVisible()).toBe(false);
       expect(callsTo(session, SEARCHES)).toEqual(['GET /api/search?q=common']);
 
       await searchboxOf(page).fill('nosuchword');

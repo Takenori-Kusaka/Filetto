@@ -2,7 +2,7 @@
 //   node scripts/licenses/collect.mjs <node_modules> <出力> [--registered <登録のファイル>] [--only <パッケージ名>]…
 // 名前か条文の見つからないパッケージが在れば、その名前を示して終了コード 1 で終える(出力は書かない)。
 // パッケージに条文が入っていないものは、registered.json に条文の所在を登録する(名前の末尾の * は、環境ごとの版をまとめて指す)。
-// --only は、画面の資産のように一部のパッケージだけを配るときに使う。指した名前が見つからなければ失敗する。
+// --only は、画面の資産のように一部のパッケージだけを配るときに使う。指した名前が見つからなければ失敗する。末尾の * は、その先が何でも当たる。
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -56,6 +56,8 @@ function licenseNameOf(manifest) {
   return names.length === 0 || names.some((name) => /^(unlicensed|see license)/i.test(name)) ? undefined : names.join(' OR ');
 }
 
+const matches = (pattern, name) => (pattern.endsWith('*') ? name.startsWith(pattern.slice(0, -1)) : name === pattern);
+
 /** 解釈できなければ undefined */
 function readArguments() {
   try {
@@ -82,7 +84,7 @@ const seen = new Set();
 const sections = [];
 for (const directory of packagesIn(modules)) {
   const manifest = JSON.parse(fs.readFileSync(path.join(directory, 'package.json'), 'utf8'));
-  if (only.length > 0 && !only.includes(manifest.name)) continue;
+  if (only.length > 0 && !only.some((name) => matches(name, manifest.name))) continue;
   seen.add(manifest.name);
   const label = `${manifest.name} ${manifest.version}`;
   const entry = registeredFor(manifest.name);
@@ -97,7 +99,7 @@ for (const directory of packagesIn(modules)) {
   if (!hasText) problems.push(`${label}: ライセンスの条文が見つかりません`);
   sections.push({ label, text: [RULE, label, `License: ${license}`, ...texts.flatMap(({ file, body }) => [`--- ${file}`, body.trimEnd()]), ''].join('\n') });
 }
-for (const name of only) if (!seen.has(name)) problems.push(`${name}: パッケージが見つかりません`);
+for (const name of only) if (![...seen].some((found) => matches(name, found))) problems.push(`${name}: パッケージが見つかりません`);
 if (sections.length === 0) problems.push(`${modules}: パッケージが 1 つも見つかりません`);
 if (problems.length > 0) {
   console.error(`第三者のライセンスをまとめられません。条文を確かめ、scripts/licenses/registered.json へ登録してください\n${problems.map((line) => `- ${line}`).join('\n')}`);

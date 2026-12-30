@@ -1,0 +1,6 @@
+日時	操作	機能	タスク	反復	内容
+2026-12-30T02:51:56.654Z	start	F-006	Task-5	0	
+2026-12-30T03:14:24.867Z	stop-refused	F-006	Task-5	0	test failed
+2026-12-30T03:34:14.289Z	stop-refused	F-006	Task-5	0	test failed
+2026-12-30T03:54:12.377Z	stop-refused	F-006	Task-5	0	test failed
+2026-12-30T04:08:38.246Z	stop	F-006	Task-5	0	pass

@@ -31,7 +31,7 @@ function filesBelow(directory: string): string[] {
 }
 
 function sourceFiles(): string[] {
-  return filesBelow(SRC_DIR).filter((file) => file.endsWith('.ts'));
+  return filesBelow(SRC_DIR).filter((file) => /\.tsx?$/.test(file));
 }
 
 function relativeToWeb(file: string): string {
@@ -50,7 +50,7 @@ function patternOf(name: string): RegExp {
 }
 
 describe('参照実装のソース(web/): 通知・ポップアップの経路', () => {
-  it.each(NOTICE_PATHS)('F-004/AC-23 web/src/ の .ts と web/index.html は %s を含まない', (_name, pattern) => {
+  it.each(NOTICE_PATHS)('F-004/AC-23 web/src/ の .ts・.tsx と web/index.html は %s を含まない', (_name, pattern) => {
     const files = sourceFiles();
     expect(files.length).toBeGreaterThanOrEqual(1);
     const html = readIndexHtml();

@@ -1,4 +1,5 @@
 {
+  "@fluentui/react-icons": { "texts": ["texts/fluentui-system-icons.txt"], "source": "https://github.com/microsoft/fluentui-system-icons/blob/main/LICENSE" },
   "@napi-rs/canvas-*": { "texts": ["texts/napi-rs-canvas.txt", "texts/skia.txt"], "source": "@napi-rs/canvas の LICENSE、https://github.com/google/skia/blob/main/LICENSE" },
   "onnxruntime-common": { "texts": ["texts/onnxruntime.txt"], "source": "https://github.com/microsoft/onnxruntime/blob/v1.31.1/LICENSE" },
   "onnxruntime-node": { "texts": ["texts/onnxruntime.txt", "texts/onnxruntime-third-party.txt"], "source": "https://github.com/microsoft/onnxruntime/blob/v1.31.1/LICENSE と ThirdPartyNotices.txt" }

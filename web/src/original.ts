@@ -2,15 +2,17 @@
 // 原本は「保存」の形で配られるので、取得した中身を canvas へ描く(原本をページとして開かない)。
 import type { SearchHit } from '@filetto/core';
 
-type KnownLocation = Extract<SearchHit['location'], { status: 'known' }>;
+export type KnownLocation = Extract<SearchHit['location'], { status: 'known' }>;
 type Position = KnownLocation['positions'][number];
 
-export type DrawResult = { readonly status: 'drawn'; readonly figure: HTMLElement } | { readonly status: 'changed' | 'missing' | 'failed' };
+export type DrawResult = { readonly status: 'drawn'; readonly figure: HTMLElement; readonly pages: number } | { readonly status: 'changed' | 'missing' | 'failed' };
 
 /** 描いた絵。areas は、囲む場所の頂点(x, y の並び。絵の画素) */
 interface Drawing {
   readonly canvas: HTMLCanvasElement;
   readonly areas: readonly (readonly number[])[];
+  /** PDF のページの数。画像は 1 */
+  readonly pages: number;
 }
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -77,7 +79,7 @@ async function drawPdf(data: ArrayBuffer, positions: readonly Position[], width:
         // 回転したページでも合うように、4 つの角をそれぞれ絵の座標へ移す
         return [[[x0 - MARGIN, y0 - MARGIN], [x1 + MARGIN, y0 - MARGIN], [x1 + MARGIN, y1 + MARGIN], [x0 - MARGIN, y1 + MARGIN]].flatMap(([x, y]) => viewport.convertToViewportPoint(x as number, y as number) as number[])];
       });
-    return { canvas, areas };
+    return { canvas, areas, pages: pdf.numPages };
   } finally {
     await task.destroy();
   }
@@ -160,7 +162,7 @@ async function drawImage(data: ArrayBuffer, positions: readonly Position[]): Pro
     if (points === null) return [];
     return [points.flatMap((x, index) => (index % 2 === 0 ? [a * x + c * (points[index + 1] as number) + e, b * x + d * (points[index + 1] as number) + f] : []))];
   });
-  return { canvas, areas };
+  return { canvas, areas, pages: 1 };
 }
 
 function figureOf({ canvas, areas }: Drawing, label: string): HTMLElement {
@@ -191,7 +193,7 @@ export async function drawOriginal(url: string, location: KnownLocation, options
     const data = await response.arrayBuffer();
     const isPdf = location.positions[0]?.kind === 'page-box';
     const drawing = await (isPdf ? drawPdf(data, location.positions, options.width) : drawImage(data, location.positions));
-    return { status: 'drawn', figure: figureOf(drawing, options.label) };
+    return { status: 'drawn', figure: figureOf(drawing, options.label), pages: drawing.pages };
   } catch {
     return { status: 'failed' };
   }

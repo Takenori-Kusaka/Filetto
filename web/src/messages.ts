@@ -1,7 +1,5 @@
 // 画面に出す文言の表。コアは文言を持たず、状態と誤りをコードで返す。
 export const MESSAGES = {
-  viewsLabel: '画面',
-  searchView: '検索',
   searchLabel: '検索する言葉',
   search: '検索',
   searching: '検索しています',
@@ -27,34 +25,30 @@ export const MESSAGES = {
     empty: '文字が見つかりませんでした',
   } as Readonly<Record<string, string>>,
   unknownReason: '読み取れませんでした',
-  filesView: 'ファイル',
-  trashView: 'ゴミ箱',
-  listLabel: 'ファイルの一覧',
-  breadcrumbsLabel: 'パンくず',
-  root: 'ルート',
-  up: '上へ',
-  refresh: '更新',
-  remove: '削除',
-  directory: 'フォルダ',
-  trashLabel: 'ゴミ箱の一覧',
-  trashEmpty: 'ゴミ箱は空です',
   unlimited: '無期限',
   remaining: (days: number): string => `残り ${days} 日`,
   restore: (path: string): string => `${path} を復元`,
-  removed: (name: string): string => `${name} をゴミ箱へ移動しました`,
   restored: (path: string): string => `${path} を復元しました`,
   restoreConflict: (path: string): string => `同じ名前のファイルが在るため復元できません: ${path}`,
   /** 誤りのコード → 文言。表に無いコードは unknownError を出す */
   errors: {
-    'not-found': 'フォルダが見つかりません',
+    'not-found': '見つかりません',
     'outside-root': 'この場所は開けません',
     'search-unavailable': 'いまは検索できません',
-    'invalid-request': 'この言葉では検索できません',
+    conflict: '同じ名前の項目が在ります',
+    'invalid-name': 'この名前は使えません',
+    'into-itself': '自分の中へは入れられません',
+    'too-large': 'ファイルが大きすぎます',
+    'not-a-file': 'ファイルではありません',
+    'not-a-directory': 'フォルダーではありません',
     network: 'サーバーに接続できません',
     'invalid-response': 'サーバーの応答を読めません',
   } as Readonly<Record<string, string>>,
   unknownError: '失敗しました',
 } as const;
+
+/** 検索の誤り。同じコードでも、検索では言い方が違う */
+export const searchErrorText = (code: string | undefined): string => (code === 'invalid-request' ? 'この言葉では検索できません' : errorText(code));
 
 export function errorText(code: string | undefined): string {
   if (code === undefined) return '';
