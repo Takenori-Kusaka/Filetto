@@ -56,6 +56,8 @@ export interface DocumentContent extends DocumentFile {
   readonly size: number;
   /** 原本のバイト列 */
   open(): Promise<Readable>;
+  /** いまの内容の SHA-256 */
+  contentHash(): Promise<string>;
 }
 
 export type DocumentErrorCode = 'not-found' | 'not-ready' | 'no-text' | 'changed' | 'text-too-large';
@@ -78,8 +80,8 @@ export interface Documents {
   search(query: string, options?: { readonly limit?: number }): Promise<SearchResult>;
   /** 抽出テキスト。start(0 始まり)から length 字。revision を渡すと、いまの内容の版と違うときに 'changed' */
   readText(id: string, options?: { readonly start?: number; readonly length?: number; readonly revision?: string }): Promise<DocumentText>;
-  /** 原本。抽出の状態に依らず返す */
-  readContent(id: string, options?: { readonly revision?: string }): Promise<DocumentContent>;
+  /** 原本。抽出の状態に依らず返す。purpose が 'preview' なら、表示用の内容を作るための読み出しで、取得の記録に数えない */
+  readContent(id: string, options?: { readonly revision?: string; readonly purpose?: 'preview' }): Promise<DocumentContent>;
   /** 画面が該当箇所を表示したことの知らせ。ファイルが在ることだけを確かめる(記録は recordUses が行う) */
   view(id: string): Promise<void>;
 }
@@ -165,13 +167,14 @@ export function openDocuments(options: {
     },
     async readContent(id: string, { revision }: { readonly revision?: string } = {}): Promise<DocumentContent> {
       const { file, entry } = await locate(id);
-      if (revision !== undefined) {
+      const contentHash = async (): Promise<string> => {
         const known = ingestion.document(file.path)?.file;
         const scanned = known !== undefined && known.size === entry.size && known.modifiedAt === entry.modifiedAt;
         // 走査の後に大きさか更新時刻が変わっていれば、いまの内容を読んで確かめる
-        if ((scanned ? known.contentHash : await hashOf(file.path)) !== revision) throw changed();
-      }
-      return { ...file, size: entry.size, open: () => source.openRead(file.path) };
+        return scanned ? known.contentHash : hashOf(file.path);
+      };
+      if (revision !== undefined && (await contentHash()) !== revision) throw changed();
+      return { ...file, size: entry.size, open: () => source.openRead(file.path), contentHash };
     },
     async view(id: string): Promise<void> {
       await locate(id);

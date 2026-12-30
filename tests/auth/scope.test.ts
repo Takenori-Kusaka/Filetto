@@ -347,6 +347,19 @@ const trashPairs = (world: World, first: string, call: (id: string) => Call): Pa
 
 const ranged = (rest: string) => (id: string, range: Record<string, string | number> = {}): Call => document(id, Object.keys(range).length === 0 ? rest : `${rest}?${query(range)}`);
 
+const SMALL_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAABHNCSVQICAgIfAhkiAAAAAFzUkdCAK7OHOkAAAAUSURBVAiZY2RgYPjPwMDAwMQABQAOKAEDtjjK0wAAAABJRU5ErkJggg==', 'base64');
+/** Puts a file that only one row of the table needs, with its stable ID (the scan has already ended). Returns the ID */
+const placed = ({ rig }: World, relativePath: string, content: string | Uint8Array): string => {
+  fs.writeFileSync(path.join(rig.sourceDir, relativePath), content);
+  rig.sql('INSERT INTO file_keys(path, file_key) VALUES(?, ?)', relativePath, crypto.randomUUID());
+  return rig.idOf(relativePath);
+};
+/** `placed`, with a PDF kept as the result of its conversion */
+const converted = (world: World, relativePath: string, content: string): string => {
+  fs.writeFileSync(path.join(world.rig.root, 'derived', 'previews', `${crypto.createHash('sha256').update(content).digest('hex')}.pdf`), '%PDF-');
+  return placed(world, relativePath, content);
+};
+
 const ROUTES: Readonly<Record<string, Probe | 'open'>> = {
   'GET /api/health': 'open',
   'GET /api/openapi.json': 'open',
@@ -427,6 +440,17 @@ const ROUTES: Readonly<Record<string, Probe | 'open'>> = {
     params: ['id', 'revision'],
     pairs: (world) => reads(world, ranged('content'), [{}, { revision: 'another' }]),
     inside: (world) => document(world.rig.idOf('営業/x.txt'), 'content'),
+  },
+  // The result of a conversion is put there beforehand, so that LibreOffice is not needed
+  'GET /api/documents/{id}/pdf': {
+    params: ['id', 'revision'],
+    pairs: (world) => [out('経理/文書.doc', document(converted(world, '経理/文書.doc', 'hushword document'), 'pdf'), document('no-such-id', 'pdf')), ...reads(world, ranged('pdf'), [{}, { revision: 'another' }])],
+    inside: (world) => document(converted(world, '営業/文書.doc', 'insideword document'), 'pdf'),
+  },
+  'GET /api/documents/{id}/thumbnail': {
+    params: ['id', 'revision'],
+    pairs: (world) => [out('経理/絵.png', document(placed(world, '経理/絵.png', SMALL_PNG), 'thumbnail'), document('no-such-id', 'thumbnail')), ...reads(world, ranged('thumbnail'), [{}, { revision: 'another' }])],
+    inside: (world) => document(placed(world, '営業/絵.png', SMALL_PNG), 'thumbnail'),
   },
   'POST /api/documents/{id}/views': {
     params: ['id'],
@@ -561,6 +585,7 @@ describe('すべての経路とツールで、範囲の外を指しても、無�
       await audited(SALES, outside, label, decision);
       await audited(SALES, missing, `${label} (missing)`, 'allowed');
     }
+
 
     // The same operation works inside the scope
     const inside = await audited(SALES, probe.inside(world), 'inside', 'allowed');
