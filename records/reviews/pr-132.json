@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 132,
+  "title": "fix: 派生物の大きさの警告に、割合ではなく実際の大きさを出す(F-002)",
+  "body": "## 対応タスク\n\nF-002 Task-9 の欠陥の修正(欠陥の台帳の DF-002)\n\n## 変更の概要\n\n文書が少ないとき、派生物の大きさの警告が「約 240941%」のように出ていた。割合をやめ、「派生物 1.2 MB、原本 1000 バイト」のように 2 つの実際の大きさを出す。記録する条件(原本の 50% を超えたとき)と、起動ごとに 1 回という回数は変えていない。\n\n- 決定: 事業決裁者の回答で、出荷の前に直すものに選ばれた(2026-12-30)\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - 足したテスト 2 件(実装とは別のエージェントが先に書いた)が、実装の前は落ち、後は通過\n> - 全体のテスト: 2,913 件が通過、失敗なし(11 件は環境により飛ばした)\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR1\n\n確定した者: 区分は、区分の下限に合わせたものとして AI の担い手が書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-002 / Task-9\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "fix/df-002-size-log",
+  "merge_commit_sha": "64824db1c71ce0baea6103edb7b7083940b53d87",
+  "head_sha": "1c5c0d70bdb5228c63246f6a5fb998593fcab069",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-30T06:56:50Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-30T06:57:07Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 163092445919,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-30T06:56:07Z",
+      "head_sha": "1c5c0d70bdb5228c63246f6a5fb998593fcab069",
+      "runs": [
+        {
+          "id": 52697491346,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
