@@ -285,8 +285,6 @@ interface Probe {
   readonly pairs: (world: World) => readonly Pair[];
   /** The same operation inside the scope: it must work */
   readonly inside: (world: World) => Call;
-  /** Only for a route that needs LibreOffice: where the answer cannot be 200, a 409 with the code 'no-preview' is as good */
-  readonly needsOffice?: true;
 }
 
 const out = (label: string, outside: Call, missing: Call): Pair => ({ label, outside, missing, decision: 'out-of-scope' });
@@ -356,6 +354,11 @@ const placed = ({ rig }: World, relativePath: string, content: string | Uint8Arr
   rig.sql('INSERT INTO file_keys(path, file_key) VALUES(?, ?)', relativePath, crypto.randomUUID());
   return rig.idOf(relativePath);
 };
+/** `placed`, with a PDF kept as the result of its conversion */
+const converted = (world: World, relativePath: string, content: string): string => {
+  fs.writeFileSync(path.join(world.rig.root, 'derived', 'previews', `${crypto.createHash('sha256').update(content).digest('hex')}.pdf`), '%PDF-');
+  return placed(world, relativePath, content);
+};
 
 const ROUTES: Readonly<Record<string, Probe | 'open'>> = {
   'GET /api/health': 'open',
@@ -414,11 +417,11 @@ const ROUTES: Readonly<Record<string, Probe | 'open'>> = {
     pairs: (world) => reads(world, ranged('content'), [{}, { revision: 'another' }]),
     inside: (world) => document(world.rig.idOf('営業/x.txt'), 'content'),
   },
+  // The result of a conversion is put there beforehand, so that LibreOffice is not needed
   'GET /api/documents/{id}/pdf': {
     params: ['id', 'revision'],
-    pairs: (world) => [out('経理/文書.doc', document(placed(world, '経理/文書.doc', 'hushword document'), 'pdf'), document('no-such-id', 'pdf')), ...reads(world, ranged('pdf'), [{}, { revision: 'another' }])],
-    inside: (world) => document(placed(world, '営業/文書.doc', 'insideword document'), 'pdf'),
-    needsOffice: true,
+    pairs: (world) => [out('経理/文書.doc', document(converted(world, '経理/文書.doc', 'hushword document'), 'pdf'), document('no-such-id', 'pdf')), ...reads(world, ranged('pdf'), [{}, { revision: 'another' }])],
+    inside: (world) => document(converted(world, '営業/文書.doc', 'insideword document'), 'pdf'),
   },
   'GET /api/documents/{id}/thumbnail': {
     params: ['id', 'revision'],
@@ -559,19 +562,17 @@ describe('すべての経路とツールで、範囲の外を指しても、無�
       await audited(SALES, missing, `${label} (missing)`, 'allowed');
     }
 
-    /** The file was reached, but there is no LibreOffice to convert it. Never true for the rows without `needsOffice` */
-    const noPreview = ({ status, text }: Answer): boolean => probe.needsOffice === true && status === 409 && (JSON.parse(text) as { error: { code: string } }).error.code === 'no-preview';
 
     // The same operation works inside the scope
     const inside = await audited(SALES, probe.inside(world), 'inside', 'allowed');
     expect(inside.status, inside.text).toBeGreaterThanOrEqual(200);
-    if (!noPreview(inside)) expect(inside.status, inside.text).toBeLessThan(300);
+    expect(inside.status, inside.text).toBeLessThan(300);
     expect(inside.text).not.toContain('"isError":true');
     // And the target outside is really there: a token that may see everything reaches it
     const first = pairs[0];
     if (first !== undefined) {
       const reached = await audited(ALL, first.outside, 'everything', 'allowed');
-      if (!noPreview(reached)) expect(reached.status, reached.text).toBeLessThan(300);
+      expect(reached.status, reached.text).toBeLessThan(300);
       expect(reached.text).not.toContain('"isError":true');
     }
   });

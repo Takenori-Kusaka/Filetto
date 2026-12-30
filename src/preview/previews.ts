@@ -130,9 +130,10 @@ export function openPreviews(options: {
   const pdf = async (input: PreviewInput): Promise<Uint8Array> => {
     const extension = path.extname(input.name).toLowerCase();
     if (!OFFICE.has(extension)) throw new PreviewError('unsupported', 'Office 文書ではありません');
-    if (office === undefined) throw new PreviewError('unavailable', 'LibreOffice を使えません');
+    // 前に変換した結果が残っていれば、LibreOffice が無くなった後も返せる
     return kept(input.contentHash, 'pdf', (folder) =>
       converting(async () => {
+        if (office === undefined) throw new PreviewError('unavailable', 'LibreOffice を使えません');
         const copy = path.join(folder, `document${extension}`);
         const profile = path.join(folder, 'profile');
         await fsp.mkdir(path.join(profile, 'user'), { recursive: true });
