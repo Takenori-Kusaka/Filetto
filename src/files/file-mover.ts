@@ -89,21 +89,18 @@ export function openFileMover(options: { source: SourceRoot; history: History; f
         throw new MoveError('failed', `動かせません: ${reasonOf(error)}`);
       }
       const kind = path.posix.dirname(from) === path.posix.dirname(to) ? 'rename' : 'move';
-      let moved: string | undefined;
-      try {
-        moved = fileKeys?.release(from);
+      const record = (): void => {
+        const moved = fileKeys?.release(from);
+        // 動かす先に、もう無いファイルの対応が残っていることが在る(一覧が、削除と前後して割り当てたなど)
+        fileKeys?.release(to);
         if (moved !== undefined) fileKeys?.bind(to, moved);
         history.record({ kind, pathBefore: from, pathAfter: to, via: moveOptions.via });
+      };
+      try {
+        if (fileKeys === undefined) record();
+        else fileKeys.together(record);
       } catch (error) {
-        // 記録できなければ、実体と識別子の対応を戻す(記録の無い移動を残さない)
-        try {
-          if (moved !== undefined) {
-            fileKeys?.release(to);
-            fileKeys?.bind(from, moved);
-          }
-        } catch {
-          // 台帳を使えない間は戻せない
-        }
+        // 記録できなければ、実体を戻す。識別子の対応は、まとめ書きの取り消しで元に戻る
         try {
           fs.renameSync(toPath, fromPath);
         } catch {
