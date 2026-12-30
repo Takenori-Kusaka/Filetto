@@ -32,7 +32,7 @@ export const MESSAGES = {
   restoreConflict: (path: string): string => `同じ名前のファイルが在るため復元できません: ${path}`,
   /** 誤りのコード → 文言。表に無いコードは unknownError を出す */
   errors: {
-    'not-found': 'フォルダが見つかりません',
+    'not-found': '見つかりません',
     'outside-root': 'この場所は開けません',
     'search-unavailable': 'いまは検索できません',
     conflict: '同じ名前の項目が在ります',
