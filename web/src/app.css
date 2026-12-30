@@ -55,7 +55,7 @@ body { margin: 0; overflow: hidden; }
 .thumbnail { width: 96px; height: 72px; object-fit: contain; }
 .name-editor { min-width: 0; width: 100%; }
 
-.trash-row { display: grid; grid-template-columns: minmax(160px, 2fr) minmax(100px, 1.4fr) 140px 80px 110px 110px; align-items: center; gap: 12px; min-height: 36px; padding: 0 8px; border-radius: 4px; }
+.trash-row { display: grid; grid-template-columns: minmax(160px, 2fr) minmax(100px, 1.4fr) 140px 80px 100px 48px; align-items: center; gap: 12px; min-height: 36px; padding: 0 8px; border-radius: 4px; }
 li.trash-row:hover { background: var(--colorNeutralBackground1Hover); }
 .trash-row > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .trash-heads { position: sticky; top: 0; color: var(--colorNeutralForeground3); background: var(--colorNeutralBackground1); border-bottom: 1px solid var(--colorNeutralStroke2); }
