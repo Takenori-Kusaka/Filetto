@@ -121,3 +121,11 @@
 | [#112](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/112) README がテンプレート由来のまま | [#123](https://github.com/Takenori-Kusaka/Filetto-legacy/pull/123) |
 | [#118](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/118) マージ済み PR が main へ到達していない | [#125](https://github.com/Takenori-Kusaka/Filetto-legacy/pull/125) |
 | [#119](https://github.com/Takenori-Kusaka/Filetto-legacy/issues/119) pr-base-check が古い本文を読む | [#120](https://github.com/Takenori-Kusaka/Filetto-legacy/pull/120) |
+
+---
+
+## 2026-12-30 の調整
+
+| 項目 | 変更 | 判定者 | 根拠 |
+| --- | --- | --- | --- |
+| F-006 エクスプローラーと同じことができる画面と部品(新しいフォルダー、アップロード、コピー、フォルダーの操作、共有、タブ、縮小表示、Office 文書の体裁を保った表示) | SC-P へ追加 | Takenori Kusaka(価値責任者) | 2026-12-30 の回答「含める」と「ファイルエクスプローラに届いていない点はやり切りたいですね」 |
