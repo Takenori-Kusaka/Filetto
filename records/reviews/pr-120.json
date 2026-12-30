@@ -1,0 +1,53 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 120,
+  "title": "docs: 判断記録 ADR-0012(Fluent UI と LibreOffice)を足す",
+  "body": "## 対応タスク\r\n\r\nF-006 の判断記録 ADR-0012。G-3 の判定の対象。PR #119 に入るはずだったが、push が手元の検査で拒まれ、入らないまま #119 が取り込まれたため、分けて出す。\r\n\r\n## 変更の概要\r\n\r\n- `context/decisions/0012-explorer-ui-fluent-libreoffice.md`: 画面を React と Fluent UI で作り、Office 文書を LibreOffice で変換する決定\r\n- `context/decisions/0008-reference-ui-no-framework.md`: 状態を「一部置き換え」にした(決定1 を ADR-0012 が置き換える)\r\n- `context/projects/P-001.md`: 決定の一覧へ 1 行足した\r\n\r\nF-005 のイメージの大きさの上限(2 GB → 3 GB)は、`Dockerfile` を変える F-006 Task-4 で仕様へ反映する。\r\n\r\n## 検証方法と結果\r\n\r\n<!-- 人が書く欄です -->\r\n\r\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\r\n> - `check-decisions`: 不一致 0 件。`check-context-refs`: 参照切れ 0 件\r\n> - LibreOffice 26.8 で見本 6 件(xls・doc・docx・xlsx・pptx 2 件)を、ネットワークを切ったコンテナで PDF に変換できた。1 件 0.5〜2.3 秒\r\n> - Fluent UI の木・一覧表・メニュー・タブ・ダイアログを含む画面をまとめた大きさは、gzip の後で約 174 KB(React を含む)\r\n> - G-6(独立した人の確認)は未達で、行われていない\r\n\r\n## 作成を指示した者\r\n\r\nTakenori Kusaka\r\n\r\n## リスク区分\r\n\r\nR3\r\n\r\n確定した者: 区分は、文書だけの変更として AI の担い手が書いた。名簿に、作成を指示した者以外の人はいない\r\n\r\n---\r\n\r\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\r\n\r\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\r\n\r\nSpec: setup\r\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\r\n",
+  "head_ref": "docs/adr-0012",
+  "merge_commit_sha": "7f0c6ce05f537ba13485d5995ca43dc70fb4a1ec",
+  "head_sha": "c3cb69deda64bd2eeb99dfecd8bebf08dff49e55",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-30T00:05:05Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-30T00:05:19Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": false,
+      "runs": [
+        {
+          "id": 52642446708,
+          "event": "pull_request",
+          "status": "queued",
+          "conclusion": null
+        }
+      ]
+    }
+  },
+  "reviews": [
+    {
+      "author_association": "OWNER",
+      "body": "G-3: 通過\n確認した項目: 判定者が基準の項目ごとに書いた確認は無い(下の写しのとおり、質問への回答で判定した)\n判定した判断記録: ADR-0012\n\n---\n\n**この判定は、判定者(技術判断者の席の責任者 Takenori Kusaka)が質問のツール(AskUserQuestion)への回答で行ったものです。AI の担い手(Claude Code のセッション)が、質問の文と選ばれた回答を写しています。** AI の判断ではありません(構成の `guard.performerRecord: true`)。回答の日: 2026-12-30。質問には AI の担い手の推奨と理由が付いていました(リスク区分 R2)。判定は、ADR-0012 の本文を起こす前に受けています。\n\n- 質問(要旨): 「【G-3 技術設計判断: 画面と文書の変換に、既製の部品を使う(リスク区分 R2。ADR-0008 の置き換え)】…(1) 画面を React と、Microsoft の Fluent UI(MIT)で作る。…画面の大きさは圧縮後で約 174 KB。(2) Office 文書は LibreOffice(MPL-2.0)を別のプロセスで呼び、PDF に変換して表示する。見本 6 件は 1 件 0.5〜2.3 秒で変換できました。配布のイメージは 1.35 GB から約 2.2 GB へ増える見込みで、上限を 2 GB から 3 GB へ改めます。Docker を使わず LibreOffice も無い PC では、いまと同じ文字だけの表示になります。」 — 選択肢: G-3: 通過(この 2 つを使う) (Recommended) / 完成品のファイルマネージャーを使う / 枠組みなしのまま作る\n- 回答(原文): 「G-3: 通過(この 2 つを使う) (Recommended)」\n",
+      "commit_id": "c3cb69deda64bd2eeb99dfecd8bebf08dff49e55",
+      "id": 6553229600,
+      "state": "COMMENTED",
+      "submitted_at": "2026-12-30T00:05:01Z",
+      "user": {
+        "id": 22556919,
+        "login": "Takenori-Kusaka",
+        "type": "User"
+      },
+      "edited_by": null
+    }
+  ],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
