@@ -2,7 +2,6 @@ import { createHash, randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
-import { pipeline } from 'node:stream/promises';
 import type { History, OperationKind, OperationVia } from '../history/index.js';
 import { SourceNotFoundError, spelledOnDisk } from '../storage/index.js';
 import type { SourceEntry, SourceRoot } from '../storage/index.js';
@@ -116,18 +115,18 @@ export function openFileCreator(options: {
       let size = 0;
       const to = await place(requested, 'upload', via, undefined, async (staged) => {
         if (expectedSize !== undefined && expectedSize > maxUploadBytes) throw tooLarge();
-        await pipeline(
-          content,
-          async function* (chunks: AsyncIterable<Uint8Array>) {
-            for await (const chunk of chunks) {
-              size += chunk.byteLength;
-              if (size > maxUploadBytes) throw tooLarge();
-              hash.update(chunk);
-              yield chunk;
-            }
-          },
-          fs.createWriteStream(staged, { flags: 'wx' }),
-        );
+        // 開き終えてから受け取り、閉じてから抜ける。createWriteStream は開くのを待たずに失敗を返すことがあり、後片付けの後にファイルが出来て残る
+        const file = await fsp.open(staged, 'wx');
+        try {
+          for await (const chunk of content) {
+            size += chunk.byteLength;
+            if (size > maxUploadBytes) throw tooLarge();
+            hash.update(chunk);
+            await file.appendFile(chunk);
+          }
+        } finally {
+          await file.close();
+        }
         if (expectedSize !== undefined && size !== expectedSize) throw new Error('受け取った大きさが、送り手の示した大きさと違います');
       });
       return { path: to, size, sha256: hash.digest('hex') };
