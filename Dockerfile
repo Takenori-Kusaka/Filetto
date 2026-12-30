@@ -18,8 +18,11 @@ RUN npm pkg delete workspaces && npm prune --omit=dev
 RUN node scripts/licenses/collect.mjs node_modules THIRD_PARTY_LICENSES.txt
 
 FROM node:26-slim
-# モデルを取得するときの TLS の検証に使う(slim には無い)
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
+# ca-certificates: モデルを取得するときの TLS の検証に使う(slim には無い)
+# libreoffice・fonts-noto-cjk: Office 文書を PDF に変換して見せる(ADR-0012 決定2)。条文と著作権表示は /usr/share/doc/<パッケージ>/copyright に入る
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
+    libreoffice-writer-nogui libreoffice-calc-nogui libreoffice-impress-nogui fonts-noto-cjk \
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 ENV NODE_ENV=production \
     FILETTO_HOST=0.0.0.0 \
