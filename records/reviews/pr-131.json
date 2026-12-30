@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 131,
+  "title": "fix: 起動の直後の検索で、文書を読み込む準備の間だと分かるようにする(F-002)",
+  "body": "## 対応タスク\n\nF-002 Task-9 の欠陥の修正(欠陥の台帳の DF-001)\n\n## 変更の概要\n\n初めて起動した直後に検索すると、文書が在るのに「見つかりませんでした」と出ていた。検索の応答(REST と MCP)に真偽値 `preparing` を足し、最初の走査が済むまで true にした。同梱の画面は、その間に候補が無ければ「文書を読み込む準備をしています。少し待ってから、もう一度検索してください」と知らせる。\n\n- 決定: 事業決裁者・価値責任者の回答「応答に「準備中」の項目を足す」(2026-12-30)。いまある項目は変えていない\n- 部品(コア)の状態にも、任意の項目として足した。前の版のサーバーの応答(項目が無い)でも、いままでどおり動く\n- 残る制限: 2 つ目のプロセス(標準入出力の MCP など)は、1 つ目のプロセスが最初の走査を終えたかを知らないので、自分の準備が済めば `preparing` は false になる。2 つをほぼ同時に初めて起動したときだけ、前と同じ見え方になりうる\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - 足したテスト 15 件(実装とは別のエージェントが先に書いた)が、実装の前は落ち、後は通過\n> - 全体のテスト: 2,923 件が通過、失敗なし(11 件は環境により飛ばした)。ブラウザの通しの試験(3 ブラウザ): 459 件が通過、失敗なし(13 件は飛ばした)\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR1\n\n確定した者: 区分は、公開のインタフェースの変更として AI の担い手が書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-002 / Task-9\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "fix/df-001-preparing",
+  "merge_commit_sha": "794084435f709c5bcd1e96c2485683b553d5ed0f",
+  "head_sha": "fb03ac34f51599c1ffd9dae42020a5138c4d91c1",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-30T06:56:41Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-30T06:56:58Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 163092558414,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-30T06:56:23Z",
+      "head_sha": "fb03ac34f51599c1ffd9dae42020a5138c4d91c1",
+      "runs": [
+        {
+          "id": 52697092437,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
