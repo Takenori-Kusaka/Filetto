@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 129,
+  "title": "fix: Office 文書の変換が残すプロセスを、コンテナが片付ける(F-006)",
+  "body": "## 対応タスク\n\nF-006 Task-4 の欠陥の修正(配布のコンテナ)\n\n## 変更の概要\n\nコンテナの中で Office 文書を変換すると、LibreOffice が起動した補助のプロセス(gpgconf など)が、終わった後も残り続けていた(defunct)。Node.js が最初のプロセスとして動いていて、引き取ったプロセスを片付けないため。`compose.yaml` に `init: true` を足し、Docker の片付け役を最初のプロセスにした。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - Word の文書 4 件を続けて変換した後に残ったプロセス: 直す前は 5 個、直した後は 0 個。変換はどちらも 4 件とも成功\n> - #128 の画面と合わせた形で、`scripts/container/verify.mjs` の 10 項目が通過(停止の合図から 10 秒以内に終わることを含む)\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR1\n\n確定した者: 区分は、配布の構成に触れる変更として AI の担い手が書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-006 / Task-4\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "fix/container-init",
+  "merge_commit_sha": "d8dad90ff6ba4460093228bdacb7315d64240260",
+  "head_sha": "438f1315ab0c74bb6a28df6a91054d9893cf6149",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-30T04:42:49Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-30T04:43:06Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 163034765344,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-30T04:42:37Z",
+      "head_sha": "438f1315ab0c74bb6a28df6a91054d9893cf6149",
+      "runs": [
+        {
+          "id": 52680024231,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
