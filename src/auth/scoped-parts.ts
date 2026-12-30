@@ -22,7 +22,7 @@ export interface GuardedParts {
   readonly mover?: FileMover;
   readonly creator?: FileCreator;
   readonly history?: History;
-  readonly ingestion?: Pick<Ingestion, 'search' | 'unprocessed' | 'document'>;
+  readonly ingestion?: Pick<Ingestion, 'search' | 'preparing' | 'unprocessed' | 'document'>;
 }
 
 /** onRefused は、範囲の外を指されたときに呼ぶ(一覧から除いただけのときは呼ばない) */
@@ -162,6 +162,7 @@ export function scopeParts(parts: GuardedParts, scope: Scope, onRefused: () => v
                 return { ...rest, hits: hits.map((hit) => ({ ...hit, paths: hit.paths.filter((path) => !linked(path)) })).filter((hit) => hit.paths.length > 0) };
               },
             } satisfies Ingestion['search']),
+            preparing: () => ingestion.preparing(),
             unprocessed: () => ingestion.unprocessed().filter((file) => reachable(file.path)),
             document: (path: string) => (known(path) === undefined ? undefined : ingestion.document(path)),
           }),

@@ -51,6 +51,8 @@ export interface Ingestion {
   readonly search: DocumentSearch;
   status(): IngestionStatus;
   role(): IngestionRole;
+  /** 起動してから最初の走査を終えていないか。true の間は、在る文書が候補にも未処理にも出ないことが在る */
+  preparing(): boolean;
   /** 未処理のファイルと、抽出に失敗したファイル(path の昇順)。対象外の形式は入れない */
   unprocessed(): readonly UnprocessedFile[];
   /** 一覧に在るファイルと、その処理の結果(処理待ちなら無い)。一覧に無ければ undefined */
@@ -117,6 +119,8 @@ export async function startIngestion(options: IngestionOptions): Promise<Ingesti
   /** 取り込むのは leader だけ。follower は、leader の保存したものを検索する */
   let role: IngestionRole = lease.renew() ? 'leader' : 'follower';
   let phase: IngestionStatus['phase'] = 'preparing';
+  /** 最初の走査を終えたか。ほかのプロセスが取り込んでいるときは、索引を使えるようになったら true にする(その走査が済んだかは分からない) */
+  let scanned = false;
   let embedding: IngestionStatus['embedding'] = 'preparing';
   let embedder: Embedder | undefined;
   let vectorIndex: SharedVectorIndex | undefined;
@@ -202,6 +206,7 @@ export async function startIngestion(options: IngestionOptions): Promise<Ingesti
 
   const scan = async (): Promise<ScanReport> => {
     const report = await catalog.scan();
+    scanned = true;
     for (const { path: target, message } of report.failed) log(`原本を読めません(次の走査でやり直します): ${target} ${messageOf(message)}`);
     for (const { path: target, message } of (await keeper?.run())?.failed ?? []) log(`バージョンを保管できません(次の走査でやり直します): ${target} ${messageOf(message)}`);
     for (const contentHash of unread) catalog.requeue(contentHash);
@@ -299,6 +304,7 @@ export async function startIngestion(options: IngestionOptions): Promise<Ingesti
     if (opened !== undefined) lead(opened);
     if (role === 'leader') return;
     phase = 'running';
+    scanned = true;
     settle();
   })().catch(reportFailure);
 
@@ -327,6 +333,7 @@ export async function startIngestion(options: IngestionOptions): Promise<Ingesti
   return Object.freeze({
     search,
     role: () => role,
+    preparing: () => !scanned,
     status: () => ({ phase, pending: isStopped() ? 0 : catalog.pendingCount(), embedding }),
     unprocessed(): readonly UnprocessedFile[] {
       const pending = new Set(catalog.pendingPaths());

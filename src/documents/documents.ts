@@ -35,6 +35,8 @@ export interface DocumentCandidate {
 export interface SearchResult {
   /** text-only: 埋め込みを使えず、全文検索だけで返した */
   readonly mode: 'hybrid' | 'text-only';
+  /** 起動してから最初の走査が済んでいない。在る文書が、候補にも未処理にも出ないことが在る */
+  readonly preparing: boolean;
   readonly pending: number;
   readonly failed: number;
   /** 未処理と失敗のファイル(path の昇順)。設定した件数まで */
@@ -96,7 +98,7 @@ export const MAXIMUM_QUERY_LENGTH = 1000;
 export const isSearchable = (query: string): boolean => query.trim() !== '' && [...query].length <= MAXIMUM_QUERY_LENGTH;
 
 export function openDocuments(options: {
-  readonly ingestion: Pick<Ingestion, 'search' | 'unprocessed' | 'document'>;
+  readonly ingestion: Pick<Ingestion, 'search' | 'preparing' | 'unprocessed' | 'document'>;
   readonly source: SourceRoot;
   readonly fileKeys: FileKeys;
   readonly unprocessedLimit: number;
@@ -187,6 +189,7 @@ export function openDocuments(options: {
       const pending = unprocessed.filter((file) => file.reason === 'pending').length;
       return {
         mode,
+        preparing: ingestion.preparing(),
         pending,
         failed: unprocessed.length - pending,
         unprocessed: unprocessed.slice(0, options.unprocessedLimit),

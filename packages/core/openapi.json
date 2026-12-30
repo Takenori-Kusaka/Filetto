@@ -307,6 +307,10 @@
             ],
             "description": "text-only は、埋め込みを使えず全文検索だけで返したとき"
           },
+          "preparing": {
+            "type": "boolean",
+            "description": "起動してから最初の走査が済んでいない。在る文書が、候補にも未処理にも出ないことが在る"
+          },
           "pending": {
             "type": "number",
             "description": "未処理のファイルの数"
@@ -343,6 +347,7 @@
         },
         "required": [
           "mode",
+          "preparing",
           "pending",
           "failed",
           "unprocessed",

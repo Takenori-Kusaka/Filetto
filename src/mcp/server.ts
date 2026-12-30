@@ -143,7 +143,7 @@ export function createMcpServer(deps: McpDeps): McpServer {
     {
       description:
         '文書の中身を検索し、候補を点の高い順に返す。候補ごとに、抜粋(text)、ファイル(files の id・name・path)、原本内の場所(location)、読み取りの問題の知らせ(notes)がある。' +
-        'pending と failed は、まだ検索できないファイルの数。続きの文は、id と location.range を read_document に渡して読む',
+        'preparing が true なら、起動の直後で文書を読み終えていないので、候補が無くても文書が無いとは限らない。pending と failed は、まだ検索できないファイルの数。続きの文は、id と location.range を read_document に渡して読む',
       inputSchema: {
         query: z.string().describe(`検索語。${MAXIMUM_QUERY_LENGTH} 字まで`),
         limit: z.number().int().min(1).max(MAXIMUM_SEARCH_LIMIT).optional().describe('候補の件数。省略は 10'),
