@@ -1379,6 +1379,8 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         Entry: {
+            /** @description 文書の ID(検索の応答と同じ)。ファイルだけが持つ */
+            id?: string;
             name: string;
             path: string;
             /** @enum {string} */

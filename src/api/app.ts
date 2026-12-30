@@ -114,6 +114,7 @@ const ErrorSchema = z
 
 const EntrySchema = z
   .object({
+    id: z.string().optional().openapi({ description: '文書の ID(検索の応答と同じ)。ファイルだけが持つ' }),
     name: z.string(),
     path: z.string(),
     kind: z.enum(['file', 'directory']),
@@ -791,9 +792,13 @@ export function createApp(deps: AppDeps): Hono {
 
   api.openapi(filesRoute, async (c) => {
     // 検査を先に行う。外を指すパスでは、ディスクに触れない(基準31)
-    const path = partsOf(c).source.resolve(c.req.valid('query').path ?? '');
-    const entries = await partsOf(c).source.list(path);
-    return c.json({ path, entries: entries.map((entry) => ({ ...entry })) }, 200);
+    const { source, fileKeys } = partsOf(c);
+    const path = source.resolve(c.req.valid('query').path ?? '');
+    const entries = await source.list(path);
+    // まだ割り当ての無いものが在るときだけ書き込む
+    const unnamed = fileKeys === undefined ? [] : entries.filter((entry) => entry.kind === 'file' && fileKeys.find(entry.path) === undefined);
+    if (unnamed.length > 0) fileKeys?.together(() => unnamed.forEach((entry) => fileKeys.assign(entry.path)));
+    return c.json({ path, entries: entries.map((entry) => ({ ...entry, ...(fileKeys === undefined || entry.kind !== 'file' ? {} : { id: fileKeys.assign(entry.path) }) })) }, 200);
   });
 
   api.openapi(deleteFileRoute, async (c) => {

@@ -170,8 +170,10 @@ export function openCatalog(options: CatalogOptions): Catalog {
     if (fileKeys === undefined) return;
     for (const { from, to } of moves) {
       // Filetto の中での移動なら、識別子はもう新しいパスに在る
-      if (fileKeys.find(from.path) === undefined || fileKeys.find(to.path) !== undefined) continue;
+      if (fileKeys.find(from.path) === undefined) continue;
       const key = fileKeys.release(from.path);
+      // 走査より先に一覧(GET /api/files)が、新しいパスへ割り当てていることが在る。バージョンの在る前の識別子を継ぐ
+      fileKeys.release(to.path);
       if (key !== undefined) fileKeys.bind(to.path, key);
     }
   };

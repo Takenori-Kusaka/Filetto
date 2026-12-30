@@ -3,8 +3,12 @@ import { createDocumentSearch } from './search.js';
 import type { DocumentSearch } from './search.js';
 import { createFileBrowser } from './file-browser.js';
 import type { FileBrowser } from './file-browser.js';
+import { createFileOperations } from './file-operations.js';
+import type { FileOperations } from './file-operations.js';
 import { createTrash } from './trash.js';
 import type { Trash } from './trash.js';
+import { createVersionList } from './version-list.js';
+import type { VersionList } from './version-list.js';
 
 /**
  * Filetto のコアの入口。見た目を持たず、状態と操作だけを持つ(F-004 基準 1・10)。
@@ -14,8 +18,11 @@ import type { Trash } from './trash.js';
 export interface FilettoClientOptions {
   /** REST API の場所。同一オリジンのパス('/filetto'。'' はルート)か、絶対 URL('http://localhost:8787') */
   readonly baseUrl: string;
-  /** 省略は globalThis.fetch(呼ぶ時点のもの) */
-  readonly fetch?: (input: string, init?: { method?: string; headers?: Record<string, string>; body?: string }) => Promise<Response>;
+  /**
+   * 省略は globalThis.fetch(呼ぶ時点のもの)。渡すとアップロードもこれで送る(その間の進み具合は、ファイルごとになる)。
+   * body は JSON の文字列か、アップロードの Blob。文字列だけを受ける型で書いた関数も渡せるように、any にしている
+   */
+  readonly fetch?: (input: string, init?: { method?: string; headers?: Record<string, string>; body?: any }) => Promise<Response>;
 }
 
 /** 誤り。利用者へ見せる文言は持たず、コードだけを返す */
@@ -29,13 +36,18 @@ export interface FilettoClient {
   createFileBrowser(): FileBrowser;
   createTrash(): Trash;
   createDocumentSearch(): DocumentSearch;
+  createFileOperations(): FileOperations;
+  createVersionList(): VersionList;
 }
 
 /** REST API を呼んだ結果。応答を読めたら body、読めなければ誤りのコード */
 export type ApiResult = { readonly ok: true; readonly body: unknown } | { readonly ok: false; readonly code: string };
 
 /** baseUrl からの相対の場所(例 '/api/files?path=docs')を呼ぶ。例外を投げない */
-export type ApiCall = (method: 'GET' | 'POST' | 'DELETE', location: string) => Promise<ApiResult>;
+export type ApiCall = (method: 'GET' | 'POST' | 'DELETE', location: string, json?: unknown) => Promise<ApiResult>;
+
+/** 内容をそのまま送る。例外を投げない */
+export type ApiUpload = (location: string, content: Blob, onProgress: (loaded: number) => void) => Promise<ApiResult>;
 
 /** 接続に失敗したときのコード */
 export const ERROR_NETWORK = 'network';
@@ -49,11 +61,11 @@ function errorCodeOf(body: unknown): string {
 
 export function createFilettoClient(options: FilettoClientOptions): FilettoClient {
   const base = options.baseUrl.replace(/\/+$/, '');
-  const call: ApiCall = async (method, location) => {
+  const request = async (location: string, init?: { method: string; headers?: Record<string, string>; body?: string | Blob }): Promise<ApiResult> => {
     let response: Response;
     try {
       const send = options.fetch ?? (globalThis.fetch as unknown as NonNullable<FilettoClientOptions['fetch']>);
-      response = await (method === 'GET' ? send(`${base}${location}`) : send(`${base}${location}`, { method }));
+      response = await (init === undefined ? send(`${base}${location}`) : send(`${base}${location}`, init));
     } catch {
       return { ok: false, code: ERROR_NETWORK };
     }
@@ -65,10 +77,41 @@ export function createFilettoClient(options: FilettoClientOptions): FilettoClien
     }
     return response.ok ? { ok: true, body } : { ok: false, code: errorCodeOf(body) };
   };
+  const call: ApiCall = (method, location, json) => {
+    if (json !== undefined) return request(location, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(json) });
+    return method === 'GET' ? request(location) : request(location, { method });
+  };
+  const binary = { 'Content-Type': 'application/octet-stream' };
+  const upload: ApiUpload =
+    options.fetch !== undefined
+      ? (location, content) => request(location, { method: 'POST', headers: binary, body: content })
+      : // fetch では送った量が分からないので、XMLHttpRequest を使う
+        (location, content, onProgress) =>
+          new Promise((resolve) => {
+            const sending = new XMLHttpRequest();
+            sending.open('POST', `${base}${location}`);
+            sending.setRequestHeader('Content-Type', binary['Content-Type']);
+            sending.upload.onprogress = (event) => onProgress(event.loaded);
+            sending.onerror = () => resolve({ ok: false, code: ERROR_NETWORK });
+            sending.onabort = sending.onerror;
+            sending.onload = () => {
+              let body: unknown;
+              try {
+                body = JSON.parse(sending.responseText);
+              } catch {
+                resolve({ ok: false, code: ERROR_INVALID_RESPONSE });
+                return;
+              }
+              resolve(sending.status >= 200 && sending.status < 300 ? { ok: true, body } : { ok: false, code: errorCodeOf(body) });
+            };
+            sending.send(content);
+          });
 
   return {
     createFileBrowser: () => createFileBrowser(call),
     createTrash: () => createTrash(call),
     createDocumentSearch: () => createDocumentSearch(call, base),
+    createFileOperations: () => createFileOperations(call, upload),
+    createVersionList: () => createVersionList(call, base),
   };
 }
