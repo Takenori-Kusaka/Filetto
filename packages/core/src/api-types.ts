@@ -997,6 +997,144 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/documents/{id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Word・Excel・PowerPoint の文書を PDF に変換したもの */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description 検索の応答の revision。渡すと、内容が変わっていたときに 409(changed)を返す */
+                    revision?: string;
+                };
+                header?: never;
+                path: {
+                    /** @description ファイルの安定 ID(検索の応答の files の id) */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 表示用の内容(バイト列) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": string;
+                    };
+                };
+                /** @description そのファイルが無い(ゴミ箱に在るものも) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description 内容が変わった(changed)、または作れない(no-preview。error.reason に unsupported・unavailable・failed・timeout のどれか) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description 文書の取り込みと検索を使えない */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/documents/{id}/thumbnail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description PDF と Office 文書の 1 ページ目、または画像を、長辺 256 画素までに縮めたもの */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description 検索の応答の revision。渡すと、内容が変わっていたときに 409(changed)を返す */
+                    revision?: string;
+                };
+                header?: never;
+                path: {
+                    /** @description ファイルの安定 ID(検索の応答の files の id) */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 表示用の内容(バイト列) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/png": string;
+                    };
+                };
+                /** @description そのファイルが無い(ゴミ箱に在るものも) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description 内容が変わった(changed)、または作れない(no-preview。error.reason に unsupported・unavailable・failed・timeout のどれか) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description 文書の取り込みと検索を使えない */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/documents/{id}/views": {
         parameters: {
             query?: never;

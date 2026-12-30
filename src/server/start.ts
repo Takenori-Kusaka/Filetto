@@ -11,6 +11,8 @@ import { AuthConfigError, ENV_AUTH, loadAuthConfig } from '../config/auth.js';
 import { ConfigError, ENV_LORE_PATH, loadConfig } from '../config/index.js';
 import { ChunkConfigError, loadChunkConfig } from '../config/chunk.js';
 import { ENV_DERIVED_PATH, loadDerivedConfig } from '../config/derived.js';
+import { loadPreviewConfig } from '../config/preview.js';
+import { openPreviews } from '../preview/index.js';
 import { ExtractConfigError, loadExtractConfig } from '../config/extract.js';
 import { loadModelConfig, loadSearchWeights, SearchConfigError } from '../config/model.js';
 import { loadRetentionConfig, RetentionConfigError } from '../config/retention.js';
@@ -156,6 +158,7 @@ export async function start(options: StartOptions): Promise<StartResult> {
   const scanConfig = attempt(() => loadScanConfig(env, defaults));
   const messages = attempt(() => loadNoteMessages(env));
   const documentsConfig = attempt(() => loadDocumentsConfig(env, defaults));
+  const previewConfig = attempt(() => loadPreviewConfig(env));
   const uploadConfig = attempt(() => loadUploadConfig(env));
   const auth = attempt(() => loadAuthConfig(env));
   if (auth !== undefined && mcpStdio) {
@@ -175,6 +178,7 @@ export async function start(options: StartOptions): Promise<StartResult> {
     chunkConfig === undefined ||
     weights === undefined ||
     scanConfig === undefined ||
+    previewConfig === undefined ||
     uploadConfig === undefined
   ) {
     return abort(problems);
@@ -323,6 +327,8 @@ export async function start(options: StartOptions): Promise<StartResult> {
         const whole: GuardedParts = { source, fileKeys: ledgerParts.fileKeys, ingestion: started };
         Object.assign(appDeps, { documents: documentsOf(whole, 'rest') });
         Object.assign(mcpDeps, { documents: documentsOf(whole, 'mcp') });
+        const { officeCommand } = previewConfig;
+        appDeps.previews = openPreviews({ directory: path.join(derivedConfig.derivedPath, 'previews'), ...(officeCommand === undefined ? {} : { office: { command: officeCommand } }) });
       }
       // 台帳とバージョンの保管より先に止める
       closers.unshift(() => started.stop());

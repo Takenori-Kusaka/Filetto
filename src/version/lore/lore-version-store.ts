@@ -92,14 +92,15 @@ const TAG_NAMES = new Map<number, string>(
 const TEMPORARY_SUFFIX = '.~loretemp';
 
 /**
- * 読むだけの命令をやり直す回数と、間隔の単位(回を重ねるごとに延ばす)。
+ * 読むだけの命令をやり直す回数と、最初の間隔(回を重ねるごとに 2 倍にする。合わせて約 2.5 秒)。
  *
  * Lore は、書き込みの命令の完了を通知した後も、店の索引の書き出しを裏で続ける。読むだけの命令はそれを待たないので、
  * 書き込みの直後の読み出しが、一過性に「Not found」「Address not found」で失敗する(S0-026。内容は壊れない。
  * 観測した 1,357 回の失敗は、すべて 2 回以内のやり直しで読めた)。
+ * ただし、PC が混んでいると、間隔を合わせて 0.2 秒の 5 回では足りないことがあった(2026-12-30。全体のテストを並べて流したとき)。
  * 書き込みの後に repositoryFlush を呼んで重なりを無くし(flushAfterWrite)、それでも失敗した読み出しはやり直す。
  */
-const READ_ATTEMPTS = 5;
+const READ_ATTEMPTS = 8;
 const READ_RETRY_MS = 20;
 
 function sha256(content: Uint8Array): string {
@@ -401,7 +402,7 @@ export class LoreVersionStore implements VersionStore {
   private async retryRead<T>(read: () => Promise<T>): Promise<T> {
     let lastError: unknown;
     for (let attempt = 0; attempt < READ_ATTEMPTS; attempt += 1) {
-      if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, READ_RETRY_MS * attempt));
+      if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, READ_RETRY_MS * 2 ** (attempt - 1)));
       try {
         return await read();
       } catch (error) {
