@@ -1,0 +1,49 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 122,
+  "title": "feat: フォルダーの作成・アップロード・コピーを足す(F-006 Task-1)",
+  "body": "## 対応タスク\r\n\r\nF-006 Task-1: フォルダーの作成、アップロード、ファイルとフォルダーのコピー。受入基準 1〜6・13(9〜11 のうち、この 3 つの操作に関わる分を含む)。\r\n\r\n## 変更の概要\r\n\r\n**実装の方針(段階1)**: 2026-12-30 に Takenori Kusaka が、質問への回答「ゴミ箱の下の作業用フォルダに置く」で選んだ。**順序の逸脱**: この回答は、AI の担い手が同じ形で実装した後に受けた(決まりでは実装の前に受ける)。質問の中で、先に実装していたことを伝えている。\r\n\r\n- `src/files/file-creator.ts`: 内容は作業用のフォルダ(ゴミ箱の下の `.incoming`)で作り終えてから、rename で先のパスへ出す。途中の内容は一覧にも検索にも出ない。先に何かが在れば必ず拒む\r\n- `POST /api/folders`・`POST /api/files/content`・`POST /api/files/copy` の 3 経路。認可の適用中は、範囲の外を「無い」として扱う\r\n- アップロードの上限は `FILETTO_MAX_UPLOAD_BYTES`(既定 1 GB)\r\n- 操作履歴の種類に `create-folder`・`upload`・`copy` を足した\r\n\r\n作業上の選択: Windows で使えない名前は、どの OS でも拒む。フォルダーのコピーでは、中のシンボリックリンクを写さない(原本ディレクトリの外の内容を取り込まないため)。コピーの更新時刻は元と同じにする。\r\n\r\n**既存のテストの変更**: `tests/auth/scope.test.ts` の経路の表へ 3 行足した。いまある行と期待値は変えていない。価値責任者の回答「F-006 の全タスクで、行の追加を認める」(2026-12-30)による。\r\n\r\n**テストの分離**: テストは、公開の形と約束だけを渡した別のエージェントが、実装を置く前に書いた。AI による検出で、独立レビュー(G-6)ではない。\r\n\r\n**残っている弱点**\r\n- 置いたファイルが検索に出るのは、次の走査(既定 60 秒ごと)の後\r\n- 先に同じ名前が無いことの確認と rename の間に、Filetto の外から同じ名前のファイルを置かれると、置き換わる隙間がある\r\n\r\n## 検証方法と結果\r\n\r\n<!-- 人が書く欄です -->\r\n\r\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\r\n> - 実装の前に、新しいテストが落ちることを確かめた\r\n> - 全体のテスト(3 つに分けて実行): 認可の表の 1 件のほかは通過。行を足した後、`tests/auth` の 99 件が通過\r\n> - 途中で切ったアップロード(実際の HTTP)で、一覧にも作業用のフォルダにも何も残らなかった\r\n> - push の前の全体のテストで 1 回、上限を超えたアップロードの書きかけが作業用のフォルダに残った。ファイルを開き終える前に失敗を返し、後片付けの後にファイルが出来る競合と見て、開き終えてから受け取る形に直した。直した後は、担当分のテストを 3 つ並べて流して通過\r\n> - G-6(独立した人の確認)は未達で、行われていない\r\n\r\n## 作成を指示した者\r\n\r\nTakenori Kusaka\r\n\r\n## リスク区分\r\n\r\nR1\r\n\r\n確定した者: 区分は、公開の API と認可に触れる変更として AI の担い手が書いた。名簿に、作成を指示した者以外の人はいない\r\n\r\n---\r\n\r\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\r\n\r\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\r\n\r\nSpec: F-006 / Task-1\r\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\r\n",
+  "head_ref": "feature/F-006-task-1",
+  "merge_commit_sha": "151ba901e71e2d650abc96aaad0b7eaf2ceb0956",
+  "head_sha": "3e121d302f5d88cab5fa2ffeae243c5cf7603bb8",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-30T01:21:17Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-30T01:21:30Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 162944965961,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-30T01:21:08Z",
+      "head_sha": "3e121d302f5d88cab5fa2ffeae243c5cf7603bb8",
+      "runs": [
+        {
+          "id": 52651728253,
+          "event": "pull_request",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 52651728678,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
