@@ -3,8 +3,8 @@
  * 部品と同じ形で包むので、REST と MCP の経路は、範囲が在ることを知らずに使う。
  * 範囲の外を指されたら、部品が「無い」ときに投げるものと同じ誤りを投げる。
  */
-import { MoveError } from '../files/index.js';
-import type { FileKeys, FileMover } from '../files/index.js';
+import { CreateError, MoveError } from '../files/index.js';
+import type { FileCreator, FileKeys, FileMover } from '../files/index.js';
 import { DEFAULT_HISTORY_LIMIT } from '../history/index.js';
 import type { History, OperationRecord } from '../history/index.js';
 import type { Ingestion } from '../ingest/index.js';
@@ -20,13 +20,14 @@ export interface GuardedParts {
   readonly fileKeys?: FileKeys;
   readonly trash?: Trash;
   readonly mover?: FileMover;
+  readonly creator?: FileCreator;
   readonly history?: History;
   readonly ingestion?: Pick<Ingestion, 'search' | 'unprocessed' | 'document'>;
 }
 
 /** onRefused は、範囲の外を指されたときに呼ぶ(一覧から除いただけのときは呼ばない) */
 export function scopeParts(parts: GuardedParts, scope: Scope, onRefused: () => void): GuardedParts {
-  const { source, fileKeys, trash, mover, history, ingestion } = parts;
+  const { source, fileKeys, trash, mover, creator, history, ingestion } = parts;
   const { allows, leadsTo } = scope;
 
   /** 範囲の中のリンクを通って、範囲の外の実体を指しうるパスか */
@@ -67,6 +68,8 @@ export function scopeParts(parts: GuardedParts, scope: Scope, onRefused: () => v
     onRefused();
     return undefined;
   };
+
+  const notCreatable = (): Error => new CreateError('not-found', '指されたファイルまたはフォルダーがありません');
 
   return Object.freeze({
     source: scopedSource,
@@ -112,6 +115,18 @@ export function scopeParts(parts: GuardedParts, scope: Scope, onRefused: () => v
               return mover.move(inside(from, missing), inside(to, missing), ...rest);
             },
           } satisfies FileMover),
+        }),
+    ...(creator === undefined
+      ? {}
+      : {
+          creator: Object.freeze({
+            createFolder: async (path: string, ...rest) => creator.createFolder(inside(path, notCreatable), ...rest),
+            upload: async (path: string, ...rest) => creator.upload(inside(path, notCreatable), ...rest),
+            async copy(from: string, to: string, ...rest) {
+              source.resolve(to);
+              return creator.copy(inside(from, notCreatable), inside(to, notCreatable), ...rest);
+            },
+          } satisfies FileCreator),
         }),
     ...(history === undefined
       ? {}

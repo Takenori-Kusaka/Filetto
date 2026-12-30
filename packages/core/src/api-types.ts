@@ -341,6 +341,254 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/folders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description 空のフォルダーを作る。途中のフォルダーが無ければ、それも作る */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description 作るフォルダー(原本ディレクトリからの相対パス) */
+                        path: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description 作ったフォルダー */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CreatedFolder"];
+                    };
+                };
+                /** @description 入力が定義に合わない(invalid-request)、使えない名前(invalid-name)、または原本ディレクトリの外を指すパス(outside-root) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description 見せる範囲の外を指すパス */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description 先のパスに同じ名前のファイルまたはフォルダーが在る。error.path は先のパス */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Conflict"];
+                    };
+                };
+                /** @description フォルダーの作成・アップロード・コピーが設定されていない */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/files/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description 本文の内容でファイルを置く。受け取り終えるまで、一覧には現れない。先のパスに何かが在れば置かない */
+        post: {
+            parameters: {
+                query: {
+                    /** @description 置くパス(原本ディレクトリからの相対パス) */
+                    path: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            responses: {
+                /** @description 置いたファイル */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UploadedFile"];
+                    };
+                };
+                /** @description 入力が定義に合わない(invalid-request)、使えない名前(invalid-name)、または原本ディレクトリの外を指すパス(outside-root) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description 見せる範囲の外を指すパス */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description 先のパスに同じ名前のファイルまたはフォルダーが在る。error.path は先のパス */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Conflict"];
+                    };
+                };
+                /** @description 1 つのファイルの上限を超える(too-large) */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description フォルダーの作成・アップロード・コピーが設定されていない */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/files/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description ファイルまたはフォルダー(中の項目ごと)をコピーする。シンボリックリンクは写さない。先のパスに何かが在ればコピーしない */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description 元(原本ディレクトリからの相対パス) */
+                        from: string;
+                        /** @description 先(原本ディレクトリからの相対パス) */
+                        to: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description コピーした結果 */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CopyResult"];
+                    };
+                };
+                /** @description 入力が定義に合わない(invalid-request)、使えない名前(invalid-name)、フォルダーを自分自身かその中へコピーする(into-itself)、または原本ディレクトリの外を指すパス(outside-root) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description 元が無い */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description 先のパスに同じ名前のファイルまたはフォルダーが在る。error.path は先のパス */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Conflict"];
+                    };
+                };
+                /** @description フォルダーの作成・アップロード・コピーが設定されていない */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/history": {
         parameters: {
             query?: never;
@@ -348,7 +596,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description 操作履歴(削除・復元・リネーム・移動)。新しい順。読み取りだけで、記録を消す・書き換える経路は無い */
+        /** @description 操作履歴(削除・復元・リネーム・移動・フォルダーの作成・アップロード・コピー)。新しい順。読み取りだけで、記録を消す・書き換える経路は無い */
         get: {
             parameters: {
                 query?: {
@@ -902,11 +1150,25 @@ export interface components {
             from: string;
             to: string;
         };
+        CreatedFolder: {
+            path: string;
+        };
+        UploadedFile: {
+            path: string;
+            size: number;
+            sha256: string;
+        };
+        CopyResult: {
+            /** @enum {string} */
+            kind: "file" | "directory";
+            from: string;
+            to: string;
+        };
         Operation: {
             seq: number;
             at: string;
             /** @enum {string} */
-            kind: "delete" | "restore" | "rename" | "move";
+            kind: "delete" | "restore" | "rename" | "move" | "create-folder" | "upload" | "copy";
             pathBefore: string;
             pathAfter: string | null;
             /** @enum {string} */

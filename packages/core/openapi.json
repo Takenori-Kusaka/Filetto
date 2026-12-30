@@ -185,6 +185,59 @@
           "to"
         ]
       },
+      "CreatedFolder": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ]
+      },
+      "UploadedFile": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "sha256": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "size",
+          "sha256"
+        ]
+      },
+      "CopyResult": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "file",
+              "directory"
+            ]
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "from",
+          "to"
+        ]
+      },
       "Operation": {
         "type": "object",
         "properties": {
@@ -200,7 +253,10 @@
               "delete",
               "restore",
               "rename",
-              "move"
+              "move",
+              "create-folder",
+              "upload",
+              "copy"
             ]
           },
           "pathBefore": {
@@ -833,9 +889,256 @@
         }
       }
     },
+    "/api/folders": {
+      "post": {
+        "description": "空のフォルダーを作る。途中のフォルダーが無ければ、それも作る",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "作るフォルダー(原本ディレクトリからの相対パス)"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "作ったフォルダー",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedFolder"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "入力が定義に合わない(invalid-request)、使えない名前(invalid-name)、または原本ディレクトリの外を指すパス(outside-root)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "見せる範囲の外を指すパス",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "先のパスに同じ名前のファイルまたはフォルダーが在る。error.path は先のパス",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Conflict"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "フォルダーの作成・アップロード・コピーが設定されていない",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/files/content": {
+      "post": {
+        "description": "本文の内容でファイルを置く。受け取り終えるまで、一覧には現れない。先のパスに何かが在れば置かない",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "置くパス(原本ディレクトリからの相対パス)"
+            },
+            "required": true,
+            "description": "置くパス(原本ディレクトリからの相対パス)",
+            "name": "path",
+            "in": "query"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "置いたファイル",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadedFile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "入力が定義に合わない(invalid-request)、使えない名前(invalid-name)、または原本ディレクトリの外を指すパス(outside-root)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "見せる範囲の外を指すパス",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "先のパスに同じ名前のファイルまたはフォルダーが在る。error.path は先のパス",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Conflict"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "1 つのファイルの上限を超える(too-large)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "フォルダーの作成・アップロード・コピーが設定されていない",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/files/copy": {
+      "post": {
+        "description": "ファイルまたはフォルダー(中の項目ごと)をコピーする。シンボリックリンクは写さない。先のパスに何かが在ればコピーしない",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "type": "string",
+                    "description": "元(原本ディレクトリからの相対パス)"
+                  },
+                  "to": {
+                    "type": "string",
+                    "description": "先(原本ディレクトリからの相対パス)"
+                  }
+                },
+                "required": [
+                  "from",
+                  "to"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "コピーした結果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CopyResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "入力が定義に合わない(invalid-request)、使えない名前(invalid-name)、フォルダーを自分自身かその中へコピーする(into-itself)、または原本ディレクトリの外を指すパス(outside-root)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "元が無い",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "先のパスに同じ名前のファイルまたはフォルダーが在る。error.path は先のパス",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Conflict"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "フォルダーの作成・アップロード・コピーが設定されていない",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/history": {
       "get": {
-        "description": "操作履歴(削除・復元・リネーム・移動)。新しい順。読み取りだけで、記録を消す・書き換える経路は無い",
+        "description": "操作履歴(削除・復元・リネーム・移動・フォルダーの作成・アップロード・コピー)。新しい順。読み取りだけで、記録を消す・書き換える経路は無い",
         "parameters": [
           {
             "schema": {

@@ -5,7 +5,7 @@ import type { Ledger } from '../ledger/index.js';
  * 実行時刻・操作種別・変更前のパス・変更後のパス・呼び出し経路を、足すだけで持つ。記録を消す・書き換える操作は置かない。
  */
 
-export type OperationKind = 'delete' | 'restore' | 'rename' | 'move';
+export type OperationKind = 'delete' | 'restore' | 'rename' | 'move' | 'create-folder' | 'upload' | 'copy';
 export type OperationVia = 'rest' | 'mcp';
 
 export interface OperationRecord {
@@ -15,7 +15,7 @@ export interface OperationRecord {
   readonly kind: OperationKind;
   /** 変更前のパス(原本ディレクトリからの相対パス。区切りは '/') */
   readonly pathBefore: string;
-  /** 変更後のパス。削除は null。復元は pathBefore と同じ */
+  /** 変更後のパス。削除は null。復元・フォルダーの作成・アップロードは pathBefore と同じ。コピーは pathBefore が元で、こちらが先 */
   readonly pathAfter: string | null;
   readonly via: OperationVia;
 }
