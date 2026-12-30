@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 123,
+  "title": "feat: Office 文書の表示と縮小表示を足す(F-006 Task-4)",
+  "body": "## 対応タスク\n\nF-006 Task-4: Office 文書の PDF への変換と縮小表示。受入基準 19〜22(基準 20 の「画面が文字を代わりに表示する」は Task-5)。判断記録は ADR-0012。\n\n## 変更の概要\n\n**実装の方針(段階1)**: 2026-12-30 に Takenori Kusaka が、質問への回答「30 日残し、起動のときに古いものを消す」で選んだ。\n\n- `GET /api/documents/{id}/pdf`(Office 文書を変換した PDF)と `GET /api/documents/{id}/thumbnail`(長辺 256 画素の PNG)の 2 経路。作れないときは 409 `no-preview` と理由\n- `src/preview/**`: LibreOffice には原本の一時的な写しを渡し、別のプロセスで 1 件ずつ、60 秒を上限に動かす。マクロ・動く内容・リンクの先の読み込みを止める設定を書いて渡す\n- `Dockerfile`: LibreOffice(画面なしの版)と日本語のフォントを足した。大きさの上限を 2 GB から 3 GB へ改めた(ADR-0012 決定3)\n- `scripts/container/verify.mjs`: 週次の通しの試験に、Word の文書の変換と縮小表示を足した\n- `@napi-rs/canvas` を直接の依存にした(これまでは pdfjs-dist を通した間接の依存)\n\n作業上の選択: 表示用の読み出しは、文書の取得の記録に数えない。前に変換した結果が残っていれば、LibreOffice が無くなった後も返す。\n\n**経路の名前**: 初めは `/preview` としたが、既存のテスト(F-003 基準 58)が名前に view を含む経路を数えていて落ちた。価値責任者の回答「経路の名前を /pdf に変える」(2026-12-30)により改め、既存のテストは変えていない。\n\n**既存のテストの変更**: `tests/auth/scope.test.ts` への追加だけ(2 経路の行と、その行が使う補助)。価値責任者の回答「F-006 の全タスクで、行の追加を認める」による。途中で AI の担い手が共通の確認を 2 行書き換えたが、回答「認めない。共通の確認は元に戻す」により戻し、`/pdf` の行は変換済みの結果を置いて成功を確かめる形にした。\n\n**テストの分離**: テストは、公開の形と約束だけを渡した別のエージェントが、実装を置く前に書いた(経路名の書き換えと、上の `/pdf` の行の作り直しは、実装した側が行った)。AI による検出で、独立レビュー(G-6)ではない。\n\n**残っている弱点**\n- 画像の多いスライドは時間がかかる(見本の 1 件で約 16 秒)\n- 変換した PDF と縮小表示は文書の中身の写しで、元の文書を完全に消した後も、作ってから 30 日を過ぎた後の次の起動まで残る\n- リンクの先を取りに行かないことは、5 種類の見本で見た。ただし遮断の設定を切っても結果が同じだったので、設定が効いていることまでは確かめられていない。マクロを含む文書では試していない\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - 実装の前に、新しいテストが落ちることを確かめた\n> - 全体のテスト(3 つに分けて実行): 2,670 件が通過、10 件は対象外\n> - 配布のイメージ(2.17 GB)で、通しの試験の 10 項目が通過(Windows の Docker。共通の確認を戻す前の版で実行)\n> - 見本 6 件(doc・docx・xls・xlsx・pptx 2 件)を、実際の LibreOffice で PDF と縮小表示にできた\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR1\n\n確定した者: 区分は、公開の API と、信用できない文書の処理に触れる変更として AI の担い手が書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-006 / Task-4\nADR: ADR-0012\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "feature/F-006-task-4",
+  "merge_commit_sha": "183fa0a456ff5678438723265bfb90684de251e5",
+  "head_sha": "01b39933002c76accc28220fe920512b0c0aaf6f",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-30T01:57:51Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-30T01:58:05Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 162961438411,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-30T01:57:22Z",
+      "head_sha": "01b39933002c76accc28220fe920512b0c0aaf6f",
+      "runs": [
+        {
+          "id": 52656114918,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
