@@ -4,7 +4,7 @@ import {
   AddCircleRegular, AppsListRegular, ArrowClockwiseRegular, ArrowDownloadRegular, ArrowLeftRegular, ArrowRightRegular, ArrowSortRegular, ArrowUndoRegular, ArrowUploadRegular, ArrowUpRegular, ClipboardPasteRegular, CopyRegular, CutRegular,
   DeleteRegular, DismissRegular, DocumentTextRegular, FilterRegular, FolderAddRegular, FolderArrowUpRegular, GridRegular, InfoRegular, LinkRegular, MoreHorizontalRegular, PanelRightRegular, RenameRegular, SearchRegular, ShareRegular, TabAddRegular, TextBulletListRegular,
 } from '@fluentui/react-icons';
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { MouseEvent, ReactElement, ReactNode } from 'react';
 import type { FileEntry, TrashItem } from '@filetto/core';
 import { useFilettoStore } from '@filetto/react';
@@ -146,17 +146,26 @@ export function Workspace({ active, start, shared, onTitle, onOpenTab }: { activ
   const oneFile = one?.kind === 'file' && one.id !== undefined ? { ...one, id: one.id } : undefined;
   const cut = useMemo(() => new Set(clip?.how === 'move' ? clip.sources.map(({ path }) => path) : []), [clip]);
 
-  useEffect(() => {
-    if (!keepFocus.current || files.loading) return;
+  // 一覧が出たときには、もうキーの操作を受けられるように、描画と同じ間に済ませる
+  useLayoutEffect(() => {
+    const holder = content.current;
+    if (!keepFocus.current || files.loading || holder === null) return;
     // 移った先の一覧に替わるまで待つ
     if (inFolder && files.error === null && place.path !== files.path) return;
-    keepFocus.current = false;
-    // 一覧表は、行を 1 回後の描画で替える
-    requestAnimationFrame(() => {
+    const entrance = inFolder ? (entries.find((entry) => entry.path === selection.focus) ?? entries[0]) : undefined;
+    const settle = (): void => {
+      const target = holder.querySelector<HTMLElement>(entrance === undefined ? '[data-path] button' : `[data-path="${CSS.escape(entrance.path)}"][tabindex="0"]`);
+      if (entrance !== undefined && target === null) return;
+      keepFocus.current = false;
+      watcher.disconnect();
       const now = document.activeElement;
-      if (now !== null && now !== document.body && !(now instanceof HTMLButtonElement && now.disabled)) return;
-      (content.current?.querySelector<HTMLElement>('[data-path][tabindex="0"], [data-path] button') ?? content.current)?.focus();
-    });
+      if (now === null || now === document.body || (now instanceof HTMLButtonElement && now.disabled)) (target ?? holder).focus();
+    };
+    // 一覧表は、行を 1 回後の描画で替える
+    const watcher = new MutationObserver(settle);
+    watcher.observe(holder, { childList: true, subtree: true });
+    settle();
+    return () => watcher.disconnect();
   });
   const act = async (run: () => Promise<Outcome>, select = true): Promise<Outcome | null> => {
     const outcome = await perform(run);
