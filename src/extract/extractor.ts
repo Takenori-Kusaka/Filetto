@@ -9,7 +9,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Segment } from '../derived/index.js';
 import { packageVersion } from '../support/package-version.js';
-import type { ExtractRequest, ExtractResponse, RawDocument } from './protocol.js';
+import { readImage } from './image-reading.js';
+import type { ExtractRequest, ExtractResponse, ImageReading, RawDocument } from './protocol.js';
 import { toSegments } from './segments.js';
 import type { PositionSource } from './segments.js';
 
@@ -63,7 +64,7 @@ const MINIMUM_CHARACTERS = 100;
 /** setTimeout が受け付ける最大の値。超えると、すぐに発火してしまう */
 const MAXIMUM_TIMER_MS = 2 ** 31 - 1;
 /** 位置の求め方の版。求め方を変えたら上げる(前の版で作った派生物が、処理待ちへ戻る) */
-const POSITIONS_VERSION = '3';
+const POSITIONS_VERSION = '4';
 
 type Outcome = { readonly ok: true; readonly document: RawDocument } | { readonly ok: false; readonly reason: 'timeout' | 'crashed' | 'error'; readonly message: string };
 
@@ -174,11 +175,13 @@ export function openExtractor(options: ExtractorOptions): Extractor {
       if (closed) return { status: 'failed', reason: 'error', message: '抽出器は閉じられています', durationMs: elapsed() };
       if (input.content.byteLength === 0) return { status: 'failed', reason: 'empty', message: 'ファイルが空です', durationMs: elapsed() };
 
-      const outcome = await new Promise<Outcome>((resolve) => {
-        // 拡張子の大文字・小文字で判定が変わらないよう、名前は拡張子だけを渡す
-        queue.push({ request: { id: nextId++, name: `document${extension}`, content: input.content }, resolve });
-        pump();
-      });
+      const read = (reading: ImageReading): Promise<Outcome> =>
+        new Promise((resolve) => {
+          // 拡張子の大文字・小文字で判定が変わらないよう、名前は拡張子だけを渡す
+          queue.push({ request: { id: nextId++, name: `document${extension}`, content: input.content, reading }, resolve });
+          pump();
+        });
+      const outcome = await (source === 'image' ? readImage(read) : read('auto'));
       if (!outcome.ok) return { status: 'failed', reason: outcome.reason, message: outcome.message, durationMs: elapsed() };
 
       const segments = toSegments(outcome.document, source, kind);

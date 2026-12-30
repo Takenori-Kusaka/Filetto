@@ -2,6 +2,7 @@
  * 抽出の子プロセス。Xberg(ネイティブの部品)を、サーバーと別のプロセスで動かす(ADR-0009 決定4)。
  * ソースのまま(Node.js の型の除去)でも、ビルドした JS でも動くよう、ほかのモジュールは型だけを読む。
  */
+import { createCanvas, loadImage } from '@napi-rs/canvas';
 import * as xberg from '@xberg-io/xberg';
 import type { ExtractedDocument, ExtractionConfig } from '@xberg-io/xberg';
 import { createRequire } from 'node:module';
@@ -14,7 +15,7 @@ const IMAGE = /\.(png|jpe?g)$/i;
 const EXCEL = /\.xlsx?$/i;
 const PDF = /\.pdf$/i;
 
-function configFor(name: string): ExtractionConfig {
+function configFor(name: string, autoRotate: boolean): ExtractionConfig {
   return {
     useCache: false,
     forceOcr: IMAGE.test(name),
@@ -23,7 +24,7 @@ function configFor(name: string): ExtractionConfig {
     ocr: {
       enabled: true,
       // 横や逆さに撮った写真と、横向きのままのスキャンを、向きを直してから読む
-      autoRotate: true,
+      autoRotate,
       backend: 'paddle-ocr',
       language: ['ja'],
       paddleOcrSettings: { language: 'japan' },
@@ -115,7 +116,7 @@ function linesOf(document: ExtractedDocument): RawLine[] {
   return (document.ocrElements ?? []).map((element) => {
     const geometry = element.geometry as { points?: readonly { x: number; y: number }[] } | undefined;
     const points = geometry?.points?.flatMap((point) => [point.x, point.y]);
-    return { text: element.text ?? '', points: points?.length === 8 ? points : null };
+    return { text: element.text ?? '', points: points?.length === 8 ? points : null, confidence: element.confidence?.recognition ?? 0 };
   });
 }
 
@@ -183,8 +184,23 @@ function ocrExtentsOf(document: ExtractedDocument): OcrExtent[] {
   });
 }
 
+/** 画像の左右を入れ替える */
+async function mirror(content: Uint8Array): Promise<{ readonly content: Uint8Array; readonly width: number }> {
+  const image = await loadImage(content);
+  const canvas = createCanvas(image.width, image.height);
+  const context = canvas.getContext('2d');
+  context.scale(-1, 1);
+  context.drawImage(image, -image.width, 0);
+  return { content: canvas.toBuffer('image/png'), width: image.width };
+}
+
 async function extract(request: ExtractRequest): Promise<RawDocument> {
-  const result = await xberg.extract({ kind: 'bytes' as xberg.ExtractInputKind, bytes: request.content, filename: request.name }, configFor(request.name));
+  const { reading } = request;
+  const mirrored = reading === 'mirrored' ? await mirror(request.content) : undefined;
+  const result = await xberg.extract(
+    { kind: 'bytes' as xberg.ExtractInputKind, bytes: mirrored?.content ?? request.content, filename: request.name },
+    configFor(request.name, reading === 'auto'),
+  );
   const document = result.results?.[0];
   if (document === undefined) throw new Error(result.errors?.length ? JSON.stringify(result.errors[0]).slice(0, 500) : '抽出の結果がありません');
   const isImage = IMAGE.test(request.name);
@@ -201,6 +217,7 @@ async function extract(request: ExtractRequest): Promise<RawDocument> {
     sheets: EXCEL.test(request.name) ? sheetsOf(document, request.content) : [],
     lines: isImage ? linesOf(document) : [],
     turn: isImage ? turnOf(document) : null,
+    ...(mirrored === undefined ? {} : { mirroredWidth: mirrored.width }),
   };
 }
 
