@@ -1,0 +1,92 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 119,
+  "title": "docs: F-006 エクスプローラーと同じことができる画面と部品の仕様と計画を起案する",
+  "body": "## 対応タスク\n\nF-006(エクスプローラーと同じことができる画面と部品)の機能仕様・実装計画と、判断記録 ADR-0012。G-2・G-3・G-4 の判定の対象。\n\n## 変更の概要\n\n- `specs/F-006/spec.md`: 受入基準 34 件。2026-12-30 の受入テストの不合格と、価値責任者の 4 つの回答をもとに書いた\n- `specs/F-006/plan.md`: 5 タスク。「自作しないもの」の表で、既にある部品との対応を示した\n- `context/decisions/0012-explorer-ui-fluent-libreoffice.md`: 画面を React と Fluent UI で作り、Office 文書を LibreOffice で変換する決定。ADR-0008 の決定1 を置き換える\n- `docs/scope-adjustments.md`: F-006 を SC-P へ足した調整の記録\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `spec-lint`: 検出 0 件\n> - LibreOffice 26.8 で見本 6 件(xls・doc・docx・xlsx・pptx 2 件)を、ネットワークを切ったコンテナで PDF に変換できた。1 件 0.5〜2.3 秒\n> - Fluent UI の木・一覧表・メニュー・タブ・ダイアログを含む画面をまとめた大きさは、gzip の後で約 174 KB(React を含む)\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR3\n\n確定した者: 区分は、文書だけの変更として AI の担い手が書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "docs/f006-spec",
+  "merge_commit_sha": "f18423fba60e9b891c4b8c3f0ce39ca1d1c49cb7",
+  "head_sha": "c0660388f3de427f1290ca30aa7f1c37ea3ac762",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-30T00:02:08Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-30T00:02:22Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 162905646488,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-30T00:01:53Z",
+      "head_sha": "c0660388f3de427f1290ca30aa7f1c37ea3ac762",
+      "runs": [
+        {
+          "id": 52641828120,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 52638250403,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [
+    {
+      "author_association": "OWNER",
+      "body": "G-2: 通過\n確認した項目: 判定者が基準の項目ごとに書いた確認は無い(下の写しのとおり、質問への回答で判定した)\n引き受けた前提: F-006 前提1〜3。仕様の「前提」の表のとおり\n\n---\n\n**この判定は、判定者(価値責任者の席の責任者 Takenori Kusaka)が質問のツール(AskUserQuestion)への回答で行ったものです。AI の担い手(Claude Code のセッション)が、質問の文と選ばれた回答を写しています。** AI の判断ではありません(構成の `guard.performerRecord: true`)。回答の日: 2026-12-30。選択肢に AI の担い手の推奨は付けていません。\n\n- 質問(要旨): 「【G-2 要件合意: F-006(エクスプローラーと同じことができる画面と部品)の受入基準 34 件】…(1) 新しいフォルダー、アップロード(フォルダーごとも可)、コピー、フォルダーの名前変更・移動・削除・復元。(2) タブ、共有、縮小表示、Word・Excel・PowerPoint の体裁を保ったプレビュー。(3) 同じ名前が在るときは「置き換える・スキップ・両方とも残す」を選べ、置き換えられる側はゴミ箱へ入る。(4) 配置とキー操作は Windows 11 のエクスプローラーに合わせる。(5) 3 つのブラウザで、画面とディスクの両方を自動で確かめる。…共有は OS の共有へファイルを渡す形で、リンクは発行しません。Ctrl+T・W・N は…画面のボタンで行います。…「並べ替えと複数選択を部品へ移す」はやめ、既製品の機能を使います。入れないもの: ZIP の圧縮と展開、クイックアクセスへのピン留め、ホーム画面、Office 文書の編集、AI(MCP)からの同じ操作。…」 — 選択肢: G-2: 通過 / 差し戻し\n- 回答(原文): 「G-2: 通過」\n",
+      "commit_id": "c0660388f3de427f1290ca30aa7f1c37ea3ac762",
+      "id": 6553197432,
+      "state": "COMMENTED",
+      "submitted_at": "2026-12-30T00:00:56Z",
+      "user": {
+        "id": 22556919,
+        "login": "Takenori-Kusaka",
+        "type": "User"
+      },
+      "edited_by": null
+    },
+    {
+      "author_association": "OWNER",
+      "body": "G-3: 通過\n確認した項目: 判定者が基準の項目ごとに書いた確認は無い(下の写しのとおり、質問への回答で判定した)\n判定した判断記録: ADR-0012\n\n---\n\n**この判定は、判定者(技術判断者の席の責任者 Takenori Kusaka)が質問のツール(AskUserQuestion)への回答で行ったものです。AI の担い手(Claude Code のセッション)が、質問の文と選ばれた回答を写しています。** AI の判断ではありません(構成の `guard.performerRecord: true`)。回答の日: 2026-12-30。質問には AI の担い手の推奨と理由が付いていました(リスク区分 R2)。判定は、ADR-0012 の本文を起こす前に受けています。\n\n- 質問(要旨): 「【G-3 技術設計判断: 画面と文書の変換に、既製の部品を使う(リスク区分 R2。ADR-0008 の置き換え)】…(1) 画面を React と、Microsoft の Fluent UI(MIT)で作る。…画面の大きさは圧縮後で約 174 KB。(2) Office 文書は LibreOffice(MPL-2.0)を別のプロセスで呼び、PDF に変換して表示する。見本 6 件は 1 件 0.5〜2.3 秒で変換できました。配布のイメージは 1.35 GB から約 2.2 GB へ増える見込みで、上限を 2 GB から 3 GB へ改めます。Docker を使わず LibreOffice も無い PC では、いまと同じ文字だけの表示になります。」 — 選択肢: G-3: 通過(この 2 つを使う) (Recommended) / 完成品のファイルマネージャーを使う / 枠組みなしのまま作る\n- 回答(原文): 「G-3: 通過(この 2 つを使う) (Recommended)」\n",
+      "commit_id": "c0660388f3de427f1290ca30aa7f1c37ea3ac762",
+      "id": 6553197561,
+      "state": "COMMENTED",
+      "submitted_at": "2026-12-30T00:00:57Z",
+      "user": {
+        "id": 22556919,
+        "login": "Takenori-Kusaka",
+        "type": "User"
+      },
+      "edited_by": null
+    },
+    {
+      "author_association": "OWNER",
+      "body": "G-4: 通過\n確認した項目: 判定者が基準の項目ごとに書いた確認は無い(下の写しのとおり、質問への回答で判定した)\n\n---\n\n**この判定は、判定者(価値責任者の席の責任者 Takenori Kusaka)が質問のツール(AskUserQuestion)への回答で行ったものです。AI の担い手(Claude Code のセッション)が、質問の文と選ばれた回答を写しています。** AI の判断ではありません(構成の `guard.performerRecord: true`)。回答の日: 2026-12-30。選択肢に AI の担い手の推奨は付けていません。\n\n- 質問(要旨): 「【G-4 機能仕様承認: F-006 の実装計画(5 タスク)】…Task-1 フォルダーの作成・アップロード・コピー / Task-2 フォルダーの名前変更・移動・削除・復元 / Task-3 部品(コア)へ操作と「元に戻す」を足す / Task-4 Office 文書の変換と縮小表示 / Task-5 同梱の画面の置き換え。34 件の基準は、どれか 1 つのタスクに対応します。Task-5 は約 700 行の見込みで、目安の 400 行を超えます(1 つの画面の置き換えなので、分けていません)。最後に crit で受入テストをしていただきます。」 — 選択肢: G-4: 通過 / 差し戻し\n- 回答(原文): 「G-4: 通過」\n",
+      "commit_id": "c0660388f3de427f1290ca30aa7f1c37ea3ac762",
+      "id": 6553197754,
+      "state": "COMMENTED",
+      "submitted_at": "2026-12-30T00:00:58Z",
+      "user": {
+        "id": 22556919,
+        "login": "Takenori-Kusaka",
+        "type": "User"
+      },
+      "edited_by": null
+    }
+  ],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
