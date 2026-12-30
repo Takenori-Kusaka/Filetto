@@ -91,7 +91,7 @@ export interface ApiRoute {
   readonly path: string;
 }
 
-type ErrorCode = 'outside-root' | 'not-found' | 'internal' | 'forbidden-host' | 'forbidden-origin' | 'invalid-request' | 'not-a-file' | 'trash-unavailable' | 'conflict' | 'files-unavailable' | 'history-unavailable' | 'versions-unavailable' | 'version-corrupted' | 'search-unavailable' | 'unauthorized' | Exclude<CreateErrorCode, 'failed'> | DocumentErrorCode;
+type ErrorCode = 'outside-root' | 'not-found' | 'internal' | 'forbidden-host' | 'forbidden-origin' | 'invalid-request' | 'not-a-file' | 'not-a-directory' | 'trash-unavailable' | 'conflict' | 'files-unavailable' | 'history-unavailable' | 'versions-unavailable' | 'version-corrupted' | 'search-unavailable' | 'unauthorized' | Exclude<CreateErrorCode, 'failed'> | DocumentErrorCode;
 type ErrorStatus = 400 | 401 | 403 | 404 | 409 | 413 | 500 | 503;
 
 const CREATE_ERROR_STATUS: Readonly<Record<Exclude<CreateErrorCode, 'failed'>, ErrorStatus>> = { 'not-found': 404, conflict: 409, 'into-itself': 400, 'invalid-name': 400, 'too-large': 413 };
@@ -150,7 +150,13 @@ const filesRoute = createRoute({
 });
 
 const TrashItemSchema = z
-  .object({ id: z.string(), originalPath: z.string(), deletedAt: z.string(), size: z.number() })
+  .object({
+    id: z.string(),
+    originalPath: z.string(),
+    deletedAt: z.string(),
+    size: z.number(),
+    kind: z.literal('directory').optional().openapi({ description: 'フォルダーの項目だけが持つ' }),
+  })
   .openapi('TrashItem');
 
 const deleteFileRoute = createRoute({
@@ -210,6 +216,8 @@ const trashListRoute = createRoute({
   },
 });
 
+const MoveResultSchema = z.object({ kind: z.enum(['rename', 'move']), from: z.string(), to: z.string() }).openapi('MoveResult');
+
 const moveRoute = createRoute({
   method: 'post',
   path: '/api/files/move',
@@ -230,7 +238,7 @@ const moveRoute = createRoute({
   responses: {
     200: {
       description: '動かした結果',
-      content: { 'application/json': { schema: z.object({ kind: z.enum(['rename', 'move']), from: z.string(), to: z.string() }).openapi('MoveResult') } },
+      content: { 'application/json': { schema: MoveResultSchema } },
     },
     400: errorResponse('入力が定義に合わない(invalid-request)、ファイルでない(not-a-file)、または原本ディレクトリの外を指すパス(outside-root)'),
     404: errorResponse('指されたファイルが無い'),
@@ -304,6 +312,54 @@ const copyRoute = createRoute({
     ...createErrors,
     400: errorResponse('入力が定義に合わない(invalid-request)、使えない名前(invalid-name)、フォルダーを自分自身かその中へコピーする(into-itself)、または原本ディレクトリの外を指すパス(outside-root)'),
     404: errorResponse('元が無い'),
+  },
+});
+
+const moveFolderRoute = createRoute({
+  method: 'post',
+  path: '/api/folders/move',
+  description: 'フォルダーを、中の項目ごとリネームまたは移動する。中のファイルの識別子とバージョンは引き継ぐ。変更後のパスに何かが在れば動かさない',
+  request: {
+    body: {
+      required: true,
+      content: {
+        'application/json': {
+          schema: z.object({
+            from: z.string().openapi({ description: '動かすフォルダー(原本ディレクトリからの相対パス)' }),
+            to: z.string().openapi({ description: '変更後のパス(原本ディレクトリからの相対パス)' }),
+          }),
+        },
+      },
+    },
+  },
+  responses: {
+    200: {
+      description: '動かした結果',
+      content: { 'application/json': { schema: MoveResultSchema } },
+    },
+    400: errorResponse(
+      '入力が定義に合わない(invalid-request)、フォルダーでない(not-a-directory)、自分自身かその中へ動かす(into-itself)、使えない名前(invalid-name)、または原本ディレクトリの外を指すパス(outside-root)',
+    ),
+    404: errorResponse('指されたフォルダーが無い'),
+    409: { description: '変更後のパスに同じ名前のファイルまたはフォルダーが在る。error.path は変更後のパス', content: { 'application/json': { schema: ConflictSchema } } },
+    503: errorResponse('リネームと移動が設定されていない'),
+  },
+});
+
+const deleteFolderRoute = createRoute({
+  method: 'delete',
+  path: '/api/folders',
+  description: 'フォルダーを、中の項目ごと 1 つの項目としてゴミ箱へ移動する。内容は消さない',
+  request: {
+    query: z.object({
+      path: z.string().openapi({ param: { name: 'path', in: 'query' }, description: '原本ディレクトリからの相対パス(フォルダー)' }),
+    }),
+  },
+  responses: {
+    200: { description: 'ゴミ箱へ移動した項目', content: { 'application/json': { schema: TrashItemSchema } } },
+    400: errorResponse('入力が定義に合わない(invalid-request)、フォルダーでない(not-a-directory)、または原本ディレクトリの外を指すパス(outside-root)'),
+    404: errorResponse('指されたフォルダーが無い'),
+    503: errorResponse('ゴミ箱が設定されていない'),
   },
 });
 
@@ -730,8 +786,7 @@ export function createApp(deps: AppDeps): Hono {
   api.openapi(restoreRoute, async (c) => {
     const { trash } = partsOf(c);
     if (trash === undefined) return fail(c, 503, 'trash-unavailable', 'ゴミ箱が設定されていません') as never;
-    const item = await trash.restore(c.req.valid('param').id);
-    return c.json({ id: item.id, originalPath: item.originalPath, deletedAt: item.deletedAt, size: item.size }, 200);
+    return c.json({ ...(await trash.restore(c.req.valid('param').id)) }, 200);
   });
 
   api.openapi(trashListRoute, async (c) => {
@@ -751,6 +806,19 @@ export function createApp(deps: AppDeps): Hono {
     const { from, to } = c.req.valid('json');
     const result = await mover.move(from, to, { via: 'rest' });
     return c.json({ kind: result.kind, from: result.from, to: result.to }, 200);
+  });
+
+  api.openapi(moveFolderRoute, async (c) => {
+    const { mover } = partsOf(c);
+    if (mover === undefined) return fail(c, 503, 'files-unavailable', 'リネームと移動が設定されていません') as never;
+    const { from, to } = c.req.valid('json');
+    return c.json({ ...(await mover.moveFolder(from, to, { via: 'rest' })) }, 200);
+  });
+
+  api.openapi(deleteFolderRoute, async (c) => {
+    const { trash } = partsOf(c);
+    if (trash === undefined) return fail(c, 503, 'trash-unavailable', 'ゴミ箱が設定されていません') as never;
+    return c.json({ ...(await trash.moveFolderToTrash(c.req.valid('query').path)) }, 200);
   });
 
   const creatorUnavailable = (c: Context): Response => fail(c, 503, 'files-unavailable', 'フォルダーの作成・アップロード・コピーが設定されていません');
@@ -909,7 +977,7 @@ export function createApp(deps: AppDeps): Hono {
   else app.route(basePath, api);
   apiRoutes.set(
     app,
-    [healthRoute, filesRoute, deleteFileRoute, moveRoute, createFolderRoute, uploadRoute, copyRoute, trashListRoute, restoreRoute, historyRoute, versionListRoute, versionContentRoute, searchRoute, documentTextRoute, documentContentRoute, documentViewRoute, openapiRoute].map((route) => ({ method: route.method.toUpperCase(), path: route.path })),
+    [healthRoute, filesRoute, deleteFileRoute, moveRoute, moveFolderRoute, createFolderRoute, deleteFolderRoute, uploadRoute, copyRoute, trashListRoute, restoreRoute, historyRoute, versionListRoute, versionContentRoute, searchRoute, documentTextRoute, documentContentRoute, documentViewRoute, openapiRoute].map((route) => ({ method: route.method.toUpperCase(), path: route.path })),
   );
 
   app.notFound((c) => fail(c, 404, 'not-found', '指された経路はありません'));
@@ -927,6 +995,7 @@ export function createApp(deps: AppDeps): Hono {
     if (error instanceof TrashError) {
       if (error.code === 'not-found') return fail(c, 404, 'not-found', '指されたファイルがありません');
       if (error.code === 'not-a-file') return fail(c, 400, 'not-a-file', 'ファイルだけを削除できます');
+      if (error.code === 'not-a-directory') return fail(c, 400, 'not-a-directory', error.message);
       if (error.code === 'conflict') {
         return c.json(
           { error: { code: 'conflict', message: '復元先に同じ名前のファイルまたはディレクトリがあります', path: error.path ?? '' } },
@@ -937,6 +1006,7 @@ export function createApp(deps: AppDeps): Hono {
     if (error instanceof MoveError) {
       if (error.code === 'not-found') return fail(c, 404, 'not-found', '指されたファイルがありません');
       if (error.code === 'not-a-file') return fail(c, 400, 'not-a-file', 'ファイルだけを動かせます');
+      if (error.code === 'not-a-directory' || error.code === 'into-itself' || error.code === 'invalid-name') return fail(c, 400, error.code, error.message);
       if (error.code === 'conflict') {
         return c.json(
           { error: { code: 'conflict', message: '変更後のパスに同じ名前のファイルまたはディレクトリがあります', path: error.path ?? '' } },

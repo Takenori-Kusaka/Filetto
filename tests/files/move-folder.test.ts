@@ -184,6 +184,22 @@ describe('フォルダーの名前の変更と移動(openFileMover・moveFolder)
       expect(fs.statSync(sourceFile('archive/docs/sub/c.txt'), { bigint: true }).ino).toBe(before);
     });
 
+    it.each([
+      ['docs', 'Docs'],
+      ['docs/sub', 'docs/SUB'],
+    ])('(F-006 基準 7) 大文字と小文字だけが違う名前へ変えられる。ディスク上の表記も識別子の対応も新しい名前になり、記録は 1 件: %s → %s', async (from, to) => {
+      const renamed = snapshot(sourceDir).map((line) => line.replace(new RegExp(`^(\\w+ +)${from}(?=/| |$)`), `$1${to}`));
+
+      expect(await mover.moveFolder(from, to, REST)).toEqual({ kind: 'rename', from, to });
+
+      // The names come from the listing of the folders, so this holds on every file system
+      expect(snapshot(sourceDir)).toEqual(renamed.sort());
+      expectKeysMoved(from, to);
+      const records = history.list();
+      expect(records).toHaveLength(1);
+      expect(records[0]).toMatchObject({ kind: 'rename', pathBefore: from, pathAfter: to });
+    });
+
     it('(F-006 基準 7) 2 回続けて動かし、元の名前へ戻しても、識別子は同じファイルに付いている', async () => {
       const before = { disk: disk(), keys: keyTable() };
 
@@ -252,6 +268,18 @@ describe('フォルダーの名前の変更と移動(openFileMover・moveFolder)
       expect(expectMoveError(error, 'conflict').path).toBe(to);
     });
 
+    it('(F-006 基準 9) 大文字と小文字を区別するディスクで、表記だけが違う別のフォルダーが在れば conflict で、何も変えない', async (context) => {
+      if (fs.existsSync(sourceFile('Docs'))) {
+        context.skip();
+        return;
+      }
+      fs.mkdirSync(sourceFile('Docs'));
+
+      const error = await failsWithoutTrace(() => mover.moveFolder('docs', 'Docs', REST));
+
+      expect(expectMoveError(error, 'conflict').path).toBe('Docs');
+    });
+
     it('Windows で使えない名前は、途中の段でも、どの OS でも invalid-name で、何も変えない', async () => {
       for (const to of ['a<b', 'archive/a:b', 'a?b', 'a\u0001b', 'item.', 'item ', 'CON', 'archive/nul', 'com1.x', 'LPT9', 'a|b/item', 'new./item']) {
         const error = await failsWithoutTrace(() => mover.moveFolder('docs', to, REST));
@@ -277,6 +305,7 @@ describe('フォルダーの名前の変更と移動(openFileMover・moveFolder)
   describe('途中で完了できないとき', () => {
     it.each([
       ['名前の変更', 'docs-2'],
+      ['大文字と小文字だけの変更(表記も戻る)', 'Docs'],
       ['空のフォルダーの中への移動', 'archive/docs'],
       ['無い親の中への移動(作った親も残さない)', 'archive/new/deep/docs'],
     ])('(F-006 基準 12) 履歴に記録できなければ failed で、ディスクも識別子の対応も元へ戻る: %s', async (_label, to) => {

@@ -51,6 +51,8 @@ export interface Catalog {
   pendingPaths(): readonly string[];
   /** 一覧から外して返す(Filetto の中での操作のとき)。無ければ undefined。内容の処理の状態は、次の走査まで残す */
   take(path: string): CatalogFile | undefined;
+  /** take と同じことを、フォルダーの中(子孫)の全部に行う。パスの昇順 */
+  takeUnder(folder: string): readonly CatalogFile[];
   /** 一覧へ戻す、または移動の後のパスで入れる */
   put(file: CatalogFile): void;
 }
@@ -72,7 +74,7 @@ const SCHEMA: readonly string[] = [
   'CREATE INDEX source_files_hash ON source_files(content_hash)',
   // どれかのファイルが持つ内容。done = 0 が処理待ちで、sequence が列の順番
   'CREATE TABLE source_contents(content_hash TEXT PRIMARY KEY, sequence INTEGER NOT NULL, done INTEGER NOT NULL)',
-  // 走査の間に、Filetto の操作で一覧から外されたパス
+  // 走査の間に、Filetto の操作で一覧から外されたパス。末尾が '/' なら、そのフォルダーの中の全部
   'CREATE TABLE source_taken(path TEXT PRIMARY KEY)',
 ];
 
@@ -159,8 +161,9 @@ export function openCatalog(options: CatalogOptions): Catalog {
     ledger.transaction(() => {
       for (const target of gone) ledger.run('DELETE FROM source_files WHERE path = ?', target);
       // 走査の間に外されたものは、走査が先に読んだ古い様子で戻さない(ほかのプロセスの操作も在るので、台帳に置く)
-      const taken = new Set(ledger.all<{ path: string }>('SELECT path FROM source_taken').map((row) => row.path));
-      for (const file of changed) if (!taken.has(file.path)) insert(file);
+      const taken = ledger.all<{ path: string }>('SELECT path FROM source_taken').map((row) => row.path);
+      const wasTaken = (target: string): boolean => taken.some((path) => target === path || (path.endsWith('/') && target.startsWith(path)));
+      for (const file of changed) if (!wasTaken(file.path)) insert(file);
       // どのファイルも持たなくなった内容は、処理済みの印ごと忘れる(派生物も消されるので、また現れたら処理し直す)
       ledger.run('DELETE FROM source_contents WHERE content_hash NOT IN (SELECT content_hash FROM source_files)');
     });
@@ -277,6 +280,16 @@ export function openCatalog(options: CatalogOptions): Catalog {
         const row = ledger.get<Row>('SELECT * FROM source_files WHERE path = ?', path);
         ledger.run('DELETE FROM source_files WHERE path = ?', path);
         return row === undefined ? undefined : fileOf(row);
+      });
+    },
+    takeUnder(folder: string): readonly CatalogFile[] {
+      const prefix = `${normalize(folder)}/`;
+      return ledger.transaction(() => {
+        const rows = ledger.all<Row>('SELECT * FROM source_files WHERE substr(path, 1, length(?)) = ? ORDER BY path', prefix, prefix);
+        // 走査が見つけた後の、一覧にまだ無いファイルも戻させないように、フォルダーごと覚える
+        ledger.run('INSERT OR IGNORE INTO source_taken(path) VALUES(?)', prefix);
+        for (const row of rows) ledger.run('DELETE FROM source_files WHERE path = ?', row.path);
+        return rows.map(fileOf);
       });
     },
     put(file: CatalogFile): void {

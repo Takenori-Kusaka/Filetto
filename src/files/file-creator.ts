@@ -5,7 +5,7 @@ import path from 'node:path';
 import type { History, OperationKind, OperationVia } from '../history/index.js';
 import { SourceNotFoundError, spelledOnDisk } from '../storage/index.js';
 import type { SourceEntry, SourceRoot } from '../storage/index.js';
-import { isWithin, realLocation } from '../support/paths.js';
+import { hasInvalidName, isWithin, realLocation } from '../support/paths.js';
 import type { FileKeys } from './file-keys.js';
 
 /**
@@ -39,10 +39,6 @@ export interface FileCreator {
   copy(from: string, to: string, options: { via: OperationVia }): Promise<{ readonly kind: SourceEntry['kind']; readonly from: string; readonly to: string }>;
 }
 
-/** Windows で作れないか、別のもの(副ストリーム・装置)を指す名前。置いた文書を別の OS へ移せるように、どの OS でも拒む */
-// eslint-disable-next-line no-control-regex
-const INVALID_NAME = /[<>:"|?*\u0000-\u001f]|[. ]$|^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])(\.|$)/i;
-
 const reasonOf = (error: unknown): string => ((error instanceof Error ? error.message : String(error)).split('\n')[0] ?? '').slice(0, 200);
 
 /** リンクの先が無くても、名前が在れば true */
@@ -71,7 +67,7 @@ export function openFileCreator(options: {
   /** 先のパスを確かめて返す。ディスクは変えない */
   const destination = (requested: string): string => {
     const to = source.resolve(requested);
-    if (to.split('/').some((name) => INVALID_NAME.test(name))) throw new CreateError('invalid-name', '使えない文字か名前が含まれています');
+    if (hasInvalidName(to)) throw new CreateError('invalid-name', '使えない文字か名前が含まれています');
     if (to === '' || isPresent(absolute(to))) throw conflict(to);
     return to;
   };

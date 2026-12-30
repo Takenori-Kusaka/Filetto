@@ -7,7 +7,7 @@ import type { History, OperationVia } from '../history/index.js';
 import type { Ledger } from '../ledger/index.js';
 import { SourceNotFoundError } from '../storage/index.js';
 import type { SourceRoot } from '../storage/index.js';
-import { isWithin } from '../support/paths.js';
+import { isWithin, makeParents } from '../support/paths.js';
 import type { VersionStore } from '../version/index.js';
 
 /**
@@ -18,7 +18,7 @@ import type { VersionStore } from '../version/index.js';
  * - 原本ディレクトリを書き換えるのはこの層だけで、原本のアクセス層(src/storage)は読み取りだけのまま保つ
  */
 
-export type TrashErrorCode = 'not-found' | 'not-a-file' | 'invalid-location' | 'conflict' | 'failed';
+export type TrashErrorCode = 'not-found' | 'not-a-file' | 'not-a-directory' | 'invalid-location' | 'conflict' | 'failed';
 
 export class TrashError extends Error {
   readonly code: TrashErrorCode;
@@ -38,12 +38,17 @@ export interface TrashItem {
   /** 削除前のパス(原本ディレクトリからの相対パス。区切りは '/') */
   readonly originalPath: string;
   readonly deletedAt: string;
+  /** フォルダーは、中のファイルの大きさの合計 */
   readonly size: number;
+  /** フォルダーの項目だけが持つ */
+  readonly kind?: 'directory';
 }
 
 export interface Trash {
   /** ファイルをゴミ箱へ移動し、台帳へ記録する */
   moveToTrash(relativePath: string, options?: { via?: OperationVia }): Promise<TrashItem>;
+  /** フォルダーを、中の項目ごと 1 つの項目としてゴミ箱へ移動し、台帳へ記録する */
+  moveFolderToTrash(relativePath: string, options?: { via?: OperationVia }): Promise<TrashItem>;
   /** ゴミ箱の項目。削除の古い順 */
   list(): Promise<readonly TrashItem[]>;
   /** ゴミ箱の項目を、削除前のパスへ戻す。戻した項目を返す。復元先に何かが在れば TrashError(conflict)で、上書きしない */
@@ -56,6 +61,7 @@ interface TrashRow {
   deleted_at: string;
   size: number;
   file_key: string | null;
+  kind: 'file' | 'directory';
 }
 
 const SCHEMA: readonly string[] = [
@@ -64,9 +70,12 @@ const SCHEMA: readonly string[] = [
     original_path TEXT NOT NULL, deleted_at TEXT NOT NULL, size INTEGER NOT NULL)`,
   // そのファイルの fileKey(バージョンの保管の識別子)。保持期間の経過後に、バージョンも消すため
   'ALTER TABLE trash_items ADD COLUMN file_key TEXT',
+  "ALTER TABLE trash_items ADD COLUMN kind TEXT NOT NULL DEFAULT 'file'",
+  // フォルダーの項目の、中のファイルの fileKey。path はそのフォルダーからの相対パス
+  'CREATE TABLE trash_folder_files(id TEXT NOT NULL, path TEXT NOT NULL, file_key TEXT NOT NULL, PRIMARY KEY(id, path))',
 ];
 
-const COLUMNS = 'id, original_path, deleted_at, size, file_key';
+const COLUMNS = 'id, original_path, deleted_at, size, file_key, kind';
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 function reasonOf(error: unknown): string {
@@ -101,8 +110,18 @@ function isPresent(target: string): boolean {
   }
 }
 
+/** フォルダーの中のファイルの大きさの合計。リンクの先は数えない */
+function sizeUnder(folder: string): number {
+  return fs
+    .readdirSync(folder, { recursive: true, withFileTypes: true })
+    .reduce((sum, entry) => sum + (entry.isFile() ? fs.lstatSync(path.join(entry.parentPath, entry.name)).size : 0), 0);
+}
+
+const folderFiles = (ledger: Ledger, id: string): { path: string; file_key: string }[] =>
+  ledger.all<{ path: string; file_key: string }>('SELECT path, file_key FROM trash_folder_files WHERE id = ? ORDER BY path', id);
+
 function toItem(row: TrashRow): TrashItem {
-  return { id: row.id, originalPath: row.original_path, deletedAt: row.deleted_at, size: row.size };
+  return { id: row.id, originalPath: row.original_path, deletedAt: row.deleted_at, size: row.size, ...(row.kind === 'directory' ? { kind: row.kind } : {}) };
 }
 
 /** ゴミ箱を開く(ディレクトリが無ければ作る)。置き場が原本ディレクトリと重なるときは TrashError(invalid-location) */
@@ -182,6 +201,48 @@ export async function openTrash(options: {
       return item;
     },
 
+    async moveFolderToTrash(relativePath: string, operation: { via?: OperationVia } = {}): Promise<TrashItem> {
+      const originalPath = source.resolve(relativePath);
+      const notFolder = (): TrashError => new TrashError('not-a-directory', 'フォルダーではありません');
+      if (originalPath === '') throw notFolder();
+      try {
+        await source.stat(originalPath);
+      } catch (error) {
+        if (error instanceof SourceNotFoundError) throw new TrashError('not-found', '指されたフォルダーがありません');
+        throw error;
+      }
+      const from = path.join(rootPath, ...originalPath.split('/'));
+      if (!fs.lstatSync(from).isDirectory()) throw notFolder();
+      const id = randomUUID();
+      const to = path.join(trashDir, id);
+      let item: TrashItem;
+      try {
+        item = { id, originalPath, deletedAt: clock().toISOString(), size: sizeUnder(from), kind: 'directory' };
+        fs.renameSync(from, to);
+      } catch (error) {
+        throw new TrashError('failed', `ゴミ箱へ移動できません(ゴミ箱は原本ディレクトリと同じボリュームに置く): ${reasonOf(error)}`);
+      }
+      try {
+        ledger.transaction(() => {
+          ledger.run('INSERT INTO trash_items(id, original_path, deleted_at, size, kind) VALUES(?, ?, ?, ?, ?)', id, originalPath, item.deletedAt, item.size, 'directory');
+          for (const file of fileKeys?.under(originalPath) ?? []) {
+            fileKeys?.release(file.path);
+            ledger.run('INSERT INTO trash_folder_files(id, path, file_key) VALUES(?, ?, ?)', id, file.path.slice(originalPath.length + 1), file.fileKey);
+          }
+          history?.record({ kind: 'delete', pathBefore: originalPath, pathAfter: null, via: operation.via ?? 'rest' });
+        });
+      } catch (error) {
+        // 記録できなければ、移動を戻す(記録の無い実体をゴミ箱に残さない)
+        try {
+          fs.renameSync(to, from);
+        } catch {
+          // 戻せなかった実体はゴミ箱に残る(内容は失われない)
+        }
+        throw new TrashError('failed', `削除を記録できません: ${reasonOf(error)}`);
+      }
+      return item;
+    },
+
     async list(): Promise<readonly TrashItem[]> {
       return ledger.all<TrashRow>(`SELECT ${COLUMNS} FROM trash_items ORDER BY seq`).map(toItem);
     },
@@ -197,25 +258,32 @@ export async function openTrash(options: {
       if (isPresent(to)) {
         throw new TrashError('conflict', '復元先に同じ名前のファイルまたはディレクトリがあります', item.originalPath);
       }
+      let removeParents = (): void => undefined;
       try {
-        const parent = path.dirname(to);
-        fs.mkdirSync(parent, { recursive: true });
+        removeParents = makeParents(to);
         // 親がリンクで原本ディレクトリの外へ出ていたら戻さない
-        if (!isWithin(fs.realpathSync.native(parent), rootPath)) throw new Error('復元先が原本ディレクトリの外を指しています');
+        if (!isWithin(fs.realpathSync.native(path.dirname(to)), rootPath)) throw new Error('復元先が原本ディレクトリの外を指しています');
         fs.renameSync(from, to);
       } catch (error) {
+        removeParents();
         throw new TrashError('failed', `復元できません: ${reasonOf(error)}`);
       }
       try {
         ledger.transaction(() => {
+          const inside = folderFiles(ledger, item.id);
           ledger.run('DELETE FROM trash_items WHERE id = ?', item.id);
+          ledger.run('DELETE FROM trash_folder_files WHERE id = ?', item.id);
           if (fileKeys !== undefined && row.file_key !== null) fileKeys.bind(item.originalPath, row.file_key);
+          // 前に Filetto の外で消えたファイルの対応が、復元先に残っていることが在る。いまは何も無い場所なので外す
+          if (row.kind === 'directory') for (const stale of fileKeys?.under(item.originalPath) ?? []) fileKeys?.release(stale.path);
+          for (const file of inside) fileKeys?.bind(`${item.originalPath}/${file.path}`, file.file_key);
           history?.record({ kind: 'restore', pathBefore: item.originalPath, pathAfter: item.originalPath, via: operation.via ?? 'rest' });
         });
       } catch (error) {
         // 台帳を更新できなければ、実体をゴミ箱へ戻す(項目とゴミ箱の実体を食い違わせない)
         try {
           fs.renameSync(to, from);
+          removeParents();
         } catch {
           // 戻せなかった実体は復元先に残る(内容は失われない)
         }
@@ -265,9 +333,14 @@ export async function sweepExpired(options: SweepOptions): Promise<SweepReport> 
     // 時刻を読めない項目は消さない
     if (!Number.isFinite(deletedAt) || deletedAt > limit) continue;
     try {
-      const versions = row.file_key === null ? 0 : await options.versions.deleteAll(row.file_key);
-      fs.rmSync(path.join(trashDir, row.id), { force: true });
-      ledger.run('DELETE FROM trash_items WHERE id = ?', row.id);
+      const owned = [...(row.file_key === null ? [] : [row.file_key]), ...folderFiles(ledger, row.id).map((file) => file.file_key)];
+      let versions = 0;
+      for (const fileKey of owned) versions += await options.versions.deleteAll(fileKey);
+      fs.rmSync(path.join(trashDir, row.id), { force: true, recursive: row.kind === 'directory' });
+      ledger.transaction(() => {
+        ledger.run('DELETE FROM trash_items WHERE id = ?', row.id);
+        ledger.run('DELETE FROM trash_folder_files WHERE id = ?', row.id);
+      });
       purged.push({ id: row.id, originalPath: row.original_path, versions });
     } catch (error) {
       failed.push({ id: row.id, reason: reasonOf(error) });

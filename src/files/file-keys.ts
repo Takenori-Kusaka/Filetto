@@ -14,8 +14,12 @@ export interface FileKeys {
   pathOf(fileKey: string): string | undefined;
   /** そのパスの fileKey。まだ無ければ割り当てて返す */
   assign(path: string): string;
+  /** フォルダーの中(子孫)の対応。パスの昇順 */
+  under(folder: string): readonly { readonly path: string; readonly fileKey: string }[];
   /** 対応を外す(パスが空く)。外した fileKey を返す。無ければ undefined */
   release(path: string): string | undefined;
+  /** fn の中の対応の変更と、同じ台帳への記録を、全部残すか全部戻すかの 1 つにまとめる */
+  together<T>(fn: () => T): T;
   /** 既に在る fileKey を、パスへ結び直す(復元・移動のとき)。そのパスに別の対応が在れば例外 */
   bind(path: string, fileKey: string): void;
 }
@@ -46,12 +50,19 @@ export function openFileKeys(ledger: Ledger): FileKeys {
       ledger.run('INSERT INTO file_keys(path, file_key) VALUES(?, ?)', normalize(target), fileKey);
       return fileKey;
     },
+    under(folder: string) {
+      const prefix = `${normalize(folder)}/`;
+      return ledger
+        .all<{ path: string; file_key: string }>('SELECT path, file_key FROM file_keys WHERE substr(path, 1, length(?)) = ? ORDER BY path', prefix, prefix)
+        .map((row) => ({ path: row.path, fileKey: row.file_key }));
+    },
     release(target: string): string | undefined {
       const existing = find(target);
       if (existing === undefined) return undefined;
       ledger.run('DELETE FROM file_keys WHERE path = ?', normalize(target));
       return existing;
     },
+    together: <T>(fn: () => T): T => ledger.transaction(fn),
     bind(target: string, fileKey: string): void {
       const existing = find(target);
       if (existing === fileKey) return;

@@ -69,6 +69,13 @@ export function scopeParts(parts: GuardedParts, scope: Scope, onRefused: () => v
     return undefined;
   };
 
+  const movable = (from: string, to: string): [string, string] => {
+    const missing = (): Error => new MoveError('not-found', '指されたファイルまたはフォルダーがありません');
+    // 原本ディレクトリの外を指す誤りは、範囲より先に返す(元のファイルが無いときと同じ順にする)
+    source.resolve(from);
+    source.resolve(to);
+    return [inside(from, missing), inside(to, missing)];
+  };
   const notCreatable = (): Error => new CreateError('not-found', '指されたファイルまたはフォルダーがありません');
 
   return Object.freeze({
@@ -92,6 +99,12 @@ export function scopeParts(parts: GuardedParts, scope: Scope, onRefused: () => v
                 ...rest,
               );
             },
+            async moveFolderToTrash(path: string, ...rest) {
+              return trash.moveFolderToTrash(
+                inside(path, () => new TrashError('not-found', '指されたフォルダーがありません')),
+                ...rest,
+              );
+            },
             list: async () => (await trash.list()).filter((item) => allows(item.originalPath)),
             async restore(id: string, ...rest) {
               const item = (await trash.list()).find((candidate) => candidate.id === id);
@@ -107,13 +120,8 @@ export function scopeParts(parts: GuardedParts, scope: Scope, onRefused: () => v
       ? {}
       : {
           mover: Object.freeze({
-            async move(from: string, to: string, ...rest) {
-              const missing = (): Error => new MoveError('not-found', '指されたファイルがありません');
-              // 原本ディレクトリの外を指す誤りは、範囲より先に返す(元のファイルが無いときと同じ順にする)
-              source.resolve(from);
-              source.resolve(to);
-              return mover.move(inside(from, missing), inside(to, missing), ...rest);
-            },
+            move: async (from: string, to: string, ...rest) => mover.move(...movable(from, to), ...rest),
+            moveFolder: async (from: string, to: string, ...rest) => mover.moveFolder(...movable(from, to), ...rest),
           } satisfies FileMover),
         }),
     ...(creator === undefined

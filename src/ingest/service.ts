@@ -56,7 +56,7 @@ export interface Ingestion {
   /** 一覧に在るファイルと、その処理の結果(処理待ちなら無い)。一覧に無ければ undefined */
   document(path: string): { readonly file: CatalogFile; readonly record?: DerivedRecord } | undefined;
   /** 一覧の出し入れ(Filetto の中での操作を反映するため)。止めた後は undefined */
-  entries(): Pick<Catalog, 'take' | 'put'> | undefined;
+  entries(): Pick<Catalog, 'take' | 'takeUnder' | 'put'> | undefined;
   /** 準備と、最初の走査の分の処理が終わるまで待つ */
   settled(): Promise<void>;
   /** 派生物の後始末を 1 回行う。消した数 */
@@ -350,6 +350,7 @@ export async function startIngestion(options: IngestionOptions): Promise<Ingesti
         ? undefined
         : {
             take: (target: string) => catalog.take(target),
+            takeUnder: (folder: string) => catalog.takeUnder(folder),
             put(file: CatalogFile): void {
               catalog.put(file);
               // 外していた間に後始末が走ると、派生物が消えている

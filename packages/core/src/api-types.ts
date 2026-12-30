@@ -341,6 +341,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/folders/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description フォルダーを、中の項目ごとリネームまたは移動する。中のファイルの識別子とバージョンは引き継ぐ。変更後のパスに何かが在れば動かさない */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description 動かすフォルダー(原本ディレクトリからの相対パス) */
+                        from: string;
+                        /** @description 変更後のパス(原本ディレクトリからの相対パス) */
+                        to: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description 動かした結果 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MoveResult"];
+                    };
+                };
+                /** @description 入力が定義に合わない(invalid-request)、フォルダーでない(not-a-directory)、自分自身かその中へ動かす(into-itself)、使えない名前(invalid-name)、または原本ディレクトリの外を指すパス(outside-root) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description 指されたフォルダーが無い */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description 変更後のパスに同じ名前のファイルまたはフォルダーが在る。error.path は変更後のパス */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Conflict"];
+                    };
+                };
+                /** @description リネームと移動が設定されていない */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/folders": {
         parameters: {
             query?: never;
@@ -414,7 +495,57 @@ export interface paths {
                 };
             };
         };
-        delete?: never;
+        /** @description フォルダーを、中の項目ごと 1 つの項目としてゴミ箱へ移動する。内容は消さない */
+        delete: {
+            parameters: {
+                query: {
+                    /** @description 原本ディレクトリからの相対パス(フォルダー) */
+                    path: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description ゴミ箱へ移動した項目 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TrashItem"];
+                    };
+                };
+                /** @description 入力が定義に合わない(invalid-request)、フォルダーでない(not-a-directory)、または原本ディレクトリの外を指すパス(outside-root) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description 指されたフォルダーが無い */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description ゴミ箱が設定されていない */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -1128,6 +1259,11 @@ export interface components {
             originalPath: string;
             deletedAt: string;
             size: number;
+            /**
+             * @description フォルダーの項目だけが持つ
+             * @enum {string}
+             */
+            kind?: "directory";
         };
         Conflict: {
             error: {
