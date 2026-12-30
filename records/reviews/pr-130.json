@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 130,
+  "title": "feat: コアへ、原本と以前のバージョンの内容を JWT 付きで取得する関数を足す(F-006)",
+  "body": "## 対応タスク\n\nF-006 Task-3 の欠陥の修正(欠陥の台帳の DF-003)\n\n## 変更の概要\n\n認可(JWT)を使うアプリに部品を組み込んだとき、原本や以前のバージョンの URL をリンクで開くと、JWT が付かず 401 になる。`FilettoClient` に `fetchContent(url)` を足し、アプリが渡した fetch(JWT 付き)で内容を取得できるようにした。\n\n- 決定: 事業決裁者・価値責任者の回答「部品に、内容を取得する関数を足す」(2026-12-30)。期限付きの URL は作らない。認証の仕組みは変えていない\n- 失敗は例外でなく、ほかの操作と同じ誤りのコードで返す\n- URL が Filetto の REST API の下でなければ、要求を送らずに拒む。JWT をよその場所へ送らないため\n- 内容の全体をメモリへ載せるので、とても大きいファイルには向かない(`docs/setup.md` に書いた)\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - 足したテスト 73 件(実装とは別のエージェントが先に書いた。JWT を適用した実物のサーバーでの取得を含む)が、実装の前は落ち、後は通過\n> - 全体のテスト(3 つに分けて同時に実行): 1 回目は 1 件が落ちた(`tests/server/shared-ingestion.test.ts` の「文書を取り込み、検索の候補に含める」。後から置いた文書が 8 秒以内に検索に出なかった)。この変更が触れない経路で、同じ試験を負荷付きで 120 回繰り返しても再現せず、原因は分かっていない。その組を流し直して通過。残りの 2 組は 1 回目で通過\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR1\n\n確定した者: 区分は、認証に関わる、公開のインタフェースの変更として AI の担い手が書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-006 / Task-3\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "fix/df-003-content",
+  "merge_commit_sha": "f579c13884f6552b263f1e1de01c7b9bc409f7d0",
+  "head_sha": "4926635f06b2f6d886827be0e528674b44ca6383",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-30T06:45:11Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-30T06:45:28Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 163087499893,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-30T06:44:55Z",
+      "head_sha": "4926635f06b2f6d886827be0e528674b44ca6383",
+      "runs": [
+        {
+          "id": 52695618380,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
