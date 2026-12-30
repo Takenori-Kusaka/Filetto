@@ -364,6 +364,30 @@ const ROUTES: Readonly<Record<string, Probe | 'open'>> = {
     pairs: (world) => trashPairs(world, '経理/戻す1.txt', restore),
     inside: (world) => restore(world.trashed.get('営業/戻す1.txt') ?? ''),
   },
+  // The folders are made here, so that no other row meets them
+  'POST /api/folders/move': {
+    params: ['from', 'to'],
+    pairs: ({ rig }) => {
+      rig.put('経理/動かすフォルダー/x.txt', 'hushword folder');
+      const call = (from: string, to: string): Call => ({ method: 'POST', target: '/api/folders/move', body: { from, to } });
+      return [...moves('経理/動かすフォルダー', call), out('a folder inside to outside', call('営業/子', '経理/新'), call('営業/無い', '営業/新'))];
+    },
+    inside: ({ rig }) => {
+      rig.put('営業/動かすフォルダー/x.txt', 'insideword folder');
+      return { method: 'POST', target: '/api/folders/move', body: { from: '営業/動かすフォルダー', to: '営業/動かしたフォルダー' } };
+    },
+  },
+  'DELETE /api/folders': {
+    params: ['path'],
+    pairs: ({ rig }) => {
+      rig.put('経理/消すフォルダー/x.txt', 'hushword folder');
+      return deletions('経理/消すフォルダー', (target) => ({ method: 'DELETE', target: `/api/folders?${query({ path: target })}` }));
+    },
+    inside: ({ rig }) => {
+      rig.put('営業/消すフォルダー/x.txt', 'insideword folder');
+      return { method: 'DELETE', target: `/api/folders?${query({ path: '営業/消すフォルダー' })}` };
+    },
+  },
   'GET /api/history': { params: ['limit'], pairs: none, inside: () => get('/api/history?limit=5') },
   'GET /api/versions': {
     params: ['path'],
