@@ -2,6 +2,7 @@
  * 抽出の子プロセス。Xberg(ネイティブの部品)を、サーバーと別のプロセスで動かす(ADR-0009 決定4)。
  * ソースのまま(Node.js の型の除去)でも、ビルドした JS でも動くよう、ほかのモジュールは型だけを読む。
  */
+import { createCanvas, loadImage } from '@napi-rs/canvas';
 import * as xberg from '@xberg-io/xberg';
 import type { ExtractedDocument, ExtractionConfig } from '@xberg-io/xberg';
 import { createRequire } from 'node:module';
@@ -14,7 +15,7 @@ const IMAGE = /\.(png|jpe?g)$/i;
 const EXCEL = /\.xlsx?$/i;
 const PDF = /\.pdf$/i;
 
-function configFor(name: string): ExtractionConfig {
+function configFor(name: string, autoRotate = true): ExtractionConfig {
   return {
     useCache: false,
     forceOcr: IMAGE.test(name),
@@ -23,7 +24,7 @@ function configFor(name: string): ExtractionConfig {
     ocr: {
       enabled: true,
       // 横や逆さに撮った写真と、横向きのままのスキャンを、向きを直してから読む
-      autoRotate: true,
+      autoRotate,
       backend: 'paddle-ocr',
       language: ['ja'],
       paddleOcrSettings: { language: 'japan' },
@@ -111,10 +112,11 @@ function sheetsOf(document: ExtractedDocument, content: Uint8Array): RawSheet[] 
   );
 }
 
-function linesOf(document: ExtractedDocument): RawLine[] {
+/** mirroredWidth は、左右を戻して読んだ画像の幅。元の画素へ戻すために渡す */
+function linesOf(document: ExtractedDocument, mirroredWidth: number | null): RawLine[] {
   return (document.ocrElements ?? []).map((element) => {
     const geometry = element.geometry as { points?: readonly { x: number; y: number }[] } | undefined;
-    const points = geometry?.points?.flatMap((point) => [point.x, point.y]);
+    const points = geometry?.points?.flatMap((point) => [mirroredWidth === null ? point.x : mirroredWidth - point.x, point.y]);
     return { text: element.text ?? '', points: points?.length === 8 ? points : null };
   });
 }
@@ -183,10 +185,62 @@ function ocrExtentsOf(document: ExtractedDocument): OcrExtent[] {
   });
 }
 
-async function extract(request: ExtractRequest): Promise<RawDocument> {
-  const result = await xberg.extract({ kind: 'bytes' as xberg.ExtractInputKind, bytes: request.content, filename: request.name }, configFor(request.name));
+async function read(name: string, content: Uint8Array, autoRotate = true): Promise<ExtractedDocument> {
+  const result = await xberg.extract({ kind: 'bytes' as xberg.ExtractInputKind, bytes: content, filename: name }, configFor(name, autoRotate));
   const document = result.results?.[0];
   if (document === undefined) throw new Error(result.errors?.length ? JSON.stringify(result.errors[0]).slice(0, 500) : '抽出の結果がありません');
+  return document;
+}
+
+/** OCR の確かさ(行の平均)がこれより低ければ、読み違いとみて別の向きで読み直す。測った画像では、読めたときが 0.99、誤った向きでは 0.71 以下 */
+const SURE = 0.85;
+
+/** 行の確かさの平均。行が無ければ 0 */
+function confidenceOf(document: ExtractedDocument): number {
+  const elements = document.ocrElements ?? [];
+  return elements.reduce((sum, element) => sum + (element.confidence?.recognition ?? 0), 0) / Math.max(1, elements.length);
+}
+
+/** 読めた量。確かさで重みを付けた字数 */
+function amountOf(document: ExtractedDocument): number {
+  return (document.ocrElements ?? []).reduce((sum, element) => sum + (element.confidence?.recognition ?? 0) * (element.text ?? '').length, 0);
+}
+
+/** 画像の左右を入れ替える */
+async function mirror(content: Uint8Array): Promise<{ readonly content: Uint8Array; readonly width: number }> {
+  const image = await loadImage(content);
+  const canvas = createCanvas(image.width, image.height);
+  const context = canvas.getContext('2d');
+  context.scale(-1, 1);
+  context.drawImage(image, -image.width, 0);
+  return { content: canvas.toBuffer('image/png'), width: image.width };
+}
+
+/** 画像を読む。確かに読めなかったときだけ、回さない形、左右を戻した形の順に読み直し、確かに、より多く読めたものを採る */
+async function readImage({ name, content }: ExtractRequest): Promise<{ readonly document: ExtractedDocument; readonly mirroredWidth: number | null }> {
+  const first = { document: await read(name, content), mirroredWidth: null };
+  if (confidenceOf(first.document) >= SURE) return first;
+  // 量も比べる。ぼやけた本文を読めているのに、読み直しの確かな 1 行へ置き換えない
+  const isBetter = (document: ExtractedDocument): boolean => confidenceOf(document) >= SURE && amountOf(document) > amountOf(first.document);
+  // 傾いた画像は、向きの判定が逆さや横向きと取り違えることが在る
+  if (turnOf(first.document) !== null) {
+    const unturned = await read(name, content, false);
+    if (isBetter(unturned)) return { document: unturned, mirroredWidth: null };
+  }
+  // 文字の無い画像は、読み直しても変わらない
+  if ((first.document.ocrElements ?? []).length === 0) return first;
+  try {
+    const mirrored = await mirror(content);
+    const document = await read('mirrored.png', mirrored.content, false);
+    if (isBetter(document)) return { document, mirroredWidth: mirrored.width };
+  } catch {
+    // 左右を入れ替えられない画像。最初の結果を使う
+  }
+  return first;
+}
+
+async function extract(request: ExtractRequest): Promise<RawDocument> {
+  const { document, mirroredWidth } = IMAGE.test(request.name) ? await readImage(request) : { document: await read(request.name, request.content), mirroredWidth: null };
   const isImage = IMAGE.test(request.name);
   const isPdf = PDF.test(request.name);
   const usedOcr = isImage || document.metadata?.ocrUsed === true || document.extractionMethod === 'ocr';
@@ -199,7 +253,7 @@ async function extract(request: ExtractRequest): Promise<RawDocument> {
     raster: isPdf && document.extractionMethod === 'ocr' ? { frames: framesOf(document), extents: ocrExtentsOf(document) } : null,
     pdfPages: isPdf ? await pdfPagesOf(request.content) : [],
     sheets: EXCEL.test(request.name) ? sheetsOf(document, request.content) : [],
-    lines: isImage ? linesOf(document) : [],
+    lines: isImage ? linesOf(document, mirroredWidth) : [],
     turn: isImage ? turnOf(document) : null,
   };
 }

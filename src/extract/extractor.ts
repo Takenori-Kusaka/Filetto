@@ -63,7 +63,7 @@ const MINIMUM_CHARACTERS = 100;
 /** setTimeout が受け付ける最大の値。超えると、すぐに発火してしまう */
 const MAXIMUM_TIMER_MS = 2 ** 31 - 1;
 /** 位置の求め方の版。求め方を変えたら上げる(前の版で作った派生物が、処理待ちへ戻る) */
-const POSITIONS_VERSION = '3';
+const POSITIONS_VERSION = '4';
 
 type Outcome = { readonly ok: true; readonly document: RawDocument } | { readonly ok: false; readonly reason: 'timeout' | 'crashed' | 'error'; readonly message: string };
 
