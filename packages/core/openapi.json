@@ -79,6 +79,13 @@
           },
           "size": {
             "type": "number"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "directory"
+            ],
+            "description": "フォルダーの項目だけが持つ"
           }
         },
         "required": [
@@ -889,7 +896,145 @@
         }
       }
     },
+    "/api/folders/move": {
+      "post": {
+        "description": "フォルダーを、中の項目ごとリネームまたは移動する。中のファイルの識別子とバージョンは引き継ぐ。変更後のパスに何かが在れば動かさない",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "type": "string",
+                    "description": "動かすフォルダー(原本ディレクトリからの相対パス)"
+                  },
+                  "to": {
+                    "type": "string",
+                    "description": "変更後のパス(原本ディレクトリからの相対パス)"
+                  }
+                },
+                "required": [
+                  "from",
+                  "to"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "動かした結果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoveResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "入力が定義に合わない(invalid-request)、フォルダーでない(not-a-directory)、自分自身かその中へ動かす(into-itself)、使えない名前(invalid-name)、または原本ディレクトリの外を指すパス(outside-root)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "指されたフォルダーが無い",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "変更後のパスに同じ名前のファイルまたはフォルダーが在る。error.path は変更後のパス",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Conflict"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "リネームと移動が設定されていない",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/folders": {
+      "delete": {
+        "description": "フォルダーを、中の項目ごと 1 つの項目としてゴミ箱へ移動する。内容は消さない",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "原本ディレクトリからの相対パス(フォルダー)"
+            },
+            "required": true,
+            "description": "原本ディレクトリからの相対パス(フォルダー)",
+            "name": "path",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ゴミ箱へ移動した項目",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrashItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "入力が定義に合わない(invalid-request)、フォルダーでない(not-a-directory)、または原本ディレクトリの外を指すパス(outside-root)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "指されたフォルダーが無い",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ゴミ箱が設定されていない",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
       "post": {
         "description": "空のフォルダーを作る。途中のフォルダーが無ければ、それも作る",
         "requestBody": {

@@ -330,12 +330,12 @@ describe('MCP の HTTP の経路(POST /mcp)', () => {
   });
 
   describe('[23] REST と MCP を合わせて、物理削除の操作が無い', () => {
-    it('F-001/AC-4 listApiRoutes のうちメソッドが DELETE の経路は /api/files だけ', () => {
+    it('F-001/AC-4 listApiRoutes のうちメソッドが DELETE の経路は /api/files と /api/folders だけ', () => {
       const deletes = listApiRoutes(app)
         .filter((route) => route.method.toUpperCase() === 'DELETE')
         .map((route) => route.path);
 
-      expect(deletes).toEqual(['/api/files']);
+      expect(deletes).toEqual(['/api/files', '/api/folders']);
     });
 
     it('F-001/AC-4 DELETE /api/files?path=… を呼んだ後、ゴミ箱のディレクトリにその内容のファイルが在る', async () => {

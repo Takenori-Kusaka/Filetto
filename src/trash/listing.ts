@@ -28,6 +28,7 @@ export function describeTrash(items: readonly TrashItem[], retention: Retention,
       originalPath: item.originalPath,
       deletedAt: item.deletedAt,
       size: item.size,
+      ...(item.kind === undefined ? {} : { kind: item.kind }),
       remainingDays: remainingDaysOf(item.deletedAt, retention, now),
     })),
   };

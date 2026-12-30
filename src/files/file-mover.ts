@@ -3,7 +3,7 @@ import path from 'node:path';
 import type { History, OperationVia } from '../history/index.js';
 import { SourceNotFoundError, spelledOnDisk } from '../storage/index.js';
 import type { SourceRoot } from '../storage/index.js';
-import { isWithin } from '../support/paths.js';
+import { hasInvalidName, isWithin, makeParents, realLocation } from '../support/paths.js';
 import type { FileKeys } from './file-keys.js';
 
 /**
@@ -11,7 +11,7 @@ import type { FileKeys } from './file-keys.js';
  * 実体は rename で動かし、複製しない。変更後のパスに何かが在れば動かさない。
  */
 
-export type MoveErrorCode = 'not-found' | 'not-a-file' | 'conflict' | 'failed';
+export type MoveErrorCode = 'not-found' | 'not-a-file' | 'not-a-directory' | 'into-itself' | 'invalid-name' | 'conflict' | 'failed';
 
 export class MoveError extends Error {
   readonly code: MoveErrorCode;
@@ -34,6 +34,8 @@ export interface MoveResult {
 
 export interface FileMover {
   move(from: string, to: string, options: { via: OperationVia }): Promise<MoveResult>;
+  /** フォルダーを、中の項目ごと動かす。中のファイルの識別子は、新しいパスへ引き継ぐ */
+  moveFolder(from: string, to: string, options: { via: OperationVia }): Promise<MoveResult>;
 }
 
 function reasonOf(error: unknown): string {
@@ -104,6 +106,63 @@ export function openFileMover(options: { source: SourceRoot; history: History; f
         }
         try {
           fs.renameSync(toPath, fromPath);
+        } catch {
+          // 戻せなかった実体は変更後のパスに残る(内容は失われない)
+        }
+        throw new MoveError('failed', `操作を記録できません: ${reasonOf(error)}`);
+      }
+      return { kind, from, to };
+    },
+
+    async moveFolder(fromInput: string, toInput: string, moveOptions: { via: OperationVia }): Promise<MoveResult> {
+      const from = source.resolve(fromInput);
+      let to = source.resolve(toInput);
+      const notFolder = (): MoveError => new MoveError('not-a-directory', 'フォルダーではありません');
+      if (from === '') throw notFolder();
+      const fromPath = absolute(from);
+      try {
+        await source.stat(from);
+      } catch (error) {
+        if (error instanceof SourceNotFoundError) throw new MoveError('not-found', '指されたフォルダーがありません');
+        throw error;
+      }
+      if (!fs.lstatSync(fromPath).isDirectory()) throw notFolder();
+      if (hasInvalidName(to)) throw new MoveError('invalid-name', '使えない文字か名前が含まれています');
+      const toPath = absolute(to);
+      // 大文字と小文字の違いやリンクで抜けないように、実際の場所で比べる。表記だけを変える名前の変更は通す
+      const respelled = from !== to && from.toLowerCase() === to.toLowerCase() && realLocation(fromPath) === realLocation(toPath);
+      if (!respelled && isWithin(realLocation(toPath), realLocation(fromPath))) throw new MoveError('into-itself', 'フォルダーを、そのフォルダー自身やその中へは動かせません');
+      if (!respelled && (to === '' || isPresent(toPath))) throw new MoveError('conflict', '変更後のパスに同じ名前のファイルまたはフォルダーがあります', to);
+      let removeParents = (): void => undefined;
+      try {
+        // 作る前に確かめる。リンクを通って、原本ディレクトリの外にフォルダーを作らないため
+        if (!isWithin(realLocation(path.dirname(toPath)), rootPath)) throw new Error('変更後のパスが原本ディレクトリの外を指しています');
+        removeParents = makeParents(toPath);
+        fs.renameSync(fromPath, toPath);
+      } catch (error) {
+        removeParents();
+        throw new MoveError('failed', `動かせません: ${reasonOf(error)}`);
+      }
+      const kind = path.posix.dirname(from) === path.posix.dirname(to) ? 'rename' : 'move';
+      const moved = fileKeys?.under(from) ?? [];
+      const rebind = (start: string, end: string): void => {
+        for (const { path: before } of moved) fileKeys?.release(start + before.slice(from.length));
+        for (const { path: before, fileKey } of moved) fileKeys?.bind(end + before.slice(from.length), fileKey);
+      };
+      try {
+        to = spelledOnDisk(rootPath, to);
+        const record = (): void => {
+          // 前に Filetto の外で消えたファイルの対応が、動かす先に残っていることが在る。いまは何も無い場所なので外す
+          for (const stale of fileKeys?.under(to) ?? []) fileKeys?.release(stale.path);
+          rebind(from, to);
+          history.record({ kind, pathBefore: from, pathAfter: to, via: moveOptions.via });
+        };
+        if (fileKeys === undefined) record();
+        else fileKeys.together(record);
+      } catch (error) {
+        try {
+          fs.renameSync(toPath, fromPath);
+          removeParents();
         } catch {
           // 戻せなかった実体は変更後のパスに残る(内容は失われない)
         }
