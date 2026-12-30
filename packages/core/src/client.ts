@@ -38,7 +38,14 @@ export interface FilettoClient {
   createDocumentSearch(): DocumentSearch;
   createFileOperations(): FileOperations;
   createVersionList(): VersionList;
+  /**
+   * 部品の返す URL(原本・以前のバージョン)の内容を、渡された fetch で取得する。リンクでは付かない JWT が付く。
+   * 内容の全体をメモリへ載せる。例外を投げない
+   */
+  fetchContent(url: string): Promise<ContentResult>;
 }
+
+export type ContentResult = { readonly content: Blob; readonly error: null } | { readonly content: null; readonly error: FilettoError };
 
 /** REST API を呼んだ結果。応答を読めたら body、読めなければ誤りのコード */
 export type ApiResult = { readonly ok: true; readonly body: unknown } | { readonly ok: false; readonly code: string };
@@ -54,6 +61,21 @@ export const ERROR_NETWORK = 'network';
 /** 応答が約束の形でないときのコード */
 export const ERROR_INVALID_RESPONSE = 'invalid-response';
 
+/** 渡された URL が Filetto のものでないときのコード */
+const ERROR_INVALID_REQUEST = 'invalid-request';
+
+/** base の API の下を指すか。`..` で外へ出るものは、解釈した後の場所で見分ける */
+function isApiUrl(base: string, url: string): boolean {
+  const root = `${base}/api/`;
+  // baseUrl がパスだけのときに、解釈するためだけの仮の場所
+  const anywhere = 'http://filetto.invalid';
+  try {
+    return url.startsWith(root) && new URL(url, anywhere).href.startsWith(new URL(root, anywhere).href);
+  } catch {
+    return false;
+  }
+}
+
 function errorCodeOf(body: unknown): string {
   const code = (body as { error?: { code?: unknown } } | null)?.error?.code;
   return typeof code === 'string' ? code : ERROR_INVALID_RESPONSE;
@@ -61,10 +83,10 @@ function errorCodeOf(body: unknown): string {
 
 export function createFilettoClient(options: FilettoClientOptions): FilettoClient {
   const base = options.baseUrl.replace(/\/+$/, '');
+  const send: NonNullable<FilettoClientOptions['fetch']> = (...input) => (options.fetch ?? (globalThis.fetch as unknown as NonNullable<FilettoClientOptions['fetch']>))(...input);
   const request = async (location: string, init?: { method: string; headers?: Record<string, string>; body?: string | Blob }): Promise<ApiResult> => {
     let response: Response;
     try {
-      const send = options.fetch ?? (globalThis.fetch as unknown as NonNullable<FilettoClientOptions['fetch']>);
       response = await (init === undefined ? send(`${base}${location}`) : send(`${base}${location}`, init));
     } catch {
       return { ok: false, code: ERROR_NETWORK };
@@ -107,7 +129,22 @@ export function createFilettoClient(options: FilettoClientOptions): FilettoClien
             sending.send(content);
           });
 
+  const fetchContent = async (url: string): Promise<ContentResult> => {
+    const failed = (code: string): ContentResult => ({ content: null, error: { code } });
+    // 差し替えた fetch が付ける JWT を、よその場所へ送らない
+    if (!isApiUrl(base, url)) return failed(ERROR_INVALID_REQUEST);
+    let response: Response;
+    try {
+      response = await send(url);
+      if (response.ok) return { content: await response.blob(), error: null };
+    } catch {
+      return failed(ERROR_NETWORK);
+    }
+    return failed(errorCodeOf(await response.json().catch(() => null)));
+  };
+
   return {
+    fetchContent,
     createFileBrowser: () => createFileBrowser(call),
     createTrash: () => createTrash(call),
     createDocumentSearch: () => createDocumentSearch(call, base),
