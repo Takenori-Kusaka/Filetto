@@ -1,5 +1,5 @@
 export { createFilettoClient } from './client.js';
-export type { FileEntry, FilettoClient, FilettoClientOptions, FilettoError } from './client.js';
+export type { ContentResult, FileEntry, FilettoClient, FilettoClientOptions, FilettoError } from './client.js';
 export type {
   DocumentSearch,
   DocumentSearchState,
