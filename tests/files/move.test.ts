@@ -465,5 +465,58 @@ describe('リネームと移動(openFileMover・move)', () => {
       expect(fileKeys.find('archive/a.txt')).toBeUndefined();
       expect(fileKeys.find('docs/a.txt')).toBeUndefined();
     });
+
+    // Nothing is on the disk at the destination, but the ledger still has a key for that path
+    it.each([
+      ['リネーム', 'docs/b.txt'],
+      ['移動', 'archive/a.txt'],
+    ])('DF-006 何も無い to に古い fileKey の対応が残っていても%sは成功し、自分の fileKey を保ち、古い fileKey はどのパスも指さない', async (_label, to) => {
+      const { mover, history, fileKeys } = await openWithKeys();
+      const key = fileKeys.assign('docs/a.txt');
+      const stale = fileKeys.assign(to);
+
+      await mover.move('docs/a.txt', to, { via: 'rest' });
+
+      expect(fs.readFileSync(sourceFile(to), 'utf8')).toBe(A_CONTENT);
+      expect(fs.existsSync(sourceFile('docs/a.txt'))).toBe(false);
+      expect(fileKeys.find(to)).toBe(key);
+      expect(fileKeys.find('docs/a.txt')).toBeUndefined();
+      expect(fileKeys.pathOf(stale)).toBeUndefined();
+      expect(history.list()).toHaveLength(1);
+    });
+
+    it('DF-006 fileKey の無いファイルを動かしても、to に残っていた古い fileKey を引き継がない', async () => {
+      const { mover, history, fileKeys } = await openWithKeys();
+      const stale = fileKeys.assign('archive/a.txt');
+
+      await mover.move('docs/a.txt', 'archive/a.txt', { via: 'rest' });
+
+      expect(fs.readFileSync(sourceFile('archive/a.txt'), 'utf8')).toBe(A_CONTENT);
+      expect(fileKeys.find('archive/a.txt')).toBeUndefined();
+      expect(fileKeys.pathOf(stale)).toBeUndefined();
+      expect(history.list()).toHaveLength(1);
+    });
+
+    it('DF-006 古い fileKey の残る to への移動を履歴に記録できなければ failed で、実体も from と to の fileKey の対応も元へ戻る', async () => {
+      const { history, fileKeys } = await openWithKeys();
+      const unwritable: History = {
+        ...history,
+        record: () => {
+          throw new Error('the ledger is not available');
+        },
+      };
+      const failing = openFileMover({ source: await openSourceRoot(sourceDir), history: unwritable, fileKeys });
+      const key = fileKeys.assign('docs/a.txt');
+      const stale = fileKeys.assign('archive/a.txt');
+      const before = snapshot(sourceDir);
+
+      const error = await rejection(() => failing.move('docs/a.txt', 'archive/a.txt', { via: 'rest' }));
+
+      expectMoveError(error, 'failed');
+      expect(snapshot(sourceDir)).toEqual(before);
+      expect(fileKeys.find('docs/a.txt')).toBe(key);
+      expect(fileKeys.find('archive/a.txt')).toBe(stale);
+      expect(history.list()).toHaveLength(0);
+    });
   });
 });

@@ -3,6 +3,10 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { openFileKeys } from '../../src/files/index.js';
+import type { FileKeys } from '../../src/files/index.js';
+import { openHistory } from '../../src/history/index.js';
+import type { History } from '../../src/history/index.js';
 import { LedgerError, openLedger } from '../../src/ledger/index.js';
 import type { Ledger } from '../../src/ledger/index.js';
 import { openSourceRoot } from '../../src/storage/index.js';
@@ -514,6 +518,81 @@ describe('ゴミ箱からの復元(restore)', () => {
           expect(name.toLowerCase().includes(word), `member "${name}" contains "${word}"`).toBe(false);
         }
       }
+    });
+  });
+
+  describe('[15] 復元先に古い fileKey の対応が残っている', () => {
+    interface OpenedWithKeys {
+      readonly trash: Trash;
+      /** The same trash, but its operations cannot be recorded in the history */
+      readonly unrecordable: Trash;
+      readonly fileKeys: FileKeys;
+      readonly history: History;
+    }
+
+    async function openWithKeys(): Promise<OpenedWithKeys> {
+      const ledger = newLedger();
+      const fileKeys = openFileKeys(ledger);
+      const history = openHistory({ ledger, clock });
+      const unwritable: History = {
+        ...history,
+        record: () => {
+          throw new Error('the ledger is not available');
+        },
+      };
+      const parts = { source: await openSourceRoot(sourceDir), trashPath: trashDir, ledger, clock, fileKeys };
+      return {
+        trash: await openTrash({ ...parts, history }),
+        unrecordable: await openTrash({ ...parts, history: unwritable }),
+        fileKeys,
+        history,
+      };
+    }
+
+    it('DF-006 何も無い復元先に古い fileKey の対応が残っていても復元は成功し、削除前の fileKey を取り戻し、古い fileKey はどのパスも指さない', async () => {
+      const { trash, fileKeys, history } = await openWithKeys();
+      const key = fileKeys.assign('docs/a.txt');
+      const item = await trash.moveToTrash('docs/a.txt');
+      const stale = fileKeys.assign('docs/a.txt');
+      expect(stale).not.toBe(key);
+
+      await trash.restore(item.id);
+
+      expect(fs.readFileSync(sourceFile('docs/a.txt'), 'utf8')).toBe(A_CONTENT);
+      expect(fileKeys.find('docs/a.txt')).toBe(key);
+      expect(fileKeys.pathOf(stale)).toBeUndefined();
+      expect(await trash.list()).toEqual([]);
+      expect(history.list().filter((record) => record.kind === 'restore')).toHaveLength(1);
+    });
+
+    it('DF-006 fileKey の無いまま削除したファイルを復元しても、復元先に残っていた古い fileKey を引き継がない', async () => {
+      const { trash, fileKeys } = await openWithKeys();
+      const item = await trash.moveToTrash('docs/a.txt');
+      const stale = fileKeys.assign('docs/a.txt');
+
+      await trash.restore(item.id);
+
+      expect(fs.readFileSync(sourceFile('docs/a.txt'), 'utf8')).toBe(A_CONTENT);
+      expect(fileKeys.find('docs/a.txt')).toBeUndefined();
+      expect(fileKeys.pathOf(stale)).toBeUndefined();
+    });
+
+    it('DF-006 古い fileKey の残るパスへの復元を記録できなければ failed で、ゴミ箱の項目・実体・古い対応は前のまま', async () => {
+      const { trash, unrecordable, fileKeys, history } = await openWithKeys();
+      const key = fileKeys.assign('docs/a.txt');
+      const item = await trash.moveToTrash('docs/a.txt');
+      const stale = fileKeys.assign('docs/a.txt');
+      const before = snapshotAll();
+      const historyBefore = history.list();
+
+      const error = await rejection(() => unrecordable.restore(item.id));
+
+      expectTrashError(error, 'failed');
+      expect(snapshotAll()).toEqual(before);
+      expect(await trash.list()).toEqual([item]);
+      expect(fileKeys.find('docs/a.txt')).toBe(stale);
+      expect(fileKeys.pathOf(key)).toBeUndefined();
+      expect(history.list()).toEqual(historyBefore);
     });
   });
 });
