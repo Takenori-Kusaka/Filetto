@@ -4,3 +4,7 @@
 2026-12-30T00:55:50.197Z	release	F-006	Task-4	0	Takenori Kusaka(テストの修正を要すると判明した)
 2026-12-30T01:05:43.845Z	start	F-006	Task-4	0	
 2026-12-30T01:07:05.711Z	stop-refused	F-006	Task-4	0	test failed
+2026-12-30T01:08:07.227Z	hold	F-006	Task-4	0	test-change
+2026-12-30T01:08:07.305Z	release	F-006	Task-4	0	Takenori Kusaka(テストの修正を要すると判明した)
+2026-12-30T01:08:17.677Z	start	F-006	Task-4	0	
+2026-12-30T01:12:41.623Z	stop	F-006	Task-4	0	pass

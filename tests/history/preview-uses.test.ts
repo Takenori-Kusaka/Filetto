@@ -86,7 +86,7 @@ describe('プレビューと縮小表示の、取得の記録', () => {
 
     const thumbnail = await get(`/api/documents/${picture}/thumbnail`);
     expect(thumbnail.status, await thumbnail.text()).toBe(200);
-    const preview = await get(`/api/documents/${office}/preview`);
+    const preview = await get(`/api/documents/${office}/pdf`);
     expect(preview.status).toBe(409);
     expect(await preview.json()).toMatchObject({ error: { code: 'no-preview', reason: 'failed' } });
 

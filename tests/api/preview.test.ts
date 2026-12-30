@@ -1,4 +1,4 @@
-// プレビューと縮小表示の経路(GET /api/documents/{id}/preview・/thumbnail)と、原本のいまの内容のハッシュ(F-006 基準 19・20・22)。
+// プレビューと縮小表示の経路(GET /api/documents/{id}/pdf・/thumbnail)と、原本のいまの内容のハッシュ(F-006 基準 19・20・22)。
 import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
@@ -18,7 +18,7 @@ const CONTENT = 'the original';
 /** UTF-8 として読むと壊れるバイト列 */
 const RESULT = { pdf: Uint8Array.from([0x25, 0x50, 0x44, 0x46, 0x00, 0xff, 0x80]), thumbnail: Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x00, 0xfe]) };
 const ROUTES = [
-  ['preview', 'pdf', 'application/pdf'],
+  ['pdf', 'pdf', 'application/pdf'],
   ['thumbnail', 'thumbnail', 'image/png'],
 ] as const;
 

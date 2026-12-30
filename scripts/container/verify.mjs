@@ -297,13 +297,13 @@ async function verify() {
       assert.equal(response.status, 200, `${kind}: ${body.toString('utf8').slice(0, 300)}`);
       return body;
     };
-    const pdf = await read('preview');
+    const pdf = await read('pdf');
     assert.equal(pdf.subarray(0, 5).toString('latin1'), '%PDF-');
     const picture = await read('thumbnail');
     assert.equal(picture.subarray(1, 4).toString('latin1'), 'PNG');
     const made = await snapshot(id, '/state/derived/previews');
     assert.ok(made.length > 0, '作ったものが残っていません');
-    assert.deepEqual(await read('preview'), pdf);
+    assert.deepEqual(await read('pdf'), pdf);
     assert.deepEqual(await read('thumbnail'), picture);
     assert.deepEqual(await snapshot(id, '/state/derived/previews'), made, '2 回目に作り直しています');
   });

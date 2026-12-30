@@ -368,6 +368,14 @@ const ROUTES: Readonly<Record<string, Probe | 'open'>> = {
   },
   'DELETE /api/files': { params: ['path'], pairs: () => deletions('経理/消す1.txt', remove), inside: () => remove('営業/消す1.txt') },
   'POST /api/files/move': { params: ['from', 'to'], pairs: () => moves('経理/動かす1.txt', move), inside: () => move('営業/動かす1.txt', '営業/子/動かした1.txt') },
+  // Nothing inside the scope is "not found" when it is to be made, so these two have no pairs. tests/auth/scope-create-http.test.ts points them outside
+  'POST /api/folders': { params: ['path'], pairs: none, inside: () => ({ method: 'POST', target: '/api/folders', body: { path: '営業/作った' } }) },
+  'POST /api/files/content': { params: ['path'], pairs: none, inside: () => ({ method: 'POST', target: `/api/files/content?${query({ path: '営業/送った.bin' })}` }) },
+  'POST /api/files/copy': {
+    params: ['from', 'to'],
+    pairs: () => moves('経理/x.txt', (from, to) => ({ method: 'POST', target: '/api/files/copy', body: { from, to } })),
+    inside: () => ({ method: 'POST', target: '/api/files/copy', body: { from: '営業/子/x.txt', to: '営業/子/写した.txt' } }),
+  },
   'GET /api/trash': { params: [], pairs: none, inside: () => get('/api/trash') },
   'POST /api/trash/{id}/restore': {
     params: ['id'],
@@ -406,10 +414,10 @@ const ROUTES: Readonly<Record<string, Probe | 'open'>> = {
     pairs: (world) => reads(world, ranged('content'), [{}, { revision: 'another' }]),
     inside: (world) => document(world.rig.idOf('営業/x.txt'), 'content'),
   },
-  'GET /api/documents/{id}/preview': {
+  'GET /api/documents/{id}/pdf': {
     params: ['id', 'revision'],
-    pairs: (world) => [out('経理/文書.doc', document(placed(world, '経理/文書.doc', 'hushword document'), 'preview'), document('no-such-id', 'preview')), ...reads(world, ranged('preview'), [{}, { revision: 'another' }])],
-    inside: (world) => document(placed(world, '営業/文書.doc', 'insideword document'), 'preview'),
+    pairs: (world) => [out('経理/文書.doc', document(placed(world, '経理/文書.doc', 'hushword document'), 'pdf'), document('no-such-id', 'pdf')), ...reads(world, ranged('pdf'), [{}, { revision: 'another' }])],
+    inside: (world) => document(placed(world, '営業/文書.doc', 'insideword document'), 'pdf'),
     needsOffice: true,
   },
   'GET /api/documents/{id}/thumbnail': {

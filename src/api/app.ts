@@ -18,8 +18,8 @@ import { HTTPException } from 'hono/http-exception';
 import { matchedRoutes } from 'hono/route';
 import type { AccessRecord } from '../auth/index.js';
 import type { Retention } from '../config/retention.js';
-import { MoveError } from '../files/index.js';
-import type { FileKeys, FileMover } from '../files/index.js';
+import { CreateError, MoveError } from '../files/index.js';
+import type { CreateErrorCode, FileCreator, FileKeys, FileMover } from '../files/index.js';
 import type { History } from '../history/index.js';
 import type { McpDeps } from '../mcp/index.js';
 import { OutsideRootError, SourceNotFoundError } from '../storage/index.js';
@@ -35,7 +35,7 @@ import { VersionStoreError } from '../version/index.js';
 import type { VersionReadLog, VersionRecord, VersionStore } from '../version/index.js';
 
 /** 経路へ渡す部品のうち、ファイルの名前か中身に触れるもの */
-export type AppParts = Pick<AppDeps, 'source' | 'trash' | 'mover' | 'history' | 'fileKeys' | 'documents'>;
+export type AppParts = Pick<AppDeps, 'source' | 'trash' | 'mover' | 'creator' | 'history' | 'fileKeys' | 'documents'>;
 
 export interface AccessControl {
   /** Authorization ヘッダーの値から、この要求で使う部品を作る。受理できなければ undefined(401 を返す) */
@@ -67,6 +67,8 @@ export interface AppDeps {
   readonly clock?: () => Date;
   /** リネームと移動。渡さないと、その経路は 503 を返す */
   readonly mover?: FileMover;
+  /** フォルダーの作成・アップロード・コピー。渡さないと、その経路は 503 を返す */
+  readonly creator?: FileCreator;
   /** 操作履歴。渡さないと、履歴を読む経路は 503 を返す */
   readonly history?: History;
   /** バージョンの保管。渡さない(開けなかった)と、バージョンの経路は 503 を返す。ほかの経路は応答を続ける */
@@ -93,9 +95,10 @@ export interface ApiRoute {
   readonly path: string;
 }
 
-type ErrorCode = 'outside-root' | 'not-found' | 'internal' | 'forbidden-host' | 'forbidden-origin' | 'invalid-request' | 'not-a-file' | 'trash-unavailable' | 'conflict' | 'files-unavailable' | 'history-unavailable' | 'versions-unavailable' | 'version-corrupted' | 'search-unavailable' | 'unauthorized' | 'no-preview' | DocumentErrorCode;
+type ErrorCode = 'outside-root' | 'not-found' | 'internal' | 'forbidden-host' | 'forbidden-origin' | 'invalid-request' | 'not-a-file' | 'trash-unavailable' | 'conflict' | 'files-unavailable' | 'history-unavailable' | 'versions-unavailable' | 'version-corrupted' | 'search-unavailable' | 'unauthorized' | 'no-preview' | Exclude<CreateErrorCode, 'failed'> | DocumentErrorCode;
 type ErrorStatus = 400 | 401 | 403 | 404 | 409 | 413 | 500 | 503;
 
+const CREATE_ERROR_STATUS: Readonly<Record<Exclude<CreateErrorCode, 'failed'>, ErrorStatus>> = { 'not-found': 404, conflict: 409, 'into-itself': 400, 'invalid-name': 400, 'too-large': 413 };
 const DOCUMENT_ERROR_STATUS: Readonly<Record<DocumentErrorCode, ErrorStatus>> = { 'not-found': 404, 'not-ready': 409, 'no-text': 409, changed: 409, 'text-too-large': 413 };
 
 /** ヘッダーの filename* に書ける形(RFC 8187)。encodeURIComponent が残す記号も符号化する */
@@ -240,13 +243,81 @@ const moveRoute = createRoute({
   },
 });
 
+/** 新しいものを作る 3 つの経路に共通の誤り */
+const createErrors = {
+  400: errorResponse('入力が定義に合わない(invalid-request)、使えない名前(invalid-name)、または原本ディレクトリの外を指すパス(outside-root)'),
+  409: { description: '先のパスに同じ名前のファイルまたはフォルダーが在る。error.path は先のパス', content: { 'application/json': { schema: ConflictSchema } } },
+  503: errorResponse('フォルダーの作成・アップロード・コピーが設定されていない'),
+};
+
+const createFolderRoute = createRoute({
+  method: 'post',
+  path: '/api/folders',
+  description: '空のフォルダーを作る。途中のフォルダーが無ければ、それも作る',
+  request: {
+    body: { required: true, content: { 'application/json': { schema: z.object({ path: z.string().openapi({ description: '作るフォルダー(原本ディレクトリからの相対パス)' }) }) } } },
+  },
+  responses: {
+    201: { description: '作ったフォルダー', content: { 'application/json': { schema: z.object({ path: z.string() }).openapi('CreatedFolder') } } },
+    ...createErrors,
+    404: errorResponse('見せる範囲の外を指すパス'),
+  },
+});
+
+const uploadRoute = createRoute({
+  method: 'post',
+  path: '/api/files/content',
+  description: '本文の内容でファイルを置く。受け取り終えるまで、一覧には現れない。先のパスに何かが在れば置かない',
+  request: {
+    query: z.object({ path: z.string().openapi({ param: { name: 'path', in: 'query' }, description: '置くパス(原本ディレクトリからの相対パス)' }) }),
+    body: { required: true, content: { 'application/octet-stream': { schema: z.string().openapi({ format: 'binary' }) } } },
+  },
+  responses: {
+    201: {
+      description: '置いたファイル',
+      content: { 'application/json': { schema: z.object({ path: z.string(), size: z.number().int(), sha256: z.string() }).openapi('UploadedFile') } },
+    },
+    ...createErrors,
+    404: errorResponse('見せる範囲の外を指すパス'),
+    413: errorResponse('1 つのファイルの上限を超える(too-large)'),
+  },
+});
+
+const copyRoute = createRoute({
+  method: 'post',
+  path: '/api/files/copy',
+  description: 'ファイルまたはフォルダー(中の項目ごと)をコピーする。シンボリックリンクは写さない。先のパスに何かが在ればコピーしない',
+  request: {
+    body: {
+      required: true,
+      content: {
+        'application/json': {
+          schema: z.object({
+            from: z.string().openapi({ description: '元(原本ディレクトリからの相対パス)' }),
+            to: z.string().openapi({ description: '先(原本ディレクトリからの相対パス)' }),
+          }),
+        },
+      },
+    },
+  },
+  responses: {
+    201: {
+      description: 'コピーした結果',
+      content: { 'application/json': { schema: z.object({ kind: z.enum(['file', 'directory']), from: z.string(), to: z.string() }).openapi('CopyResult') } },
+    },
+    ...createErrors,
+    400: errorResponse('入力が定義に合わない(invalid-request)、使えない名前(invalid-name)、フォルダーを自分自身かその中へコピーする(into-itself)、または原本ディレクトリの外を指すパス(outside-root)'),
+    404: errorResponse('元が無い'),
+  },
+});
+
 const HISTORY_LIMIT_MAX = 1000;
 
 const OperationSchema = z
   .object({
     seq: z.number().int(),
     at: z.string(),
-    kind: z.enum(['delete', 'restore', 'rename', 'move']),
+    kind: z.enum(['delete', 'restore', 'rename', 'move', 'create-folder', 'upload', 'copy']),
     pathBefore: z.string(),
     pathAfter: z.string().nullable(),
     via: z.enum(['rest', 'mcp']),
@@ -256,7 +327,7 @@ const OperationSchema = z
 const historyRoute = createRoute({
   method: 'get',
   path: '/api/history',
-  description: '操作履歴(削除・復元・リネーム・移動)。新しい順。読み取りだけで、記録を消す・書き換える経路は無い',
+  description: '操作履歴(削除・復元・リネーム・移動・フォルダーの作成・アップロード・コピー)。新しい順。読み取りだけで、記録を消す・書き換える経路は無い',
   request: {
     query: z.object({
       limit: z
@@ -464,7 +535,7 @@ const previewRoute = <const P extends string, const M extends string>(path: P, t
       503: errorResponse('文書の取り込みと検索を使えない'),
     },
   });
-const documentPreviewRoute = previewRoute('/api/documents/{id}/preview', 'application/pdf', 'Word・Excel・PowerPoint の文書を PDF に変換したもの');
+const documentPreviewRoute = previewRoute('/api/documents/{id}/pdf', 'application/pdf', 'Word・Excel・PowerPoint の文書を PDF に変換したもの');
 const documentThumbnailRoute = previewRoute('/api/documents/{id}/thumbnail', 'image/png', 'PDF と Office 文書の 1 ページ目、または画像を、長辺 256 画素までに縮めたもの');
 
 const documentViewRoute = createRoute({
@@ -702,6 +773,30 @@ export function createApp(deps: AppDeps): Hono {
     return c.json({ kind: result.kind, from: result.from, to: result.to }, 200);
   });
 
+  const creatorUnavailable = (c: Context): Response => fail(c, 503, 'files-unavailable', 'フォルダーの作成・アップロード・コピーが設定されていません');
+
+  api.openapi(createFolderRoute, async (c) => {
+    const { creator } = partsOf(c);
+    if (creator === undefined) return creatorUnavailable(c) as never;
+    return c.json(await creator.createFolder(c.req.valid('json').path, { via: 'rest' }), 201);
+  });
+
+  api.openapi(uploadRoute, async (c) => {
+    const { creator } = partsOf(c);
+    if (creator === undefined) return creatorUnavailable(c) as never;
+    const length = c.req.header('content-length');
+    const content = c.req.raw.body === null ? Readable.from([]) : Readable.fromWeb(c.req.raw.body as never);
+    const expected = length === undefined || !/^[0-9]+$/.test(length) ? {} : { expectedSize: Number(length) };
+    return c.json(await creator.upload(c.req.valid('query').path, content, { via: 'rest', ...expected }), 201);
+  });
+
+  api.openapi(copyRoute, async (c) => {
+    const { creator } = partsOf(c);
+    if (creator === undefined) return creatorUnavailable(c) as never;
+    const { from, to } = c.req.valid('json');
+    return c.json(await creator.copy(from, to, { via: 'rest' }), 201);
+  });
+
   api.openapi(historyRoute, (c) => {
     const { history } = partsOf(c);
     if (history === undefined) return fail(c, 503, 'history-unavailable', '操作履歴が設定されていません') as never;
@@ -845,7 +940,7 @@ export function createApp(deps: AppDeps): Hono {
   else app.route(basePath, api);
   apiRoutes.set(
     app,
-    [healthRoute, filesRoute, deleteFileRoute, moveRoute, trashListRoute, restoreRoute, historyRoute, versionListRoute, versionContentRoute, searchRoute, documentTextRoute, documentContentRoute, documentPreviewRoute, documentThumbnailRoute, documentViewRoute, openapiRoute].map((route) => ({ method: route.method.toUpperCase(), path: route.path })),
+    [healthRoute, filesRoute, deleteFileRoute, moveRoute, createFolderRoute, uploadRoute, copyRoute, trashListRoute, restoreRoute, historyRoute, versionListRoute, versionContentRoute, searchRoute, documentTextRoute, documentContentRoute, documentPreviewRoute, documentThumbnailRoute, documentViewRoute, openapiRoute].map((route) => ({ method: route.method.toUpperCase(), path: route.path })),
   );
 
   app.notFound((c) => fail(c, 404, 'not-found', '指された経路はありません'));
@@ -882,6 +977,9 @@ export function createApp(deps: AppDeps): Hono {
           409,
         );
       }
+    }
+    if (error instanceof CreateError && error.code !== 'failed') {
+      return c.json({ error: { code: error.code, message: error.message, ...(error.path === undefined ? {} : { path: error.path }) } }, CREATE_ERROR_STATUS[error.code] as 409);
     }
     if (error instanceof VersionStoreError) {
       if (error.code === 'unavailable') return fail(c, 503, 'versions-unavailable', 'バージョンの保管領域を使えません');
