@@ -105,6 +105,13 @@ const STOP_GRACE_MS = 1000;
 /** 派生物の大きさの、原本に対する割合の目安。超えたら記録する */
 const MAXIMUM_DERIVED_RATIO = 0.5;
 
+/** 大きさを、読みやすい単位で書く */
+function sizeText(bytes: number): string {
+  if (bytes < 1024) return `${bytes} バイト`;
+  const step = Math.min(3, Math.floor(Math.log2(bytes) / 10));
+  return `${(bytes / 1024 ** step).toFixed(1)} ${['', 'KB', 'MB', 'GB'][step]}`;
+}
+
 const DEFAULT_LEASE_MS = 30_000;
 const DEFAULT_LEASE_INTERVAL_MS = 5_000;
 
@@ -220,10 +227,10 @@ export async function startIngestion(options: IngestionOptions): Promise<Ingesti
     const originals = catalog.files().reduce((sum, file) => sum + file.size, 0);
     if (sizeReported || originals === 0) return;
     const row = derived.ledger.get<{ bytes: number }>('SELECT page_count * page_size AS bytes FROM pragma_page_count(), pragma_page_size()');
-    const ratio = Number(row?.bytes ?? 0) / originals;
-    if (ratio <= MAXIMUM_DERIVED_RATIO) return;
+    const bytes = Number(row?.bytes ?? 0);
+    if (bytes / originals <= MAXIMUM_DERIVED_RATIO) return;
     sizeReported = true;
-    log(`派生物の大きさが、原本の 50% を超えました: 約 ${Math.round(ratio * 100)}%`);
+    log(`派生物の大きさが、原本の 50% を超えました: 派生物 ${sizeText(bytes)}、原本 ${sizeText(originals)}`);
   };
 
   /** 走査のたびに、列が空になるまで処理してから後始末をする。処理の途中の走査で増えた分は、同じ流れが拾う */
