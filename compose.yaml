@@ -16,6 +16,8 @@ services:
     depends_on:
       prepare:
         condition: service_completed_successfully
+    # Office 文書の変換(LibreOffice)が残す、終わったプロセスを片付ける
+    init: true
     restart: unless-stopped
     ports:
       # 自分の PC の中だけで待ち受ける。外へ開くときは、先に docs/setup.md の「外から使う」を読む
