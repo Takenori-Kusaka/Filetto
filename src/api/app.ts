@@ -28,6 +28,8 @@ import { isWithin } from '../support/paths.js';
 import { describeTrash, TrashError } from '../trash/index.js';
 import { DocumentError, isSearchable, MAXIMUM_QUERY_LENGTH } from '../documents/index.js';
 import type { DocumentErrorCode, Documents } from '../documents/index.js';
+import { PreviewError } from '../preview/index.js';
+import type { Previews } from '../preview/index.js';
 import type { Trash } from '../trash/index.js';
 import { VersionStoreError } from '../version/index.js';
 import type { VersionReadLog, VersionRecord, VersionStore } from '../version/index.js';
@@ -75,6 +77,8 @@ export interface AppDeps {
   readonly versionReadLog?: VersionReadLog;
   /** 文書の検索。渡さない(取り込みを始めていない)と、検索の経路は 503 を返す */
   readonly documents?: Documents;
+  /** 文書の変換と縮小表示。渡さないと、その経路は 409(no-preview)を返す */
+  readonly previews?: Previews;
   /** MCP のハンドラ(src/mcp の createMcpHttpHandler)。渡すと <basePath>/mcp に載る。Host・Origin の検査は、ほかの経路と同じに掛かる */
   readonly mcp?: (request: Request, scoped?: McpDeps) => Promise<Response>;
   /** 認可。渡すと、/api/ と /mcp に JWT を求め、見せる範囲を絞った部品だけを経路へ渡す */
@@ -89,7 +93,7 @@ export interface ApiRoute {
   readonly path: string;
 }
 
-type ErrorCode = 'outside-root' | 'not-found' | 'internal' | 'forbidden-host' | 'forbidden-origin' | 'invalid-request' | 'not-a-file' | 'trash-unavailable' | 'conflict' | 'files-unavailable' | 'history-unavailable' | 'versions-unavailable' | 'version-corrupted' | 'search-unavailable' | 'unauthorized' | DocumentErrorCode;
+type ErrorCode = 'outside-root' | 'not-found' | 'internal' | 'forbidden-host' | 'forbidden-origin' | 'invalid-request' | 'not-a-file' | 'trash-unavailable' | 'conflict' | 'files-unavailable' | 'history-unavailable' | 'versions-unavailable' | 'version-corrupted' | 'search-unavailable' | 'unauthorized' | 'no-preview' | DocumentErrorCode;
 type ErrorStatus = 400 | 401 | 403 | 404 | 409 | 413 | 500 | 503;
 
 const DOCUMENT_ERROR_STATUS: Readonly<Record<DocumentErrorCode, ErrorStatus>> = { 'not-found': 404, 'not-ready': 409, 'no-text': 409, changed: 409, 'text-too-large': 413 };
@@ -447,6 +451,22 @@ const documentContentRoute = createRoute({
   },
 });
 
+const previewRoute = <const P extends string, const M extends string>(path: P, type: M, description: string) =>
+  createRoute({
+    method: 'get',
+    path,
+    description,
+    request: { params: documentIdParam, query: z.object({ revision: revisionQuery }) },
+    responses: {
+      200: { description: '表示用の内容(バイト列)', content: { [type]: { schema: z.string().openapi({ format: 'binary' }) } } },
+      404: errorResponse('そのファイルが無い(ゴミ箱に在るものも)'),
+      409: errorResponse('内容が変わった(changed)、または作れない(no-preview。error.reason に unsupported・unavailable・failed・timeout のどれか)'),
+      503: errorResponse('文書の取り込みと検索を使えない'),
+    },
+  });
+const documentPreviewRoute = previewRoute('/api/documents/{id}/preview', 'application/pdf', 'Word・Excel・PowerPoint の文書を PDF に変換したもの');
+const documentThumbnailRoute = previewRoute('/api/documents/{id}/thumbnail', 'image/png', 'PDF と Office 文書の 1 ページ目、または画像を、長辺 256 画素までに縮めたもの');
+
 const documentViewRoute = createRoute({
   method: 'post',
   path: '/api/documents/{id}/views',
@@ -724,6 +744,17 @@ export function createApp(deps: AppDeps): Hono {
     }) as never;
   });
 
+  const respondPreview = async (c: Context, type: string, id: string, revision: string | undefined, make: 'pdf' | 'thumbnail'): Promise<Response> => {
+    const { documents } = partsOf(c);
+    if (documents === undefined) return documentsUnavailable(c);
+    const document = await documents.readContent(id, { ...optional('revision', revision), purpose: 'preview' });
+    if (deps.previews === undefined) throw new PreviewError('unavailable', '表示用の内容を作る設定がありません');
+    const bytes = await deps.previews[make]({ name: document.name, contentHash: await document.contentHash(), open: () => document.open() });
+    return new Response(new Uint8Array(bytes), { status: 200, headers: { 'Content-Type': type, 'X-Content-Type-Options': 'nosniff' } });
+  };
+  api.openapi(documentPreviewRoute, (c) => respondPreview(c, 'application/pdf', c.req.valid('param').id, c.req.valid('query').revision, 'pdf') as never);
+  api.openapi(documentThumbnailRoute, (c) => respondPreview(c, 'image/png', c.req.valid('param').id, c.req.valid('query').revision, 'thumbnail') as never);
+
   api.openapi(documentViewRoute, async (c) => {
     const { documents } = partsOf(c);
     if (documents === undefined) return documentsUnavailable(c) as never;
@@ -814,7 +845,7 @@ export function createApp(deps: AppDeps): Hono {
   else app.route(basePath, api);
   apiRoutes.set(
     app,
-    [healthRoute, filesRoute, deleteFileRoute, moveRoute, trashListRoute, restoreRoute, historyRoute, versionListRoute, versionContentRoute, searchRoute, documentTextRoute, documentContentRoute, documentViewRoute, openapiRoute].map((route) => ({ method: route.method.toUpperCase(), path: route.path })),
+    [healthRoute, filesRoute, deleteFileRoute, moveRoute, trashListRoute, restoreRoute, historyRoute, versionListRoute, versionContentRoute, searchRoute, documentTextRoute, documentContentRoute, documentPreviewRoute, documentThumbnailRoute, documentViewRoute, openapiRoute].map((route) => ({ method: route.method.toUpperCase(), path: route.path })),
   );
 
   app.notFound((c) => fail(c, 404, 'not-found', '指された経路はありません'));
@@ -822,6 +853,9 @@ export function createApp(deps: AppDeps): Hono {
   app.onError((error, c) => {
     if (error instanceof DocumentError) {
       return c.json({ error: { code: error.code, message: error.message, ...error.details } }, DOCUMENT_ERROR_STATUS[error.code] as 409);
+    }
+    if (error instanceof PreviewError) {
+      return c.json({ error: { code: 'no-preview', message: error.message, reason: error.reason } }, 409);
     }
     if (error instanceof OutsideRootError) {
       return fail(c, 400, 'outside-root', '原本ディレクトリの外を指すパスは指定できません');

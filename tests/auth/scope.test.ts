@@ -285,6 +285,8 @@ interface Probe {
   readonly pairs: (world: World) => readonly Pair[];
   /** The same operation inside the scope: it must work */
   readonly inside: (world: World) => Call;
+  /** Only for a route that needs LibreOffice: where the answer cannot be 200, a 409 with the code 'no-preview' is as good */
+  readonly needsOffice?: true;
 }
 
 const out = (label: string, outside: Call, missing: Call): Pair => ({ label, outside, missing, decision: 'out-of-scope' });
@@ -347,6 +349,14 @@ const trashPairs = (world: World, first: string, call: (id: string) => Call): Pa
 
 const ranged = (rest: string) => (id: string, range: Record<string, string | number> = {}): Call => document(id, Object.keys(range).length === 0 ? rest : `${rest}?${query(range)}`);
 
+const SMALL_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAABHNCSVQICAgIfAhkiAAAAAFzUkdCAK7OHOkAAAAUSURBVAiZY2RgYPjPwMDAwMQABQAOKAEDtjjK0wAAAABJRU5ErkJggg==', 'base64');
+/** Puts a file that only one row of the table needs, with its stable ID (the scan has already ended). Returns the ID */
+const placed = ({ rig }: World, relativePath: string, content: string | Uint8Array): string => {
+  fs.writeFileSync(path.join(rig.sourceDir, relativePath), content);
+  rig.sql('INSERT INTO file_keys(path, file_key) VALUES(?, ?)', relativePath, crypto.randomUUID());
+  return rig.idOf(relativePath);
+};
+
 const ROUTES: Readonly<Record<string, Probe | 'open'>> = {
   'GET /api/health': 'open',
   'GET /api/openapi.json': 'open',
@@ -395,6 +405,17 @@ const ROUTES: Readonly<Record<string, Probe | 'open'>> = {
     params: ['id', 'revision'],
     pairs: (world) => reads(world, ranged('content'), [{}, { revision: 'another' }]),
     inside: (world) => document(world.rig.idOf('営業/x.txt'), 'content'),
+  },
+  'GET /api/documents/{id}/preview': {
+    params: ['id', 'revision'],
+    pairs: (world) => [out('経理/文書.doc', document(placed(world, '経理/文書.doc', 'hushword document'), 'preview'), document('no-such-id', 'preview')), ...reads(world, ranged('preview'), [{}, { revision: 'another' }])],
+    inside: (world) => document(placed(world, '営業/文書.doc', 'insideword document'), 'preview'),
+    needsOffice: true,
+  },
+  'GET /api/documents/{id}/thumbnail': {
+    params: ['id', 'revision'],
+    pairs: (world) => [out('経理/絵.png', document(placed(world, '経理/絵.png', SMALL_PNG), 'thumbnail'), document('no-such-id', 'thumbnail')), ...reads(world, ranged('thumbnail'), [{}, { revision: 'another' }])],
+    inside: (world) => document(placed(world, '営業/絵.png', SMALL_PNG), 'thumbnail'),
   },
   'POST /api/documents/{id}/views': {
     params: ['id'],
@@ -530,16 +551,19 @@ describe('すべての経路とツールで、範囲の外を指しても、無�
       await audited(SALES, missing, `${label} (missing)`, 'allowed');
     }
 
+    /** The file was reached, but there is no LibreOffice to convert it. Never true for the rows without `needsOffice` */
+    const noPreview = ({ status, text }: Answer): boolean => probe.needsOffice === true && status === 409 && (JSON.parse(text) as { error: { code: string } }).error.code === 'no-preview';
+
     // The same operation works inside the scope
     const inside = await audited(SALES, probe.inside(world), 'inside', 'allowed');
     expect(inside.status, inside.text).toBeGreaterThanOrEqual(200);
-    expect(inside.status, inside.text).toBeLessThan(300);
+    if (!noPreview(inside)) expect(inside.status, inside.text).toBeLessThan(300);
     expect(inside.text).not.toContain('"isError":true');
     // And the target outside is really there: a token that may see everything reaches it
     const first = pairs[0];
     if (first !== undefined) {
       const reached = await audited(ALL, first.outside, 'everything', 'allowed');
-      expect(reached.status, reached.text).toBeLessThan(300);
+      if (!noPreview(reached)) expect(reached.status, reached.text).toBeLessThan(300);
       expect(reached.text).not.toContain('"isError":true');
     }
   });

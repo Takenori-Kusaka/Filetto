@@ -106,6 +106,7 @@ npm run build:web
 | `FILETTO_SEARCH_UNPROCESSED_LIMIT` | `20` | 検索の応答に載せる、まだ検索できないファイルの数 |
 | `FILETTO_TEXT_LIMIT_CHARACTERS` | `20000` | 1 回で返す本文の字数の上限 |
 | `FILETTO_NOTE_MESSAGES_PATH` | 同梱の文言 | 読み取りの注意の文言を差し替えるファイル |
+| `FILETTO_SOFFICE_PATH` | 導入済みの LibreOffice | Word・Excel・PowerPoint の表示に使う LibreOffice の命令(`soffice`。Windows では `soffice.com`)。無ければ、読み取った文字で見せます |
 | `FILETTO_UI_PATH` | 同梱の画面 | 画面の静的なファイルの場所 |
 
 ## 見せるフォルダを絞る(認可)

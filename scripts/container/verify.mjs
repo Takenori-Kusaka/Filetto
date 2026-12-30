@@ -1,4 +1,4 @@
-// 同梱の Dockerfile と compose.yaml の通しの試験(F-005 基準 1〜9)。
+// 同梱の Dockerfile と compose.yaml の通しの試験(F-005 基準 1〜9 と、10 として F-006 基準 19・21・22)。
 //   node scripts/container/verify.mjs
 // 試験専用の compose のプロジェクト・空いているポート・一時フォルダを使い、終わったら消す(イメージ filetto は残す)。
 // 初めての起動でモデル約 200 MB を取得するので、ネットワークが要る。
@@ -21,6 +21,7 @@ const MINUTE = 60 * SECOND;
 // The words are only in the picture: the name of the file does not have them
 const IMAGE = { name: 'picture-01.png', from: 'fig-kakei-01.png', query: '家計調査の世帯区分', word: '世帯区分' };
 const NOTE = { name: 'note-01.txt', content: 'コンテナの試験で、削除して戻す文書。\n' };
+const OFFICE = { name: 'office-01.docx', from: 'kochi-01.docx' };
 // Given while the container is stopped, so that the next start has work to do when it is stopped again
 const WORK = ['scan-kochi-04.pdf', 'scan-kaminokawa-03.pdf', 'fig-digital-01.png', 'fig-digital-02.png'];
 
@@ -34,6 +35,7 @@ const TITLES = {
   7: '削除と復元を、複製せずに行う',
   8: 'SIGTERM から 10 秒以内に終了する',
   9: '/api/health を使う死活の検査を定義し、healthy になる',
+  10: 'Word の文書を PDF と縮小表示にして返し、2 回目は作り直さない',
 };
 
 const startedAt = Date.now();
@@ -216,6 +218,7 @@ async function verify() {
   assert.equal((await run(['volume', 'inspect', VOLUME], { allowFailure: true })).code === 0, false, `ボリューム ${VOLUME} が残っています`);
   putDocument(NOTE.name, NOTE.content);
   putDocument(IMAGE.name, fs.readFileSync(path.join(CORPUS, IMAGE.from)));
+  putDocument(OFFICE.name, fs.readFileSync(path.join(CORPUS, OFFICE.from)));
 
   log('イメージを作り、中身の無いフォルダで起動します');
   await criterion(1, async () => {
@@ -253,7 +256,7 @@ async function verify() {
   await criterion(3, async () => {
     assert.deepEqual(portsOf(await composeConfig(env)).map((entry) => entry.published), [String(port)]);
     const { entries } = await json('/api/files');
-    assert.deepEqual(entries.map((entry) => entry.path).sort(), [IMAGE.name, NOTE.name].sort());
+    assert.deepEqual(entries.map((entry) => entry.path).sort(), [IMAGE.name, NOTE.name, OFFICE.name].sort());
   });
   await criterion(6, async () => {
     // The process of the server itself (PID 1), not the user that `docker exec` would get
@@ -281,6 +284,28 @@ async function verify() {
     const total = models.reduce((sum, file) => sum + file.size, 0);
     assert.ok(total > 50_000_000, `取得したモデルが見つかりません(${models.length} 件、${total} バイト)`);
     log(`画像の中の文字が検索に出ました。モデル ${models.length} 件、${(total / 1e6).toFixed(0)} MB`);
+  });
+
+  await criterion(10, async () => {
+    // The search gives the ID of a document. The word is in the text of this one
+    const { hits } = await json(`/api/search?q=${encodeURIComponent('高知県')}&limit=100`);
+    const document = hits.flatMap((hit) => hit.files).find((file) => file.name === OFFICE.name);
+    assert.ok(document !== undefined, `${OFFICE.name} が検索に出ません`);
+    const read = async (kind) => {
+      const response = await get(`/api/documents/${encodeURIComponent(document.id)}/${kind}`);
+      const body = Buffer.from(await response.arrayBuffer());
+      assert.equal(response.status, 200, `${kind}: ${body.toString('utf8').slice(0, 300)}`);
+      return body;
+    };
+    const pdf = await read('preview');
+    assert.equal(pdf.subarray(0, 5).toString('latin1'), '%PDF-');
+    const picture = await read('thumbnail');
+    assert.equal(picture.subarray(1, 4).toString('latin1'), 'PNG');
+    const made = await snapshot(id, '/state/derived/previews');
+    assert.ok(made.length > 0, '作ったものが残っていません');
+    assert.deepEqual(await read('preview'), pdf);
+    assert.deepEqual(await read('thumbnail'), picture);
+    assert.deepEqual(await snapshot(id, '/state/derived/previews'), made, '2 回目に作り直しています');
   });
 
   await criterion(7, async () => {

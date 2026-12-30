@@ -1,0 +1,6 @@
+日時	操作	機能	タスク	反復	内容
+2026-12-30T00:50:25.354Z	start	F-006	Task-4	0	
+2026-12-30T00:55:50.096Z	hold	F-006	Task-4	0	test-change
+2026-12-30T00:55:50.197Z	release	F-006	Task-4	0	Takenori Kusaka(テストの修正を要すると判明した)
+2026-12-30T01:05:43.845Z	start	F-006	Task-4	0	
+2026-12-30T01:07:05.711Z	stop-refused	F-006	Task-4	0	test failed
