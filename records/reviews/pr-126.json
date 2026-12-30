@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 126,
+  "title": "feat: コアへ、まとめて行う操作・元に戻す・バージョンの一覧を足す(F-006 Task-3)",
+  "body": "## 対応タスク\n\nF-006 Task-3: 部品(コア)へ、まとめて行う操作・「元に戻す」・バージョンの一覧を足す。\n\n## 変更の概要\n\n**実装の方針(段階1)**: 2026-12-30 に Takenori Kusaka が、質問への回答で選んだ。\n- 部品の置き方:「独立した部品 createFileOperations を足す」\n- アップロードの送り方:「差し替えがあれば、その fetch で送る」\n\n- `client.createFileOperations()`: フォルダーの作成・アップロード・コピー・移動(名前の変更)・削除を、複数の項目をまとめて受け取り、1 件ずつ順に行う。一部が失敗しても残りを続け、項目ごとの結果と誤りのコードを状態に持つ。`undo()` は直前の 1 回分だけを取り消し、作ったものの取り消しはゴミ箱への移動で行う\n- 進み具合はバイト単位で出す(XMLHttpRequest)。`fetch` を差し替えたアプリではその fetch で送るので、JWT が付く代わりに、進み具合はファイル単位になる\n- `client.createVersionList()`: 文書のバージョンの一覧\n- `GET /api/files` のファイルの項目に `id`(検索の応答と同じ文書の ID)を足した。一覧からプレビュー・縮小表示・バージョンを引くために要る。まだ ID の無いファイルが在るときだけ、一覧の取得が ID を割り当てて台帳へ書く\n- Filetto の外でファイルが動かされたとき、一覧が新しいパスへ先に ID を割り当てていても、走査が前の ID(バージョンの在るほう)を継ぐようにした(`src/ingest/catalog.ts`)\n\n作業上の選択: `createFilettoClient` の `fetch` の型は、`body` を `any` にした。Blob も送るようになったが、文字列だけを受ける型で書いた利用者の関数を、そのまま渡せるようにするため。\n\n**既存のテストの変更**: なし。\n\n**テストの分離**: テストは、公開の形と約束だけを渡した別のエージェントが、実装を置く前に書いた。AI による検出で、独立レビュー(G-6)ではない。\n\n**残っている弱点**\n- 「置き換える」は、画面が「ゴミ箱への移動」と「移動」の 2 回に分けて呼ぶ。「元に戻す」で戻るのは後の 1 回だけで、置き換えられた側はゴミ箱から復元する\n- 操作の状態を持つのは、この部品を作ったページだけ。ページを閉じると「元に戻す」は消える\n- 以前の全体のテストで 1 回だけ、Lore の削除が `Not found` になって別のテストが落ちた。再現せず、欠陥の台帳の DF-005 に載せてある\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - 実装の前に、新しいテスト 78 件が落ちることを確かめた\n> - main と合わせた版の全体のテスト(3 つに分けて同時に実行): 2,868 件が通過、11 件が対象外、失敗なし\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR1\n\n確定した者: 区分は、公開のインタフェースに触れる変更として AI の担い手が書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-006 / Task-3\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "feature/F-006-task-3",
+  "merge_commit_sha": "115f8fa20af21000acfdad6d9c75295799863e0d",
+  "head_sha": "3fa1abedd6b9697630e8b62a51f7a2088b9167d4",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2026-12-30T03:05:07Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2026-12-30T03:05:25Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 162992022431,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2026-12-30T03:04:56Z",
+      "head_sha": "3fa1abedd6b9697630e8b62a51f7a2088b9167d4",
+      "runs": [
+        {
+          "id": 52666243396,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
