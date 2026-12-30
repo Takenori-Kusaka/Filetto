@@ -1,10 +1,14 @@
 /** サーバーと、抽出の子プロセスの間でやり取りする形。Xberg の型を、この外へ出さない */
 
+/** 画像の読み方。auto は向きを自動で直す(画像でない形式は常にこれ)、as-is は回さない、mirrored は左右を入れ替えて回さない */
+export type ImageReading = 'auto' | 'as-is' | 'mirrored';
+
 export interface ExtractRequest {
   readonly id: number;
   /** ファイルの名前(形式の判定に使う拡張子だけが意味を持つ) */
   readonly name: string;
   readonly content: Uint8Array;
+  readonly reading: ImageReading;
 }
 
 /** 読む順のひとまとまり(段落・見出し・表など) */
@@ -34,6 +38,8 @@ export interface RawSheet {
 export interface RawLine {
   readonly text: string;
   readonly points: readonly number[] | null;
+  /** 文字の読み取りの確かさ(0〜1) */
+  readonly confidence?: number;
 }
 
 /** ページの大きさ(PDF の座標。向きの指定を当てる前) */
@@ -68,6 +74,8 @@ export interface RawDocument {
   readonly lines: readonly RawLine[];
   /** 向きを直して読んだ画像だけが持つ。在るとき、lines の points は、直した後の画像の画素 */
   readonly turn?: ImageTurn | null;
+  /** 左右を入れ替えて読んだときの、画像の幅。在るとき、lines の points は、入れ替えた後の画像の画素 */
+  readonly mirroredWidth?: number;
   /** PDF の文字の座標。テキスト層の無いページは items が空。読めなければ全体が空 */
   readonly pdfPages: readonly RawPdfPage[];
   /** 文書の全体を OCR で読んだ PDF だけが持つ。在るとき、blocks の box は画像の画素(原点は左下) */
