@@ -1586,6 +1586,146 @@
         }
       }
     },
+    "/api/documents/{id}/pdf": {
+      "get": {
+        "description": "Word・Excel・PowerPoint の文書を PDF に変換したもの",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "ファイルの安定 ID(検索の応答の files の id)"
+            },
+            "required": true,
+            "description": "ファイルの安定 ID(検索の応答の files の id)",
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "検索の応答の revision。渡すと、内容が変わっていたときに 409(changed)を返す"
+            },
+            "required": false,
+            "description": "検索の応答の revision。渡すと、内容が変わっていたときに 409(changed)を返す",
+            "name": "revision",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "表示用の内容(バイト列)",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "そのファイルが無い(ゴミ箱に在るものも)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "内容が変わった(changed)、または作れない(no-preview。error.reason に unsupported・unavailable・failed・timeout のどれか)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "文書の取り込みと検索を使えない",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/documents/{id}/thumbnail": {
+      "get": {
+        "description": "PDF と Office 文書の 1 ページ目、または画像を、長辺 256 画素までに縮めたもの",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "ファイルの安定 ID(検索の応答の files の id)"
+            },
+            "required": true,
+            "description": "ファイルの安定 ID(検索の応答の files の id)",
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "検索の応答の revision。渡すと、内容が変わっていたときに 409(changed)を返す"
+            },
+            "required": false,
+            "description": "検索の応答の revision。渡すと、内容が変わっていたときに 409(changed)を返す",
+            "name": "revision",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "表示用の内容(バイト列)",
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "そのファイルが無い(ゴミ箱に在るものも)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "内容が変わった(changed)、または作れない(no-preview。error.reason に unsupported・unavailable・failed・timeout のどれか)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "文書の取り込みと検索を使えない",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/documents/{id}/views": {
       "post": {
         "description": "画面が該当箇所を表示したことを記録する。時刻と安定 ID だけを手元の台帳に残す",

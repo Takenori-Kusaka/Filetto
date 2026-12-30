@@ -27,6 +27,7 @@ export function recordUses(documents: Documents, options: { readonly uses: Docum
     },
     async readContent(...input: Parameters<Documents['readContent']>) {
       const content = await documents.readContent(...input);
+      if (input[1]?.purpose === 'preview') return content;
       return {
         ...content,
         async open() {
