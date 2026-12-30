@@ -13,7 +13,8 @@ COPY web ./web
 COPY scripts/licenses ./scripts/licenses
 RUN npm run build && npm run build:web
 # サーバーの実行に要る依存だけを残す。packages/ の部品は画面へまとめ済みで、その依存(Svelte・Vue など)はサーバーでは使わない
-RUN npm pkg delete workspaces && npm prune --omit=dev
+# --legacy-peer-deps が無いと、npm が Fluent UI の peer の組み合わせを解き直し、終わらない
+RUN npm pkg delete workspaces && npm prune --omit=dev --legacy-peer-deps
 # 条文の見つからない部品が在れば、ここで作成が失敗する
 RUN node scripts/licenses/collect.mjs node_modules THIRD_PARTY_LICENSES.txt
 
