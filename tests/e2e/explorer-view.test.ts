@@ -329,8 +329,9 @@ describe.each(BROWSERS)('エクスプローラーの領域と表示 × $engine',
       await page.mouse.up();
 
       await expect.poll(() => widthOf(header), WAIT).toBeLessThan(box.width - 40);
-      const cell = await widthOf(itemOf(page, 'list/a.txt').getByRole('gridcell').first());
-      expect(Math.abs(cell - (await widthOf(header)))).toBeLessThan(4);
+      const cell = itemOf(page, 'list/a.txt').getByRole('gridcell').first();
+      // The width still changes for a moment after the drag, and the two are not measured at once
+      await expect.poll(async () => Math.abs((await widthOf(cell)) - (await widthOf(header))), WAIT).toBeLessThan(4);
       expect(await pathsOf(page)).toEqual(order);
       expect(await header.getAttribute('aria-sort')).toBe(sorted);
     },
