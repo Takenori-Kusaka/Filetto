@@ -155,14 +155,29 @@ describe('認可の適用中の、一致の種類と、見つからないとき�
     });
 
     it('F-007/AC-11 F-007/AC-12 最高値は、範囲の中のチャンクだけで決まる', async () => {
-      // 0.5 and 0.7 with the file outside, 0.25 and 0.35 without it
+      // 0.5 and 0.7 with the file outside, 0.25 and 0.35 without it. Both files have "apple", so that a word is there in either scope
       for (const level of ['farword', 'middleword']) {
-        const all = await search(ALL, `nowhereword ${level}`, true);
+        const all = await search(ALL, `apple nowhereword ${level}`, true);
         expect(all.weak, level).toBe(false);
         expect(pathsOf(all), level).toContain(OUTSIDE);
       }
-      expect(await search(SALES, 'nowhereword farword', true)).toMatchObject({ weak: false, hits: [] });
-      expect(await search(SALES, 'nowhereword middleword', true)).toMatchObject({ weak: true, hits: [{ match: 'meaning', files: [{ path: INSIDE }] }] });
+      expect(await search(SALES, 'apple nowhereword farword', true)).toMatchObject({ weak: false, hits: [] });
+      expect(await search(SALES, 'apple nowhereword middleword', true)).toMatchObject({ weak: true, hits: [{ match: 'meaning', files: [{ path: INSIDE }] }] });
+    });
+
+    it('F-007/AC-12 範囲の外の文書にだけ在る言葉は、在ると数えず、どこにも無い言葉と同じ応答になる', async () => {
+      // 0.35 in the scope: no word of the query is in the file inside
+      for (const include of [true, false]) {
+        const outside = await search(SALES, 'hushword middleword', include);
+        expect(outside.hits).toEqual([]);
+        if (include) expect(outside.weak).toBe(false);
+        expect(outside).toEqual(await search(SALES, 'nowhereword middleword', include));
+      }
+      // 0.45 in the scope: the words do not matter
+      expect(await search(SALES, 'hushword nearword', true)).toMatchObject({ weak: false, hits: [{ match: 'meaning', files: [{ path: INSIDE }] }] });
+      // The words are really there
+      const all = await search(ALL, 'hushword middleword', true);
+      expect(all.hits.find((hit) => hit.files[0]?.path === OUTSIDE)?.match).toBe('words');
     });
 
     it('F-007/AC-10 範囲の中に一致する言葉が在れば、類似度が低くても「言葉が一致」で返す', async () => {
