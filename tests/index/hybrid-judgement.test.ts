@@ -180,15 +180,61 @@ describe('「言葉が一致」と「近い内容」、見つからないとき�
 
   describe('言葉が 0 個の検索語', () => {
     it.each([
-      [0.2, false, []],
-      [0.35, true, [['a0', 'meaning']]],
-      [0.5, false, [['a0', 'meaning']]],
-    ] as const)('F-007/AC-10 F-007/AC-11 F-007/AC-12 どのチャンクも一致せず、最高値 %d で判定する(weak は %s)', async (best, weak, matches) => {
+      [0.2, []],
+      [0.3, []],
+      [0.35, []],
+      [0.3999, []],
+      [0.4, [['a0', 'meaning']]],
+      [0.5, [['a0', 'meaning']]],
+    ] as const)('F-007/AC-10 F-007/AC-11 F-007/AC-12 どのチャンクも一致せず、最高値 %d で判定する(0.40 未満は 0 件。weak はいつも false)', async (best, matches) => {
       put({ a: ['契約 期限'] });
       const result = await judged(open({ a0: best }), '?!');
 
-      expect(result.weak).toBe(weak);
+      expect(result.weak).toBe(false);
       expect(result.matches).toEqual(matches);
+    });
+  });
+
+  describe('検索語の言葉のどれも文書に無い場合', () => {
+    it.each([
+      [0.2999, []],
+      [0.3, []],
+      [0.3999, []],
+      [0.4, [['a0', 'meaning']]],
+    ] as const)('F-007/AC-11 F-007/AC-12 最高値 %d で判定する(0.40 未満は 0 件。weak はいつも false)', async (best, matches) => {
+      put({ a: ['請求 金額'] });
+      const search = open({ a0: best });
+      const result = await judged(search, QUERY);
+
+      expect(result.weak).toBe(false);
+      expect(result.matches).toEqual(matches);
+      // The same without onJudged
+      expect(await search.search(QUERY)).toEqual(result.hits);
+    });
+
+    it.each(['契約', '期限'])('F-007/AC-12 言葉が 1 つ(%s)だけ、類似度の低い別の文書に在れば、返して weak は true', async (word) => {
+      put({ a: ['請求 金額'], b: [word] });
+      for (const best of [0.3, 0.3999]) {
+        const { weak, matches } = await judged(open({ a0: best, b0: 0.01 }), QUERY);
+        expect(weak).toBe(true);
+        expect(new Map(matches)).toEqual(new Map([['a0', 'meaning'], ['b0', 'meaning']]));
+      }
+    });
+
+    it.each([
+      [0.3, []],
+      [0.3999, []],
+      [0.4, [['a0', 'meaning']]],
+    ] as const)('F-007/AC-12 only の範囲の外にだけ在る言葉は、在ると数えない(最高値 %d)', async (best, matches) => {
+      put({ a: ['請求 金額'], b: ['契約 だけ'] });
+      const search = open({ a0: best, b0: 0.01 });
+      const result = await judged(search, QUERY, { only: new Set([hashOf('a')]) });
+
+      expect(result.weak).toBe(false);
+      expect(result.matches).toEqual(matches);
+      // The word is really there for a search of everything
+      expect((await judged(search, QUERY)).weak).toBe(best < 0.4);
+      expect((await judged(search, QUERY)).hits).toHaveLength(2);
     });
   });
 

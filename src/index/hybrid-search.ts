@@ -32,7 +32,7 @@ export interface HybridSearch {
 const DEFAULT_LIMIT = 20;
 /** 全文検索から受け取る候補の数。多くの文書に出る語でも、点の低いチャンクの本文まで読まないようにする */
 const TEXT_CANDIDATES = 200;
-/** 類似度の最高値がこれに満たなければ、文書に無い話題とみなす。2 つの境は見本の 46 件で測った(specs/F-007/spec.md の背景) */
+/** 類似度の最高値がこれに満たなければ、文書に無い話題とみなす。WEAK_BELOW までは、検索語の言葉が 1 つも無いときに限って、無い話題とみなす。2 つの境は見本の 46 件で測った(specs/F-007/spec.md の背景) */
 const UNRELATED_BELOW = 0.3;
 const WEAK_BELOW = 0.4;
 
@@ -71,17 +71,16 @@ export function openHybridSearch(options: {
       const byVector = await vectorHits(query, only);
       if (byVector === undefined) searchOptions.onTextOnly?.();
 
+      const byText = text.search(query, { limit: Math.max(limit, TEXT_CANDIDATES), ...(only === undefined ? {} : { only }) });
       const matched = text.withAllWords?.(query, only);
       // どちらも点の高い順に並んでいる
       const nearest = matched === undefined || matched.size > 0 ? undefined : byVector?.[0]?.score;
-      const unrelated = nearest !== undefined && nearest < UNRELATED_BELOW;
+      const unrelated = nearest !== undefined && (nearest < UNRELATED_BELOW || (nearest < WEAK_BELOW && byText.length === 0));
       searchOptions.onJudged?.({
         weak: nearest !== undefined && !unrelated && nearest < WEAK_BELOW,
         match: (hit) => (matched?.has(chunkKey(hit)) === true ? 'words' : 'meaning'),
       });
       if (unrelated) return [];
-
-      const byText = text.search(query, { limit: Math.max(limit, TEXT_CANDIDATES), ...(only === undefined ? {} : { only }) });
 
       const candidates = new Map<string, Candidate>();
       const candidate = (hit: { readonly contentHash: string; readonly ordinal: number }): Candidate => {
