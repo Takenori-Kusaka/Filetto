@@ -164,14 +164,19 @@ describe.each(BROWSERS)('エクスプローラーの選択とキー × $engine',
   );
 
   it(
-    `(F-006 基準 26) ${engine}: Enter とダブルクリックで、フォルダーは移動し、ファイルはプレビュー ウィンドウを出す。Alt+P と Alt+Shift+P で右の表示を出し入れする`,
+    `(F-006 基準 26) ${engine}: Enter とダブルクリックで、フォルダーは移動し、ファイルは窓の全体のプレビューを出す(F-007 基準 20)。Alt+P と Alt+Shift+P で右の表示を出し入れする`,
     async () => {
       const page = await open('pick');
       expect(await previewOf(page).isVisible()).toBe(true);
       await selectItems(page, pick('a.txt'));
       await page.keyboard.press('Alt+P');
       await expect.poll(() => previewOf(page).isVisible(), WAIT).toBe(false);
+      const full = page.getByRole('dialog', { name: 'a.txt', exact: true }).or(page.getByRole('dialog', { name: 'b.txt', exact: true }));
       await page.keyboard.press('Enter');
+      await expect.poll(async () => squeeze((await full.allInnerTexts()).join(' ')), WAIT).toContain('a.txt');
+      await page.keyboard.press('Escape');
+      await expect.poll(() => full.count(), WAIT).toBe(0);
+      await page.keyboard.press('Alt+P');
       await expect.poll(() => previewOf(page).isVisible(), WAIT).toBe(true);
 
       await page.keyboard.press('Alt+Shift+P');
@@ -180,7 +185,9 @@ describe.each(BROWSERS)('エクスプローラーの選択とキー × $engine',
       await page.keyboard.press('Alt+Shift+P');
       await expect.poll(() => detailsOf(page).isVisible(), WAIT).toBe(false);
       await nameOf(page, 'pick/b.txt').dblclick();
-      await expect.poll(() => previewOf(page).isVisible(), WAIT).toBe(true);
+      await expect.poll(async () => squeeze((await full.allInnerTexts()).join(' ')), WAIT).toContain('b.txt');
+      await page.keyboard.press('Escape');
+      await expect.poll(() => full.count(), WAIT).toBe(0);
       await expectPlace(page, 'pick');
 
       await selectItems(page, pick('sub'));

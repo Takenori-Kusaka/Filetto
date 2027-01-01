@@ -468,7 +468,8 @@ describe.each(BROWSERS)('参照実装の削除とゴミ箱 × $engine', ({ engin
       days.push(today());
       // Opened anew: the report of the deletion (role="status") belongs to the screen before, and a fresh screen starts empty
       await page.reload();
-      await expectItems(page, ROOT);
+      // The place is kept over the reload (F-007 criterion 26)
+      await expectItems(page, ['docs/b.txt', 'docs/sub']);
       await expect.poll(() => statusText(page), WAIT).toBe('');
 
       await openTrash(page);

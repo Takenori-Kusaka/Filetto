@@ -5,12 +5,12 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import type { ReactNode } from 'react';
 import type { FileEntry } from '@filetto/core';
 import type { Answer, Outcome } from './actions';
-import { loadFolders, operations, readiness, trash } from './client';
+import { BASE, loadFolders, operations, readiness, trash } from './client';
 import type { Folder } from './client';
 import { FolderIcon } from './icons';
 import { ROOT_NAME } from './names';
 import { Workspace } from './Workspace';
-import type { Clip, Shared } from './Workspace';
+import type { Clip, Place, Shared } from './Workspace';
 
 const DARK = window.matchMedia('(prefers-color-scheme: dark)');
 const watchDark = (listener: () => void): (() => void) => {
@@ -20,14 +20,42 @@ const watchDark = (listener: () => void): (() => void) => {
 
 interface OpenTab {
   readonly id: number;
-  readonly start: string;
+  /** 開いたときの場所 */
+  readonly start: Place;
+  readonly place: Place;
   readonly title: string;
+}
+const ROOT: Place = { at: 'folder', path: '' };
+const tabAt = (id: number, place: Place): OpenTab => ({ id, start: place, place, title: ROOT_NAME });
+
+/** 再読み込みの後に戻すための覚え書き。ブラウザのタブごとに分かれ、閉じると消える */
+const MEMORY = `filetto:${BASE}:tabs`;
+const isPlace = (value: unknown): value is Place => {
+  const { at, path, words } = (value ?? {}) as Record<string, unknown>;
+  return at === 'trash' || (at === 'folder' && typeof path === 'string') || (at === 'search' && typeof words === 'string');
+};
+function remembered(): { readonly tabs: readonly OpenTab[]; readonly current: number } {
+  try {
+    const { places, current } = JSON.parse(sessionStorage.getItem(MEMORY) ?? '') as { places: unknown[]; current: number };
+    const tabs = places.filter(isPlace).map((place, id) => tabAt(id, place));
+    if (tabs.length > 0) return { tabs, current: tabs[current]?.id ?? 0 };
+  } catch {
+    // 覚えていないか、読めないときは、初めの状態から始める
+  }
+  return { tabs: [tabAt(0, ROOT)], current: 0 };
 }
 
 export function App(): ReactNode {
   const isDark = useSyncExternalStore(watchDark, () => DARK.matches);
-  const [tabs, setTabs] = useState<readonly OpenTab[]>([{ id: 0, start: '', title: ROOT_NAME }]);
-  const [current, setCurrent] = useState(0);
+  const [tabs, setTabs] = useState(() => remembered().tabs);
+  const [current, setCurrent] = useState(() => remembered().current);
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(MEMORY, JSON.stringify({ places: tabs.map((tab) => tab.place), current: tabs.findIndex((tab) => tab.id === current) }));
+    } catch {
+      // 保存を禁じたブラウザでは、覚えない
+    }
+  }, [tabs, current]);
   const [folders, setFolders] = useState<Folder>({ path: '', name: '', folders: [] });
   const [clip, setClip] = useState<Clip | null>(null);
   const [{ notice, problem }, setNews] = useState({ notice: '', problem: '' });
@@ -74,9 +102,9 @@ export function App(): ReactNode {
   const ask = useCallback((names: readonly string[]): Promise<Answer> => new Promise((resolve) => setQuestion({ names, answer: (answer) => { setQuestion(null); resolve(answer); } })), []);
   const shared: Shared = { folders, clip, setClip, notice, problem, say, perform, ask, version, reload, onListed };
 
-  const openTab = (start: string): void => {
+  const openTab = (path: string): void => {
     const id = Math.max(...tabs.map((tab) => tab.id)) + 1;
-    setTabs([...tabs, { id, start, title: ROOT_NAME }]);
+    setTabs([...tabs, tabAt(id, { at: 'folder', path })]);
     setCurrent(id);
     say('');
   };
@@ -94,13 +122,13 @@ export function App(): ReactNode {
       <div className="explorer">
         <div className="tabs">
           <TabList aria-label="タブ" size="small" selectedValue={current} onTabSelect={(_event, data) => setCurrent(data.value as number)}>
-            {tabs.map((tab) => <Tab key={tab.id} value={tab.id} icon={<FolderIcon />}>{tab.title}</Tab>)}
+            {tabs.map((tab) => <Tab key={tab.id} value={tab.id} icon={<FolderIcon />} title={tab.title}>{tab.title}</Tab>)}
           </TabList>
           <Button appearance="subtle" size="small" aria-label="タブを閉じる" title="タブを閉じる" icon={<DismissRegular />} disabled={tabs.length === 1} onClick={closeTab} />
           <Button appearance="subtle" size="small" aria-label="新しいタブ" title="新しいタブ" icon={<AddRegular />} onClick={() => openTab('')} />
         </div>
         {tabs.map((tab) => (
-          <Workspace key={tab.id} active={tab.id === current} start={tab.start} shared={shared} onOpenTab={openTab} onTitle={(title) => setTabs((now) => now.map((item) => (item.id === tab.id ? { ...item, title } : item)))} />
+          <Workspace key={tab.id} active={tab.id === current} start={tab.start} shared={shared} onOpenTab={openTab} onPlace={(place, title) => setTabs((now) => now.map((item) => (item.id === tab.id ? { ...item, place, title } : item)))} />
         ))}
       </div>
       <Dialog open={question !== null} onOpenChange={(_event, data) => { if (!data.open) question?.answer('cancel'); }}>

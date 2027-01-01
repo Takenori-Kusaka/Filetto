@@ -32,6 +32,7 @@ import {
   pathsOf,
   pdf,
   place,
+  placeTabsOf,
   png,
   previewOf,
   searchFieldOf,
@@ -109,7 +110,7 @@ describe.each(BROWSERS)('エクスプローラーのタブ・メニュー・右�
     `(F-006 基準 23・26) ${engine}: タブをボタンで開いて閉じられ、場所・履歴・選択・表示・並べ替えはタブごとに独立する`,
     async () => {
       const page = await open('docs');
-      const tabs = page.getByRole('tab');
+      const tabs = placeTabsOf(page);
       const names = async (): Promise<string[]> => (await tabs.allInnerTexts()).map(squeeze);
       await expect.poll(names, WAIT).toEqual(['docs']);
       expect(await buttonOf(page, 'タブを閉じる').isDisabled()).toBe(true);
@@ -217,8 +218,8 @@ describe.each(BROWSERS)('エクスプローラーのタブ・メニュー・右�
 
       await nameOf(page, `${folder}/sub`).click({ button: 'right' });
       await menuItemOf(page, '新しいタブで開く').click();
-      await expect.poll(async () => (await page.getByRole('tab').allInnerTexts()).map(squeeze), WAIT).toEqual([folder, 'sub']);
-      await page.getByRole('tab').nth(1).click();
+      await expect.poll(async () => (await placeTabsOf(page).allInnerTexts()).map(squeeze), WAIT).toEqual([folder, 'sub']);
+      await placeTabsOf(page).nth(1).click();
       await expectItems(page, [`${folder}/sub/a.txt`, `${folder}/sub/b.txt`]);
     },
     TEST_TIMEOUT,
@@ -298,7 +299,7 @@ describe.each(BROWSERS)('エクスプローラーのタブ・メニュー・右�
 
       await selectItems(page, ['view/nothing.bin']);
       await expect.poll(text, WAIT).not.toContain('plain');
-      await expect.poll(async () => (await text()).replaceAll('nothing.bin', '').replaceAll('プレビュー', '').trim(), WAIT).not.toBe('');
+      await expect.poll(async () => (await text()).replaceAll('nothing.bin', '').replaceAll('プレビュー', '').replaceAll('詳細', '').trim(), WAIT).not.toBe('');
       expect(await text()).not.toContain('文字だけを表示しています');
     },
     TEST_TIMEOUT,
@@ -316,6 +317,8 @@ describe.each(BROWSERS)('エクスプローラーのタブ・メニュー・右�
       await expect.poll(kept, { timeout: 30_000 }).toBe(1);
       fs.writeFileSync(diskPath(stack, `${folder}/note.txt`), 'the second, longer content');
       await expect.poll(kept, { timeout: 30_000 }).toBe(2);
+      fs.writeFileSync(diskPath(stack, `${folder}/note.txt`), 'the third content, which is the one of now');
+      await expect.poll(kept, { timeout: 30_000 }).toBe(3);
 
       const page = await open(folder);
       await selectItems(page, [`${folder}/note.txt`]);

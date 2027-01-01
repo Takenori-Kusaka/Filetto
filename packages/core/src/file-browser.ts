@@ -117,6 +117,8 @@ export function createFileBrowser(call: ApiCall, { readiness = false }: FileBrow
   const update = store.update;
   /** 最後に始めた取得の番号。遅れて届いた古い応答で上書きしないために使う */
   let latest = 0;
+  /** 取得の途中のディレクトリ。取り直しが、先に始めた移動を取り消さないために使う */
+  let going: string | null = null;
   instances += 1;
   const prefix = `filetto-${instances}-row-`;
   const rowIdOf = (path: string): string => `${prefix}${idPartOf(path)}`;
@@ -124,9 +126,11 @@ export function createFileBrowser(call: ApiCall, { readiness = false }: FileBrow
   const load = async (path: string): Promise<void> => {
     latest += 1;
     const ticket = latest;
+    going = path;
     update({ loading: true });
     const result = await call('GET', `/api/files?path=${encodeURIComponent(path)}${readiness ? '&include=readiness' : ''}`);
     if (ticket !== latest) return;
+    going = null;
     if (!result.ok) {
       update({ loading: false, error: { code: result.code } });
       return;
@@ -206,7 +210,7 @@ export function createFileBrowser(call: ApiCall, { readiness = false }: FileBrow
     subscribe: store.subscribe,
     navigate: (path) => load(path),
     up,
-    refresh: () => load(store.getState().path),
+    refresh: () => load(going ?? store.getState().path),
     select,
     remove,
     getRemoveProps(entry) {

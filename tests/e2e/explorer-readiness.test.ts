@@ -13,6 +13,7 @@ import {
   closePage,
   expectItems,
   extractionOf,
+  folderNameOf,
   footerOf,
   itemOf,
   openFolder,
@@ -188,6 +189,26 @@ describe.each(BROWSERS)('検索の準備の知らせ × $engine', ({ engine, typ
       await expect.poll(() => pendingOf(stack), { ...WAIT, interval: 20 }).toBe(0);
       await expect.poll(async () => [await bandOf(page), await marksOf(page, `${folder}/b.txt`)], { timeout: GONE_LIMIT_MS }).toEqual(['', []]);
       expect(await noisesOf(page)).toEqual([]);
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
+    `F-007/AC-8 ${engine}: 準備中の印の在る一覧からごみ箱へ移り、別のフォルダーを開くと、印を新しくする読み直しに妨げられずに、そのフォルダーの一覧が出る`,
+    async () => {
+      const folder = `leave-${engine}`;
+      const other = `other-${engine}`;
+      place(stack, folder, { 'sub/': '' });
+      place(stack, other, { 'sub/': '', 'deep/': '' });
+      const page = await open();
+      await openFolder(page, folder);
+      await upload(page, { 'a.txt': `hold:${key('leave')} leave${engine}` });
+      await expect.poll(() => marksOf(page, `${folder}/a.txt`), WAIT).toEqual([PENDING]);
+      await buttonOf(page, 'ごみ箱').click();
+      await page.getByText('ごみ箱は空です').waitFor();
+      await folderNameOf(page, other).click();
+      await expectItems(page, [`${other}/deep`, `${other}/sub`]);
+      release(key('leave'));
     },
     TEST_TIMEOUT,
   );

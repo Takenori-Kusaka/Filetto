@@ -307,6 +307,8 @@ const baseName = (relative: string): string => relative.slice(relative.lastIndex
 
 /** The list of the items, in whichever display */
 export const itemsOf = (page: Page): Locator => page.getByRole('grid', { name: '項目', exact: true }).or(page.getByRole('listbox', { name: '項目', exact: true }));
+/** The tabs of the places. The window on the right has tabs of its own */
+export const placeTabsOf = (page: Page): Locator => page.getByRole('tablist', { name: 'タブ', exact: true }).getByRole('tab');
 export const itemOf = (page: Page, relative: string): Locator => itemsOf(page).locator(`[data-path=${JSON.stringify(relative)}]`);
 /** The name in the item: where a person points at to click it or to drag it */
 export const nameOf = (page: Page, relative: string): Locator => itemOf(page, relative).getByText(baseName(relative), { exact: true }).first();

@@ -1,5 +1,5 @@
 // タブ 1 つ分の画面。場所・履歴・選択・表示の仕方は、タブごとに独立して持つ
-import { Breadcrumb, BreadcrumbButton, BreadcrumbDivider, BreadcrumbItem, Button, Input, ProgressBar, Toolbar, ToolbarButton, ToolbarDivider } from '@fluentui/react-components';
+import { Breadcrumb, BreadcrumbButton, BreadcrumbDivider, BreadcrumbItem, Button, Input, ProgressBar, Tab, TabList, Toolbar, ToolbarButton, ToolbarDivider } from '@fluentui/react-components';
 import {
   AddCircleRegular, AppsListRegular, ArrowClockwiseRegular, ArrowDownloadRegular, ArrowLeftRegular, ArrowRightRegular, ArrowSortRegular, ArrowUndoRegular, ArrowUploadRegular, ArrowUpRegular, ClipboardPasteRegular, CopyRegular, CutRegular,
   DeleteRegular, DismissRegular, DocumentTextRegular, FilterRegular, FolderAddRegular, FolderArrowUpRegular, GridRegular, InfoRegular, LinkRegular, MoreHorizontalRegular, PanelRightRegular, RenameRegular, SearchRegular, ShareRegular, TabAddRegular, TextBulletListRegular,
@@ -18,15 +18,16 @@ import { useDrop } from './dragging';
 import { FolderTree } from './FolderTree';
 import { FolderIcon } from './icons';
 import { ItemList, NO_SELECTION, selectOnly } from './ItemList';
-import type { Layout, Selection } from './ItemList';
+import type { Layout, Selection, Widths } from './ItemList';
 import { errorText, MESSAGES, searchErrorText } from './messages';
-import { extensionOf, nameOf, parentOf, placeName, ROOT_NAME, sizeOf, sortEntries, typeOf } from './names';
+import { extensionOf, join, nameOf, parentOf, placeName, ROOT_NAME, sizeOf, sortEntries, typeOf } from './names';
 import type { Sort, SortKey } from './names';
-import { Details, FilePreview } from './Preview';
+import { Details, FilePreview, FullPreview } from './Preview';
+import type { StoredFile } from './Preview';
 import { documentsOf, SearchView } from './SearchView';
 import { TrashView } from './TrashView';
 
-type Place = { readonly at: 'folder'; readonly path: string } | { readonly at: 'search'; readonly words: string } | { readonly at: 'trash' };
+export type Place = { readonly at: 'folder'; readonly path: string } | { readonly at: 'search'; readonly words: string } | { readonly at: 'trash' };
 type Pane = 'preview' | 'details' | null;
 
 export interface Clip {
@@ -60,7 +61,7 @@ const LAYOUTS: readonly (readonly [Layout, string, ReactElement])[] = [['icons',
 const canShareFiles = (): boolean => typeof navigator.canShare === 'function' && navigator.canShare({ files: [new File([''], 'a.txt', { type: 'text/plain' })] });
 const mimeOf = (name: string): string => ({ pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', txt: 'text/plain' })[extensionOf(name)] ?? 'application/octet-stream';
 
-export function Workspace({ active, start, shared, onTitle, onOpenTab }: { active: boolean; start: string; shared: Shared; onTitle: (title: string) => void; onOpenTab: (path: string) => void }): ReactNode {
+export function Workspace({ active, start, shared, onPlace, onOpenTab }: { active: boolean; start: Place; shared: Shared; onPlace: (place: Place, title: string) => void; onOpenTab: (path: string) => void }): ReactNode {
   const { clip, setClip, perform, ask, say, version } = shared;
   const [browser] = useState(() => client.createFileBrowser({ readiness: true }));
   const [search] = useState(() => client.createDocumentSearch({ match: true }));
@@ -69,7 +70,7 @@ export function Workspace({ active, start, shared, onTitle, onOpenTab }: { activ
   const bin = useFilettoStore(trash);
   const work = useFilettoStore(operations);
   const waiting = useFilettoStore(readiness);
-  const [trail, setTrail] = useState<{ readonly places: readonly Place[]; readonly at: number }>({ places: [{ at: 'folder', path: start }], at: 0 });
+  const [trail, setTrail] = useState<{ readonly places: readonly Place[]; readonly at: number }>({ places: [start], at: 0 });
   const [selection, setSelection] = useState<Selection>(NO_SELECTION);
   const [sort, setSort] = useState<Sort>({ by: 'name', down: false });
   const [layout, setLayout] = useState<Layout>('details');
@@ -78,26 +79,28 @@ export function Workspace({ active, start, shared, onTitle, onOpenTab }: { activ
   const [renaming, setRenaming] = useState<string | null>(null);
   const [address, setAddress] = useState<string | null>(null);
   const [words, setWords] = useState('');
+  const [full, setFull] = useState<StoredFile | null>(null);
+  const widths = useRef<Widths>(new Map());
   const [menu, setMenu] = useState<{ readonly x: number; readonly y: number } | null>(null);
   const searchBox = useRef<HTMLInputElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const folderInput = useRef<HTMLInputElement>(null);
-  const place = trail.places[trail.at] ?? { at: 'folder', path: '' };
+  const place = trail.places[trail.at] ?? start;
   const inFolder = place.at === 'folder';
 
   /** 移動や操作で行が消えても、フォーカスがページの外へ落ちないようにする */
   const keepFocus = useRef(false);
 
   // ---- 場所と履歴
-  const show = useCallback((target: Place): void => {
+  const show = useCallback(async (target: Place): Promise<void> => {
     setSelection(NO_SELECTION);
     setRenaming(null);
     setAddress(null);
     setFilter('');
     if (target.at === 'folder') {
       setWords('');
-      void browser.navigate(target.path);
+      await browser.navigate(target.path);
     } else if (target.at === 'trash') {
       setWords('');
       void trash.load();
@@ -118,19 +121,29 @@ export function Workspace({ active, start, shared, onTitle, onOpenTab }: { activ
     say('');
     keepFocus.current = content.current?.contains(document.activeElement) ?? false;
     if (JSON.stringify(target) !== JSON.stringify(place)) setTrail({ places: [...trail.places.slice(0, trail.at + 1), target], at: trail.at + 1 });
-    show(target);
+    void show(target);
   };
   const travel = (step: number): void => {
     const target = trail.places[trail.at + step];
     if (target === undefined) return;
     say('');
     setTrail({ ...trail, at: trail.at + step });
-    show(target);
+    void show(target);
   };
   const openFolder = (path: string): void => go({ at: 'folder', path });
   const goUp = inFolder && files.path !== '' ? () => openFolder(parentOf(files.path)) : undefined;
   const { onListed } = shared;
-  useEffect(() => void browser.navigate(start).then(() => onListed(browser.getState().entries)), [browser, start, onListed]);
+  const first = useRef(start);
+  useEffect(() => {
+    const place = first.current;
+    void show(place).then(() => {
+      onListed(browser.getState().entries);
+      // 前に開いていたフォルダーが無くなっていれば、いちばん上から始める
+      if (place.at !== 'folder' || place.path === '' || browser.getState().error?.code !== 'not-found') return;
+      setTrail({ places: [{ at: 'folder', path: '' }], at: 0 });
+      void browser.navigate('');
+    });
+  }, [browser, show, onListed]);
   // ほかのタブの操作も含め、変わったら読み直す
   const shownVersion = useRef(version);
   useEffect(() => {
@@ -155,9 +168,9 @@ export function Workspace({ active, start, shared, onTitle, onOpenTab }: { activ
   }, [active, inFolder, isMarked, browser]);
 
   const title = place.at === 'trash' ? 'ごみ箱' : place.at === 'search' ? `「${place.words}」の検索結果` : placeName(files.path);
-  const latestTitle = useRef(onTitle);
-  latestTitle.current = onTitle;
-  useEffect(() => latestTitle.current(title), [title]);
+  const report = useRef(onPlace);
+  report.current = onPlace;
+  useEffect(() => report.current(place, title), [place, title]);
 
   // ---- 一覧と選択
   const types = useMemo(() => [...new Set(files.entries.map(typeOf))].sort(), [files.entries]);
@@ -198,7 +211,11 @@ export function Workspace({ active, start, shared, onTitle, onOpenTab }: { activ
   };
   const openEntry = (entry: FileEntry): void => {
     if (entry.kind === 'directory') openFolder(entry.path);
-    else setPane('preview');
+    else if (entry.id !== undefined) setFull({ ...entry, id: entry.id });
+  };
+  const closeFull = (): void => {
+    setFull(null);
+    keepFocus.current = true;
   };
 
   // ---- 操作
@@ -217,21 +234,35 @@ export function Workspace({ active, start, shared, onTitle, onOpenTab }: { activ
     const outcome = await act(() => actions.createFolder(files.path));
     if (outcome?.arrived[0] !== undefined) setRenaming(outcome.arrived[0]);
   };
-  const finishRename = (entry: FileEntry, name: string | null): void => {
+  const finishRename = async (entry: FileEntry, name: string | null): Promise<string> => {
+    const next = name?.trim() ?? '';
+    const outcome = next !== '' && next !== entry.name ? await act(() => actions.rename(entry, next)) : null;
+    // 理由は入力欄の下に出すので、下の帯には出さない
+    if (outcome !== null && outcome.problem !== '') {
+      say('');
+      return outcome.problem.replace(`${entry.name}: `, '');
+    }
     setRenaming(null);
     keepFocus.current = true;
-    const next = name?.trim() ?? '';
-    if (next !== '' && next !== entry.name) void act(() => actions.rename(entry, next));
+    return '';
   };
-  const restore = async (item: TrashItem): Promise<void> => {
-    await trash.restore(item.id);
-    const { error } = trash.getState();
-    keepFocus.current = true;
-    if (error !== null) say('', error.code === 'conflict' ? MESSAGES.restoreConflict(item.originalPath) : errorText(error.code));
-    else {
-      shared.reload();
-      say(MESSAGES.restored(item.originalPath));
+  const restore = async (items: readonly TrashItem[]): Promise<void> => {
+    const problems: string[] = [];
+    const restored: string[] = [];
+    for (const { id, originalPath } of items) {
+      await trash.restore(id);
+      const { error } = trash.getState();
+      if (error === null) restored.push(originalPath);
+      else problems.push(error.code === 'conflict' ? MESSAGES.restoreConflict(originalPath) : items.length === 1 ? errorText(error.code) : `${originalPath}: ${errorText(error.code)}`);
     }
+    keepFocus.current = true;
+    if (restored.length > 0) shared.reload();
+    say(restored.length === 0 ? '' : restored.length === 1 ? MESSAGES.restored(restored[0] ?? '') : MESSAGES.restoredMany(restored.length), problems.join('、'));
+  };
+  /** 「書類」から始まる場所も、その下からの場所も受ける */
+  const openAddress = (text: string): void => {
+    const parts = text.replaceAll('\\', '/').split('/').map((part) => part.trim()).filter((part) => part !== '');
+    openFolder((parts[0] === ROOT_NAME ? parts.slice(1) : parts).join('/'));
   };
   const share = async (): Promise<void> => {
     try {
@@ -269,7 +300,7 @@ export function Workspace({ active, start, shared, onTitle, onOpenTab }: { activ
     share: { label: '共有', icon: <ShareRegular />, why: shareable ? 'ファイルを選んでください(フォルダーは共有できません)' : 'このブラウザは、ファイルの共有に対応していません', run: shareable && onlyFiles ? () => void share() : undefined },
     remove: { label: '削除', icon: <DeleteRegular />, keys: 'Delete', why: SELECT_FIRST, run: idle && some ? () => { setSelection(NO_SELECTION); void act(() => actions.remove(chosen)); } : undefined },
     undo: { label: '元に戻す', icon: <ArrowUndoRegular />, keys: 'Ctrl+Z', why: '元に戻せる操作がありません', run: idle && work.undoable !== null ? () => void act(actions.undo) : undefined },
-    refresh: { label: '最新の情報に更新', icon: <ArrowClockwiseRegular />, keys: 'F5', run: () => { say(''); if (place.at === 'search') show(place); else shared.reload(); } },
+    refresh: { label: '最新の情報に更新', icon: <ArrowClockwiseRegular />, keys: 'F5', run: () => { say(''); if (place.at === 'search') void show(place); else shared.reload(); } },
     selectAll: { label: 'すべて選択', keys: 'Ctrl+A', run: inFolder && entries.length > 0 ? () => setSelection(selectOnly(...entries.map((entry) => entry.path))) : undefined },
     properties: { label: 'プロパティ', icon: <InfoRegular />, run: () => setPane('details') },
     uploadFiles: { label: 'ファイルのアップロード', icon: <ArrowUploadRegular />, run: inFolder && idle ? () => fileInput.current?.click() : undefined },
@@ -336,7 +367,7 @@ export function Workspace({ active, start, shared, onTitle, onOpenTab }: { activ
   );
   const step = (label: string, keys: string, icon: ReactElement, run: (() => void) | undefined): ReactNode => <Button appearance="subtle" aria-label={label} title={`${label} (${keys})`} icon={icon} disabled={run === undefined} onClick={run} />;
   const crumbs = inFolder ? browser.getBreadcrumbs() : [];
-  const problem = shared.problem || (place.at === 'search' ? searchErrorText(found.error?.code) : errorText(place.at === 'folder' ? files.error?.code : bin.errorItemId === null ? bin.error?.code : undefined));
+  const problem = shared.problem || (place.at === 'search' ? searchErrorText(found.error?.code) : place.at === 'folder' && files.error?.code === 'not-found' ? MESSAGES.noPlace(join(ROOT_NAME, place.path)) : errorText(place.at === 'folder' ? files.error?.code : bin.errorItemId === null ? bin.error?.code : undefined));
   const count = inFolder ? entries.length : bin.items.length;
   const sent = work.items.reduce((sum, item) => sum + item.loaded, 0);
   const total = work.items.reduce((sum, item) => sum + item.size, 0);
@@ -369,7 +400,7 @@ export function Workspace({ active, start, shared, onTitle, onOpenTab }: { activ
               onKeyDown={(event) => {
                 if (event.nativeEvent.isComposing) return;
                 if (event.key === 'Escape') setAddress(null);
-                if (event.key === 'Enter') openFolder(address.replaceAll('\\', '/').split('/').filter((part) => part !== '').join('/'));
+                if (event.key === 'Enter') openAddress(address);
               }} />
           )}
         </div>
@@ -392,7 +423,7 @@ export function Workspace({ active, start, shared, onTitle, onOpenTab }: { activ
         <ToolbarDivider />
         <MenuButton label="並べ替え" icon={<ArrowSortRegular />} disabled={!inFolder} commands={[...SORT_NAMES.map(([by, label]) => ({ label, checked: sort.by === by, run: () => setSort({ ...sort, by }) })), '-', { label: '昇順', checked: !sort.down, run: () => setSort({ ...sort, down: false }) }, { label: '降順', checked: sort.down, run: () => setSort({ ...sort, down: true }) }]} />
         <MenuButton label="表示" icon={<TextBulletListRegular />} commands={[...LAYOUTS.map(([key, label, icon]) => ({ label, icon, checked: layout === key, run: () => setLayout(key) })), '-', { label: '詳細ウィンドウ', keys: 'Alt+Shift+P', checked: pane === 'details', toggle: true, run: () => togglePane('details') }, { label: 'プレビュー ウィンドウ', keys: 'Alt+P', checked: pane === 'preview', toggle: true, run: () => togglePane('preview') }]} />
-        <MenuButton label="フィルター" icon={<FilterRegular />} disabled={!inFolder} commands={[{ label: 'すべて', checked: filter === '', run: () => setFilter('') }, '-', ...types.map((type) => ({ label: type, checked: filter === type, run: () => setFilter(type) }))]} />
+        <MenuButton isOn={filter !== ''} label="フィルター" icon={<FilterRegular />} disabled={!inFolder} commands={[{ label: 'すべて', checked: filter === '', run: () => setFilter('') }, '-', ...types.map((type) => ({ label: type, checked: filter === type, run: () => setFilter(type) }))]} />
         <MenuButton compact label="もっと見る" icon={<MoreHorizontalRegular />} commands={[commands.undo, '-', commands.selectAll, { label: '選択解除', run: some ? () => setSelection(NO_SELECTION) : undefined }, { label: '選択の切り替え', run: inFolder ? () => setSelection(selectOnly(...entries.filter((entry) => !selection.paths.has(entry.path)).map((entry) => entry.path))) : undefined }]} />
       </Toolbar>
 
@@ -402,23 +433,27 @@ export function Workspace({ active, start, shared, onTitle, onOpenTab }: { activ
           <Button className="bin" appearance={place.at === 'trash' ? 'secondary' : 'subtle'} icon={<DeleteRegular />} onClick={() => go({ at: 'trash' })}>ごみ箱</Button>
         </div>
 
-        {place.at === 'search' && <SearchView search={search} onAgain={() => show(place)} />}
-        {place.at === 'trash' && <div ref={content} tabIndex={-1} className="content"><TrashView onRestore={(item) => void restore(item)} /></div>}
+        {place.at === 'search' && <SearchView search={search} onAgain={() => void show(place)} />}
+        {place.at === 'trash' && <div ref={content} tabIndex={-1} className="content"><TrashView onRestore={(items) => void restore(items)} /></div>}
         {inFolder && (
           <div ref={content} tabIndex={-1} className="content" onContextMenu={(event) => onContextMenu(event)} onClick={(event) => { if ((event.target as Element).closest('[data-path], [role="columnheader"]') === null) setSelection(NO_SELECTION); }} {...dropOn(files.path)}>
-            <ItemList entries={entries} layout={layout} sort={sort} onSort={setSort} selection={selection} onSelect={setSelection} onOpen={openEntry} onContextMenu={onContextMenu} renaming={renaming} onRename={finishRename} cut={cut} dropOn={dropOn} />
+            <ItemList entries={entries} layout={layout} sort={sort} onSort={setSort} selection={selection} onSelect={setSelection} onOpen={openEntry} onContextMenu={onContextMenu} renaming={renaming} onRename={finishRename} widths={widths.current} cut={cut} dropOn={dropOn} />
             {entries.length === 0 && !files.loading && files.error === null && <p className="empty">このフォルダーは空です</p>}
           </div>
         )}
         {inFolder && pane !== null && (
           <aside className="pane" aria-label={pane === 'preview' ? 'プレビュー ウィンドウ' : '詳細ウィンドウ'}>
-            {pane === 'details' ? <Details entries={chosen} folder={files.path} count={count} /> : oneFile !== undefined ? <FilePreview key={`${oneFile.path} ${oneFile.modifiedAt}`} entry={oneFile} /> : <p className="empty">プレビューを表示するファイルを選択してください</p>}
+            <TabList size="small" aria-label="ウィンドウの内容" selectedValue={pane} onTabSelect={(_event, data) => setPane(data.value as Pane)}>
+              <Tab value="preview">プレビュー</Tab>
+              <Tab value="details">詳細</Tab>
+            </TabList>
+            {pane === 'details' || chosen.length > 1 ? <Details entries={chosen} folder={files.path} count={count} /> : oneFile !== undefined ? <FilePreview key={`${oneFile.path} ${oneFile.modifiedAt}`} entry={oneFile} /> : <p className="empty">プレビューを表示するファイルを選択してください</p>}
           </aside>
         )}
       </div>
 
       <footer className="status" role="contentinfo">
-        {place.at !== 'search' && <span>{count} 個の項目</span>}
+        {place.at !== 'search' && <span>{inFolder && filter !== '' ? `${files.entries.length} 個中 ${count} 個を表示` : `${count} 個の項目`}</span>}
         {some && <span>{chosen.length} 個の項目を選択</span>}
         {chosen.some((entry) => entry.kind === 'file') && <span>{sizeOf(chosen.reduce((sum, entry) => sum + (entry.kind === 'file' ? entry.size : 0), 0))}</span>}
         <span role="status">{active && shared.notice}</span>
@@ -430,6 +465,7 @@ export function Workspace({ active, start, shared, onTitle, onOpenTab }: { activ
 
       {input(fileInput, 'アップロードするファイル', {})}
       {input(folderInput, 'アップロードするフォルダー', { webkitdirectory: '' })}
+      {full !== null && <FullPreview entry={full} onClose={closeFull} />}
       {menu !== null && <ContextMenu at={menu} commands={contextCommands()} onClose={() => setMenu(null)} />}
     </div>
   );
