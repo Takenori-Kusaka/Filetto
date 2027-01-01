@@ -597,6 +597,29 @@ describe('原本の走査と処理待ちの列(openCatalog)', () => {
       expect(['a.txt', 'b.txt', 'z.txt'].map((each) => catalog.isPending(each))).toEqual([false, true, false]);
       expect(drain(catalog)).toEqual([sha256('other')]);
     });
+
+    it.each<[string, (catalog: Catalog) => void]>([
+      ['take', (catalog) => void ['d/a.txt', 'd/b.txt'].forEach((each) => catalog.take(each))],
+      ['takeUnder', (catalog) => void catalog.takeUnder('d')],
+    ])('F-007/AC-2 先頭のファイルを %s で外すと、next() は後ろの処理待ちを返し、全部外すと undefined になる。pendingCount() と食い違わない', async (_label, takeHead) => {
+      for (const each of ['d/a.txt', 'd/b.txt', 'e.txt', 'f.txt']) put(each, each);
+      const catalog = open();
+      await catalog.scan();
+      expect(catalog.next()?.file.path).toBe('d/a.txt');
+
+      takeHead(catalog);
+
+      expect(catalog.pendingCount()).toBe(2);
+      expect(catalog.next()?.file.path).toBe('e.txt');
+
+      catalog.take('e.txt');
+      expect(catalog.pendingCount()).toBe(1);
+      expect(catalog.next()?.file.path).toBe('f.txt');
+
+      catalog.take('f.txt');
+      expect(catalog.pendingCount()).toBe(0);
+      expect(catalog.next()).toBeUndefined();
+    });
   });
 
   describe('[10] 再開', () => {

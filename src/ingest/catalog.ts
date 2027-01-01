@@ -250,8 +250,9 @@ export function openCatalog(options: CatalogOptions): Catalog {
       });
       return running;
     },
+    // 取り出しや削除でファイルの無くなった内容は飛ばす。pendingCount と条件をそろえないと、取り込みが空回りする
     next(): { readonly contentHash: string; readonly file: CatalogFile } | undefined {
-      const row = ledger.get<{ content_hash: string }>('SELECT content_hash FROM source_contents WHERE done = 0 ORDER BY sequence LIMIT 1');
+      const row = ledger.get<{ content_hash: string }>('SELECT content_hash FROM source_contents JOIN source_files USING(content_hash) WHERE done = 0 ORDER BY sequence LIMIT 1');
       const file = row === undefined ? undefined : filesOf(row.content_hash)[0];
       return row === undefined || file === undefined ? undefined : { contentHash: row.content_hash, file };
     },
