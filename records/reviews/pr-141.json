@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 141,
+  "title": "fix: 中のファイルを読み取っている間も、フォルダーを削除・移動・復元できるようにする(F-007)",
+  "body": "## 対応タスク\n\nF-007 Task-4 の検査で見つけた不具合の修正(フォルダーの削除・移動・復元)\n\n## 変更の概要\n\n中のファイルが開いている間に、フォルダーの削除・移動・復元が失敗する不具合を直す。\n\n- 索引のための読み取りなどで、中のファイルが 1 つでも開いていると、フォルダーを動かす操作を OS が断る。Windows(EPERM)と、Windows のフォルダーをつないだ Docker(EACCES)の両方で起きることを確かめた\n- 断られたときは、合わせて約 3 秒まで待ってやり直す。待つ間に動かす先へ何かが置かれたら、上書きせずに失敗とする。それでも動かせなければ、これまでと同じ誤りを返す\n\n**見つけ方**: F-007 Task-4 の全体の試験で、フォルダーの削除を確かめる既存の試験が 1 回落ち、原因を調べて見つけた。同じ試験を 12 回流しても再現しなかったので、そのときの失敗がこの原因によるものかは確かめられていない。\n\n**手元のブラウザの試験で 1 件失敗した**: 458 件が通り、webkit の「列の境を動かすと、見出しと中身の幅が変わり」(`tests/e2e/explorer-view.test.ts`)が落ちた。この PR はサーバーのフォルダーの操作だけを変え、画面は変えていない。同じ試験を 3 つのブラウザで 12 回ずつ流すと、1 回だけ、差の違う値(30 画素)で落ちた。幅が変わっている途中に、中身と見出しの幅を別々の時点で測っていることが原因と見ている。試験は変えていない。\n\n**テスト**: 別のエージェントが、約束の文だけから 23 件を書いた(うち 3 件は、Windows で本物のファイルを開いて確かめる)。Docker につないだフォルダーでの修正後の動きは、テストでは確かめていない。AI による検出で、独立レビュー(G-6)ではない。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - 全体のテストが通過(自己修正のループの終了時と、push の前の検査で実行)\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR1\n\n確定した者: 区分は、公開のインタフェースの動きに関わる変更として AI の担い手が書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-007 / Task-4\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "fix/folder-rename-while-reading",
+  "merge_commit_sha": "36bca0aa7504a90ce6b9dfb320250f377cd601cd",
+  "head_sha": "bd161432dd9da91239d3ee56bba678939be47980",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2027-01-01T11:25:22Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2027-01-01T11:25:32Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 164529405893,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2027-01-01T11:25:09Z",
+      "head_sha": "bd161432dd9da91239d3ee56bba678939be47980",
+      "runs": [
+        {
+          "id": 53130690910,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
