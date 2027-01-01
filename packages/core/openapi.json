@@ -36,6 +36,19 @@
           },
           "modifiedAt": {
             "type": "string"
+          },
+          "readiness": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "pending",
+              "failed"
+            ],
+            "description": "検索できるか。include=readiness のときだけ、ファイルが持つ。pending は、処理待ちか、まだ走査していない"
+          },
+          "readinessReason": {
+            "type": "string",
+            "description": "readiness が failed のときだけ。失敗の種別。'unsupported' は対象外の形式"
           }
         },
         "required": [
@@ -532,6 +545,25 @@
           "location"
         ]
       },
+      "Readiness": {
+        "type": "object",
+        "properties": {
+          "preparing": {
+            "type": "boolean"
+          },
+          "pending": {
+            "type": "number"
+          },
+          "failed": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "preparing",
+          "pending",
+          "failed"
+        ]
+      },
       "DocumentText": {
         "type": "object",
         "properties": {
@@ -641,6 +673,19 @@
             "required": false,
             "description": "原本ディレクトリからの相対パス。省略は原本ディレクトリ",
             "name": "path",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "readiness"
+              ],
+              "description": "応答に足す項目。'readiness' で、ファイルごとの readiness を返す"
+            },
+            "required": false,
+            "description": "応答に足す項目。'readiness' で、ファイルごとの readiness を返す",
+            "name": "include",
             "in": "query"
           }
         ],
@@ -1418,6 +1463,33 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "文書の取り込みと検索を使えない",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/readiness": {
+      "get": {
+        "description": "検索の準備の様子。検索をせずに、準備中と失敗の件数だけを知るためのもの",
+        "responses": {
+          "200": {
+            "description": "値の意味は、検索の応答の同じ名前の項目と同じ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Readiness"
                 }
               }
             }

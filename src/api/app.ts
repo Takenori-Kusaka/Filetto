@@ -28,6 +28,7 @@ import { isWithin } from '../support/paths.js';
 import { describeTrash, TrashError } from '../trash/index.js';
 import { DocumentError, isSearchable, MAXIMUM_QUERY_LENGTH, SEARCH_INCLUDES } from '../documents/index.js';
 import type { DocumentErrorCode, Documents } from '../documents/index.js';
+import type { Ingestion } from '../ingest/index.js';
 import { PreviewError } from '../preview/index.js';
 import type { Previews } from '../preview/index.js';
 import type { Trash } from '../trash/index.js';
@@ -35,7 +36,7 @@ import { VersionStoreError } from '../version/index.js';
 import type { VersionReadLog, VersionRecord, VersionStore } from '../version/index.js';
 
 /** 経路へ渡す部品のうち、ファイルの名前か中身に触れるもの */
-export type AppParts = Pick<AppDeps, 'source' | 'trash' | 'mover' | 'creator' | 'history' | 'fileKeys' | 'documents'>;
+export type AppParts = Pick<AppDeps, 'source' | 'trash' | 'mover' | 'creator' | 'history' | 'fileKeys' | 'documents' | 'ingestion'>;
 
 export interface AccessControl {
   /** Authorization ヘッダーの値から、この要求で使う部品を作る。受理できなければ undefined(401 を返す) */
@@ -79,6 +80,8 @@ export interface AppDeps {
   readonly versionReadLog?: VersionReadLog;
   /** 文書の検索。渡さない(取り込みを始めていない)と、検索の経路は 503 を返す */
   readonly documents?: Documents;
+  /** 検索の準備の状態。渡さないと、一覧に readiness が付かず、/api/readiness は 503 を返す */
+  readonly ingestion?: Pick<Ingestion, 'preparing' | 'unprocessed' | 'readiness'>;
   /** 文書の変換と縮小表示。渡さないと、その経路は 409(no-preview)を返す */
   readonly previews?: Previews;
   /** MCP のハンドラ(src/mcp の createMcpHttpHandler)。渡すと <basePath>/mcp に載る。Host・Origin の検査は、ほかの経路と同じに掛かる */
@@ -120,6 +123,11 @@ const EntrySchema = z
     kind: z.enum(['file', 'directory']),
     size: z.number(),
     modifiedAt: z.string(),
+    readiness: z
+      .enum(['ready', 'pending', 'failed'])
+      .optional()
+      .openapi({ description: '検索できるか。include=readiness のときだけ、ファイルが持つ。pending は、処理待ちか、まだ走査していない' }),
+    readinessReason: z.string().optional().openapi({ description: "readiness が failed のときだけ。失敗の種別。'unsupported' は対象外の形式" }),
   })
   .openapi('Entry');
 
@@ -142,6 +150,10 @@ const filesRoute = createRoute({
         .string()
         .optional()
         .openapi({ param: { name: 'path', in: 'query' }, description: '原本ディレクトリからの相対パス。省略は原本ディレクトリ' }),
+      include: z
+        .literal('readiness')
+        .optional()
+        .openapi({ param: { name: 'include', in: 'query' }, description: "応答に足す項目。'readiness' で、ファイルごとの readiness を返す" }),
     }),
   },
   responses: {
@@ -522,6 +534,19 @@ const searchRoute = createRoute({
   },
 });
 
+const readinessRoute = createRoute({
+  method: 'get',
+  path: '/api/readiness',
+  description: '検索の準備の様子。検索をせずに、準備中と失敗の件数だけを知るためのもの',
+  responses: {
+    200: {
+      description: '値の意味は、検索の応答の同じ名前の項目と同じ',
+      content: { 'application/json': { schema: z.object({ preparing: z.boolean(), pending: z.number(), failed: z.number() }).openapi('Readiness') } },
+    },
+    503: errorResponse('文書の取り込みと検索を使えない'),
+  },
+});
+
 const documentIdParam = z.object({ id: z.string().openapi({ param: { name: 'id', in: 'path' }, description: 'ファイルの安定 ID(検索の応答の files の id)' }) });
 const revisionQuery = z
   .string()
@@ -804,13 +829,23 @@ export function createApp(deps: AppDeps): Hono {
 
   api.openapi(filesRoute, async (c) => {
     // 検査を先に行う。外を指すパスでは、ディスクに触れない(基準31)
-    const { source, fileKeys } = partsOf(c);
-    const path = source.resolve(c.req.valid('query').path ?? '');
+    const { source, fileKeys, ingestion } = partsOf(c);
+    const { path: requested = '', include } = c.req.valid('query');
+    const path = source.resolve(requested);
     const entries = await source.list(path);
     // まだ割り当ての無いものが在るときだけ書き込む
     const unnamed = fileKeys === undefined ? [] : entries.filter((entry) => entry.kind === 'file' && fileKeys.find(entry.path) === undefined);
     if (unnamed.length > 0) fileKeys?.together(() => unnamed.forEach((entry) => fileKeys.assign(entry.path)));
-    return c.json({ path, entries: entries.map((entry) => ({ ...entry, ...(fileKeys === undefined || entry.kind !== 'file' ? {} : { id: fileKeys.assign(entry.path) }) })) }, 200);
+    const files = include === undefined ? [] : entries.filter((entry) => entry.kind === 'file').map((entry) => entry.path);
+    const states = new Map((ingestion?.readiness(files) ?? []).map((state, index) => [files[index], state]));
+    const readinessOf = (target: string) => {
+      const state = states.get(target);
+      return { ...optional('readiness', state?.state), ...optional('readinessReason', state?.state === 'failed' ? state.reason : undefined) };
+    };
+    return c.json(
+      { path, entries: entries.map((entry) => ({ ...entry, ...(fileKeys === undefined || entry.kind !== 'file' ? {} : { id: fileKeys.assign(entry.path) }), ...readinessOf(entry.path) })) },
+      200,
+    );
   });
 
   api.openapi(deleteFileRoute, async (c) => {
@@ -896,6 +931,14 @@ export function createApp(deps: AppDeps): Hono {
     const { q, limit, include } = c.req.valid('query');
     const result = await documents.search(q, { ...optional('limit', limit === undefined ? undefined : Number(limit)), ...optional('include', include === undefined ? undefined : [include]) });
     return c.json(result as never, 200) as never;
+  });
+
+  api.openapi(readinessRoute, (c) => {
+    const { ingestion } = partsOf(c);
+    if (ingestion === undefined) return documentsUnavailable(c) as never;
+    const unprocessed = ingestion.unprocessed();
+    const pending = unprocessed.filter((file) => file.reason === 'pending').length;
+    return c.json({ preparing: ingestion.preparing(), pending, failed: unprocessed.length - pending }, 200);
   });
 
   const documentsUnavailable = (c: Context): Response => fail(c, 503, 'search-unavailable', '文書の検索を使えません');
@@ -1025,7 +1068,7 @@ export function createApp(deps: AppDeps): Hono {
   else app.route(basePath, api);
   apiRoutes.set(
     app,
-    [healthRoute, filesRoute, deleteFileRoute, moveRoute, moveFolderRoute, createFolderRoute, deleteFolderRoute, uploadRoute, copyRoute, trashListRoute, restoreRoute, historyRoute, versionListRoute, versionContentRoute, searchRoute, documentTextRoute, documentContentRoute, documentPreviewRoute, documentThumbnailRoute, documentViewRoute, openapiRoute].map((route) => ({ method: route.method.toUpperCase(), path: route.path })),
+    [healthRoute, filesRoute, deleteFileRoute, moveRoute, moveFolderRoute, createFolderRoute, deleteFolderRoute, uploadRoute, copyRoute, trashListRoute, restoreRoute, historyRoute, versionListRoute, versionContentRoute, searchRoute, readinessRoute, documentTextRoute, documentContentRoute, documentPreviewRoute, documentThumbnailRoute, documentViewRoute, openapiRoute].map((route) => ({ method: route.method.toUpperCase(), path: route.path })),
   );
 
   app.notFound((c) => fail(c, 404, 'not-found', '指された経路はありません'));

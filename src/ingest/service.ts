@@ -47,6 +47,9 @@ export interface UnprocessedFile {
   readonly reason: string;
 }
 
+/** 検索できるか。pending は、処理待ちか、まだ走査していない */
+export type Readiness = { readonly state: 'ready' | 'pending' } | { readonly state: 'failed'; readonly reason: string };
+
 export interface Ingestion {
   readonly search: DocumentSearch;
   status(): IngestionStatus;
@@ -55,10 +58,12 @@ export interface Ingestion {
   preparing(): boolean;
   /** 未処理のファイルと、抽出に失敗したファイル(path の昇順)。対象外の形式は入れない */
   unprocessed(): readonly UnprocessedFile[];
+  /** それぞれのパスのファイルを検索できるか */
+  readiness(paths: readonly string[]): readonly Readiness[];
   /** 一覧に在るファイルと、その処理の結果(処理待ちなら無い)。一覧に無ければ undefined */
   document(path: string): { readonly file: CatalogFile; readonly record?: DerivedRecord } | undefined;
   /** 一覧の出し入れ(Filetto の中での操作を反映するため)。止めた後は undefined */
-  entries(): Pick<Catalog, 'take' | 'takeUnder' | 'put'> | undefined;
+  entries(): Pick<Catalog, 'find' | 'take' | 'takeUnder' | 'put'> | undefined;
   /** 準備と、最初の走査の分の処理が終わるまで待つ */
   settled(): Promise<void>;
   /** 派生物の後始末を 1 回行う。消した数 */
@@ -237,8 +242,11 @@ export async function startIngestion(options: IngestionOptions): Promise<Ingesti
   let working: Promise<void> | undefined;
   const work = (): Promise<void> => {
     working ??= (async () => {
-      await pipeline?.drain(onProcessed);
-      await clean();
+      do {
+        await pipeline?.drain(onProcessed);
+        await clean();
+        // 後始末の間に置かれた分も、次の走査を待たせない
+      } while (pipeline !== undefined && !isStopped() && catalog.pendingCount() > 0);
       if (!isStopped() && role === 'leader') checkSize();
     })()
       .catch((error: unknown) => log(`取り込みの処理に失敗しました: ${messageOf(error)}`))
@@ -246,6 +254,11 @@ export async function startIngestion(options: IngestionOptions): Promise<Ingesti
         working = undefined;
       });
     return working;
+  };
+
+  /** 処理待ちが在れば、次の走査を待たずに始める。最初の走査が済むまでは、走査の後の処理に任せる */
+  const wake = (): void => {
+    if (role === 'leader' && pipeline !== undefined && scanned && !isStopped() && catalog.pendingCount() > 0) void work();
   };
 
   let settle: () => void = () => undefined;
@@ -330,7 +343,8 @@ export async function startIngestion(options: IngestionOptions): Promise<Ingesti
       log(`取り込みの印を更新できません(次の回でやり直します): ${messageOf(error)}`);
       return;
     }
-    if (held === (role === 'leader')) return;
+    // ほかのプロセスが一覧へ入れた分も、走査を待たずに拾う
+    if (held === (role === 'leader')) return wake();
     role = held ? 'leader' : 'follower';
     log(held ? '文書の取り込みを引き継ぎました' : '文書の取り込みを、ほかのプロセスへ譲りました');
     changing = changing.then(changeRole).catch(reportFailure);
@@ -353,6 +367,17 @@ export async function startIngestion(options: IngestionOptions): Promise<Ingesti
         return outcome.status === 'failed' ? [{ path: target, reason: outcome.reason ?? 'internal' }] : [];
       });
     },
+    readiness(paths: readonly string[]): readonly Readiness[] {
+      const pending = new Set(catalog.pendingPaths());
+      const outcomes = derived.outcomes();
+      return paths.map((target): Readiness => {
+        const file = catalog.find(target);
+        if (file === undefined || pending.has(target)) return { state: 'pending' };
+        const outcome = outcomes.get(file.contentHash);
+        if (outcome?.status === 'ok' || outcome?.status === 'unreadable') return { state: 'ready' };
+        return { state: 'failed', reason: outcome?.status === 'unsupported' ? 'unsupported' : (outcome?.reason ?? 'internal') };
+      });
+    },
     document(target: string): { readonly file: CatalogFile; readonly record?: DerivedRecord } | undefined {
       const file = catalog.find(target);
       if (file === undefined) return undefined;
@@ -363,12 +388,19 @@ export async function startIngestion(options: IngestionOptions): Promise<Ingesti
       isStopped()
         ? undefined
         : {
+            find: (target: string) => catalog.find(target),
             take: (target: string) => catalog.take(target),
             takeUnder: (folder: string) => catalog.takeUnder(folder),
             put(file: CatalogFile): void {
-              catalog.put(file);
-              // 外していた間に後始末が走ると、派生物が消えている
-              if (!derived.has(file.contentHash)) catalog.requeue(file.contentHash);
+              try {
+                catalog.put(file);
+                // 外していた間に後始末が走ると、派生物が消えている
+                if (!derived.has(file.contentHash)) catalog.requeue(file.contentHash);
+              } catch (error) {
+                // ファイルの操作は済んでいるので、失敗にしない
+                log(`一覧へ入れられません(次の走査が拾います): ${file.path} ${messageOf(error)}`);
+              }
+              wake();
             },
           },
     settled: () => settled,
