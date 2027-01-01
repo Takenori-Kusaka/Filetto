@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 135,
+  "title": "feat: 検索で、言葉の一致と近い内容を分け、無い話題では 0 件を返す(F-007)",
+  "body": "## 対応タスク\n\nF-007 Task-2: 「言葉が一致」と「近い内容」の区別、見つからないときの判定。受入基準 10〜14(基準 11・12 の画面の表示は Task-4)\n\n## 変更の概要\n\n**実装の方針(段階1)**: 2027-01-01 に Takenori Kusaka が、質問への回答「求められたときだけ返す」で選んだ。\n\n- 検索の応答(REST は `include=match`、MCP は `include: [\"match\"]`)に、結果ごとの `match`(`words` は検索語の言葉をすべて含む、`meaning` は近い内容)と、全体の `weak` を足した。指定が無ければ、応答の項目は変わらない\n- 言葉が一致する箇所が無く、コサイン類似度の最高値が 0.30 未満なら 0 件を返す。0.30 以上 0.40 未満なら `weak` を true にする。埋め込みを使えないときは、この判定をしない\n- **いままで 10 件返っていた検索が、0 件になることがある**(指定の有無に依らない)。質問の回答を受けるときに伝えている\n- `scripts/search-quality/`: 基準 14 を測る道具と質問。見本の文書をリポジトリに入れていないので、CI では動かない\n- 欠陥の台帳の DF-009 を解決済みにした\n\n**既存のテストの変更**: `tests/auth/scope.test.ts` と `tests/mcp/documents.test.ts` の引数名の一覧へ `include` を足した(3 か所)。価値責任者の回答「F-007 の全タスクで、一覧への追加を認める」(2027-01-01)による。\n\n**テストの分離**: 新しいテストは、約束だけを渡した別のエージェントが書いた。実装と並行したので、実装の後に書き上がったものも在る(変更前のコードで 64 件のうち 61 件が落ちることを確かめている)。AI による検出で、独立レビュー(G-6)ではない。自己修正のロックは、実装と上の一覧の追加が済んでから始めた。\n\n**残っている弱点**: 2 つの境は、見本の 46 件と、AI の担い手が作った 60 の質問だけで決めた。別の文書では、外れ方が変わりうる(F-007 の前提 1)。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - 新しいテスト 64 件と、全体のテストが通過(自己修正のループの終了時と、push の前の検査で実行)\n> - 基準 14: 配布のコンテナの実行環境に、この変更のコードと見本の文書の索引を置いて測った。答えの在る質問 32 件のうち 31 件で結果が出た(うち 9 件は近い内容と断る)。無い質問 28 件のうち 19 件が 0 件(残り 9 件は近い内容と断る)\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR1\n\n確定した者: 区分は、公開のインタフェースの変更としてとして AI の担い手が書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-007 / Task-2\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "feature/F-007-task-2",
+  "merge_commit_sha": "76cb4f3e5b36cdc9f870983a32e39d4019a85fae",
+  "head_sha": "e50219c9006d5b8743efb43e8215aa5b486430e5",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2027-01-01T08:07:18Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2027-01-01T08:07:55Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 164464388463,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2027-01-01T08:07:09Z",
+      "head_sha": "e50219c9006d5b8743efb43e8215aa5b486430e5",
+      "runs": [
+        {
+          "id": 53109730559,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
