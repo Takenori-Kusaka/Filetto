@@ -51,8 +51,18 @@ const K1 = 1.5;
 const B = 0.75;
 const DEFAULT_LIMIT = 20;
 
-/** 比べるための形。PDF の改行などで離れた文字もつなげる */
-const phraseOf = (text: string): string => text.normalize('NFKC').toLowerCase().replace(/\s+/g, '');
+/** 空白で単語を区切る文字と、数字 */
+const SPACED = '[\\p{Script=Latin}\\p{Script=Greek}\\p{Script=Cyrillic}\\p{N}]';
+const GAP = new RegExp(`(?<=${SPACED})\\s+(?=${SPACED})|(\\s+)`, 'gu');
+/** 比べるための形。PDF の改行などで離れた文字もつなげる。英字などの単語の間の空白は残す */
+const phraseOf = (text: string): string => text.normalize('NFKC').toLowerCase().replace(GAP, (_all, joined?: string) => (joined === undefined ? ' ' : ''));
+/** 英字や数字の途中からは当てない(photo で exifphoto を見つけない)。日本語は途中からでも当てる */
+const phrasePattern = (phrase: string): RegExp => {
+  const edge = new RegExp(`^${SPACED}`, 'u');
+  const start = edge.test(phrase) ? `(?<!${SPACED})` : '';
+  const end = edge.test([...phrase].at(-1) ?? '') ? `(?!${SPACED})` : '';
+  return new RegExp(`${start}${phrase.replace(/[\\^$.*+?()[\]{}|/]/gu, '\\$&')}${end}`, 'u');
+};
 /** word が phrase を含むか、phrase の始まりに重なるか。phrase の在る所には、こうなる単語が在る */
 const coversStart = (word: string, phrase: string): boolean => {
   if (word.includes(phrase)) return true;
@@ -181,6 +191,7 @@ export function openTextIndex(options: { readonly ledger: Ledger; readonly token
       const [start] = phrases;
       if (start === undefined) return [];
       const known = withAllWords(query, only);
+      const patterns = phrases.map(phrasePattern);
       // 本文を読むのは重いので、先に単語の索引で絞る
       const found = new Set<Entry>();
       for (const [word, posting] of postings) {
@@ -189,7 +200,7 @@ export function openTextIndex(options: { readonly ledger: Ledger; readonly token
       }
       return [...found].filter(({ contentHash, ordinal }) => {
         const text = phraseOf(chunk(contentHash, ordinal)?.text ?? '');
-        return phrases.every((phrase) => text.includes(phrase));
+        return patterns.every((pattern) => pattern.test(text));
       });
     },
     add(contentHash: string, chunks: readonly Chunk[]): void {

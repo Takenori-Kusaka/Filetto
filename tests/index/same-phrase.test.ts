@@ -120,10 +120,10 @@ describe('検索語の文字の並びをそのまま含む箇所', () => {
     });
 
     it.each([
-      ['全角の英字の検索語', 'ｓｅｒｖｅｒ', 'fileservers'],
-      ['全角の英字の本文', 'server', 'ｆｉｌｅｓｅｒｖｅｒｓ'],
-      ['大文字の検索語', 'SERVER', 'fileservers'],
-      ['大文字の本文', 'server', 'FileServers'],
+      ['全角の英字の検索語', 'ｓｅｒｖｅｒ県', 'server県知事'],
+      ['全角の英字の本文', 'server県', 'ｓｅｒｖｅｒ県知事'],
+      ['大文字の検索語', 'SERVER県', 'server県知事'],
+      ['大文字の本文', 'server県', 'Server県知事'],
       ['半角の片仮名の検索語', 'ｻｰﾊﾞ', 'ファイルサーバー'],
       ['半角の片仮名の本文', 'サーバ', 'ﾌｧｲﾙｻｰﾊﾞｰ'],
       ['本文の改行', '高知県', '高知\n県知事許可'],
@@ -136,6 +136,61 @@ describe('検索語の文字の並びをそのまま含む箇所', () => {
       expect(words(query)).toEqual([]);
 
       expect(phrase(query)).toEqual(['a0']);
+    });
+
+    describe('英字と数字は、単語や数の途中に当てない', () => {
+      // Found by either way: a whole word may also be found by its words
+      const found = (query: string): string[] => [...new Set([...words(query), ...phrase(query)])].sort();
+
+      it.each([
+        ['photo', 'exifphoto'],
+        ['photo', 'photos'],
+        ['京都photo', '東京都photo5'],
+        ['photo県', '5photo県知事'],
+        ['ｐｈｏｔｏ', 'ＥＸＩＦＰＨＯＴＯ'],
+        ['photo県', 'exifphoto県知事'],
+        ['caf', 'café'],
+        ['фото', 'фотография'],
+        ['граф', 'фотограф'],
+        ['αλφα', 'αλφαβητο'],
+        ['5年', '15年'],
+        ['５年', '１５年'],
+        ['5県', 'A5県知事'],
+        ['27年', '2027年'],
+        ['許可5', '許可51号'],
+        ['京都5', '東京都51区'],
+      ])('F-007/AC-10 %j は %j に当たらない', (query, body) => {
+        put({ a: [body] });
+        expect(found(query)).toEqual([]);
+      });
+
+      it.each([
+        ['2027年', '令和と2027年'],
+        ['5年', '令和5年'],
+        ['photo', '写真photo一覧'],
+        ['photo', 'exif photo'],
+        ['京都', '東京都'],
+      ])('F-007/AC-10 %j は %j に当たる', (query, body) => {
+        put({ a: [body] });
+        expect(found(query)).toEqual(['a0']);
+      });
+
+      // The words do not find these, so only the characters in a row can
+      it.each([
+        ['日本語に隣り合う英字', 'photo県', '写真photo県知事'],
+        ['日本語に隣り合う数字', '京都5', '東京都5区'],
+        ['記号に隣り合う英字', 'photo県', 'exif-photo県知事'],
+        ['英字の間の空白は区切り', 'photo県', 'exif photo県知事'],
+        ['英字の間の空白の数と改行', 'photo県', 'exif \r\n\u3000 photo県知事'],
+        ['数字の間の空白は区切り', '5県', '12 5県知事'],
+        ['英字と日本語の間の空白は無視', 'photo県', 'photo \n県知事'],
+        ['途中の箇所の後に、正しい箇所も在る', 'photo県', 'exifphoto県知事とphoto県知事'],
+      ])('F-007/AC-10 withSamePhrase が見つける: %s', (_name, query, body) => {
+        put({ a: [body] });
+        expect(words(query)).toEqual([]);
+
+        expect(phrase(query)).toEqual(['a0']);
+      });
     });
 
     it('F-007/AC-10 only の範囲の中だけから返す', () => {
@@ -225,6 +280,12 @@ describe('検索語の文字の並びをそのまま含む箇所', () => {
       });
     });
 
+    it.each([0.2, 0.35])('F-007/AC-11 F-007/AC-12 英字の単語の途中にだけ在る並びは、在ると数えない(最高値 %d)', async (best) => {
+      put({ a: ['exifphoto'], b: ['photos'] });
+      expect(await judged(open({ a0: best, b0: best }), 'photo')).toMatchObject({ weak: false, matches: [] });
+      expect(await judged(open(undefined), 'photo')).toMatchObject({ weak: false, matches: [] });
+    });
+
     describe('順番(意味の近さが同じとき)', () => {
       // undefined: the model cannot be used
       const SIMILARITIES = [0.1, 0.35, 0.6, undefined];
@@ -260,11 +321,11 @@ describe('検索語の文字の並びをそのまま含む箇所', () => {
       });
 
       it.each(SIMILARITIES)('F-007/AC-10 検索語の言葉を 1 つも持たない、文字の並びを含む箇所も、言葉の一部だけの箇所より先(近さ %s)', async (score) => {
-        put({ a: ['server'], b: ['fileservers、webclients'] });
-        expect(words('server client')).toEqual([]);
-        expect(text.search('server client').map(keyOf)).toEqual(['a0']);
+        put({ a: ['京都の観光'], b: ['東京都と高知県知事'] });
+        expect(words('京都 知県')).toEqual([]);
+        expect(text.search('京都 知県').map(keyOf)).toEqual(['a0']);
 
-        expect((await judged(open(same(score, 'a0', 'b0')), 'server client')).matches).toEqual([['b0', 'words'], ['a0', 'meaning']]);
+        expect((await judged(open(same(score, 'a0', 'b0')), '京都 知県')).matches).toEqual([['b0', 'words'], ['a0', 'meaning']]);
       });
 
       it.each(SIMILARITIES)('F-007/AC-10 言葉の一部だけの箇所が 300 在っても、文字の並びを含む箇所が先頭(近さ %s)', async (score) => {
