@@ -1,6 +1,6 @@
 /** 検索の結果を、原本のファイルと結び、未処理の件数と付記を付ける(F-002 基準17・23・24・27) */
 import type { DerivedStore, Position } from '../derived/index.js';
-import type { HybridSearch } from '../index/index.js';
+import type { HybridSearch, HybridSearchOptions } from '../index/index.js';
 import type { Catalog } from './catalog.js';
 
 /** unreadable: 読み取れなかった / glyph-remaining: 日本語に無い字形が残っている */
@@ -17,9 +17,7 @@ export interface DocumentHit {
   readonly notes: readonly HitNote[];
 }
 
-export interface DocumentSearchOptions {
-  readonly limit?: number;
-  readonly onTextOnly?: () => void;
+export interface DocumentSearchOptions extends Omit<HybridSearchOptions, 'only'> {
   readonly visible?: (path: string) => boolean;
 }
 

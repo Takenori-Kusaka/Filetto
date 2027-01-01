@@ -236,7 +236,7 @@ describe('MCP のツール search_documents・read_document', () => {
       const schema = tools.find((tool) => tool.name === name)?.inputSchema;
       return { names: Object.keys(schema?.properties ?? {}).sort(), required: schema?.required };
     };
-    expect(argumentsOf('search_documents')).toEqual({ names: ['limit', 'query'], required: ['query'] });
+    expect(argumentsOf('search_documents')).toEqual({ names: ['include', 'limit', 'query'], required: ['query'] });
     expect(argumentsOf('read_document')).toEqual({ names: ['id', 'length', 'revision', 'start'], required: ['id'] });
   });
 
