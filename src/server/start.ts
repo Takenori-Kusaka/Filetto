@@ -28,7 +28,7 @@ import { openDocuments, recordUses } from '../documents/index.js';
 import type { Documents } from '../documents/index.js';
 import { openFileCreator, openFileKeys, openFileMover } from '../files/index.js';
 import { openDocumentUses, openHistory } from '../history/index.js';
-import { followOperations, startIngestion } from '../ingest/index.js';
+import { announceArrivals, followOperations, startIngestion } from '../ingest/index.js';
 import type { Ingestion, IngestionParts } from '../ingest/index.js';
 import { openLedger } from '../ledger/index.js';
 import type { Ledger } from '../ledger/index.js';
@@ -243,13 +243,19 @@ export async function start(options: StartOptions): Promise<StartResult> {
     try {
       const history = openHistory({ ledger: openedLedger, clock });
       const fileKeys = openFileKeys(openedLedger);
-      const { trash, mover } = followOperations({
+      const followed = followOperations({
         trash: await openTrash({ source, trashPath: trashConfig.trashPath, ledger: openedLedger, clock, fileKeys, history }),
         mover: openFileMover({ source, history, fileKeys }),
         entries: () => ingestion?.entries(),
       });
       // 置き場はゴミ箱の中に作る。原本ディレクトリの外で、同じボリュームに在ることを確かめた場所のため
-      const creator = openFileCreator({ source, history, fileKeys, stagingPath: path.join(trashConfig.trashPath, '.incoming'), ...uploadConfig });
+      const { creator, mover, trash } = announceArrivals({
+        source,
+        creator: openFileCreator({ source, history, fileKeys, stagingPath: path.join(trashConfig.trashPath, '.incoming'), ...uploadConfig }),
+        ...followed,
+        entries: () => ingestion?.entries(),
+        onError: (error) => void stderr.write(`filetto: 置いたファイルを一覧へ入れられません(次の走査が拾います): ${reasonOf(error)}\n`),
+      });
       Object.assign(appDeps, { history, fileKeys, trash, mover, creator, versionReadLog: openVersionReadLog({ ledger: openedLedger, clock }) });
       Object.assign(mcpDeps, { trash, mover });
       ledgerParts = { fileKeys, trashed: openTrashedContents({ trashPath: trashConfig.trashPath, ledger: openedLedger }) };
@@ -325,7 +331,7 @@ export async function start(options: StartOptions): Promise<StartResult> {
             ? undefined
             : recordUses(openDocuments({ ingestion: parts.ingestion, source: parts.source, fileKeys: parts.fileKeys, ...documentsConfig, messages }), { uses, via, onError });
         const whole: GuardedParts = { source, fileKeys: ledgerParts.fileKeys, ingestion: started };
-        Object.assign(appDeps, { documents: documentsOf(whole, 'rest') });
+        Object.assign(appDeps, { documents: documentsOf(whole, 'rest'), ingestion: started });
         Object.assign(mcpDeps, { documents: documentsOf(whole, 'mcp') });
         const { officeCommand } = previewConfig;
         appDeps.previews = openPreviews({ directory: path.join(derivedConfig.derivedPath, 'previews'), ...(officeCommand === undefined ? {} : { office: { command: officeCommand } }) });
@@ -356,10 +362,9 @@ export async function start(options: StartOptions): Promise<StartResult> {
         const { fileKeys, trash, mover, creator, history } = appDeps;
         const all = { source, ...present({ fileKeys, trash, mover, creator, history, ingestion }) } as GuardedParts;
         const guarded = scopeParts(all, scopeOf(claims, auth.policy), () => (refused = true));
-        const { ingestion: _, ...scoped } = guarded;
         return {
-          parts: { ...scoped, ...present({ documents: documentsOf(guarded, 'rest') }) },
-          mcp: { ...present({ trash: scoped.trash, mover: scoped.mover, documents: documentsOf(guarded, 'mcp') }), retention: retentionConfig.retention, clock },
+          parts: { ...guarded, ...present({ documents: documentsOf(guarded, 'rest') }) },
+          mcp: { ...present({ trash: guarded.trash, mover: guarded.mover, documents: documentsOf(guarded, 'mcp') }), retention: retentionConfig.retention, clock },
           refused: () => refused,
         };
       },

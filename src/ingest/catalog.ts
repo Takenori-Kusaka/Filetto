@@ -88,7 +88,7 @@ interface Row {
 const byText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 const fileOf = (row: Row): CatalogFile => ({ path: row.path, contentHash: row.content_hash, size: Number(row.size), modifiedAt: row.modified_at });
 
-async function filesUnder(source: SourceRoot, directory: string): Promise<SourceEntry[]> {
+export async function filesUnder(source: SourceRoot, directory: string): Promise<SourceEntry[]> {
   const found: SourceEntry[] = [];
   for (const entry of await source.list(directory)) {
     if (entry.kind === 'directory') found.push(...(await filesUnder(source, entry.path)));
@@ -97,7 +97,7 @@ async function filesUnder(source: SourceRoot, directory: string): Promise<Source
   return found;
 }
 
-async function hashOf(source: SourceRoot, target: string): Promise<string> {
+export async function hashOf(source: SourceRoot, target: string): Promise<string> {
   const hash = createHash('sha256');
   for await (const chunk of await source.openRead(target)) hash.update(chunk as Uint8Array);
   return hash.digest('hex');

@@ -364,7 +364,7 @@ const ROUTES: Readonly<Record<string, Probe | 'open'>> = {
   'GET /api/health': 'open',
   'GET /api/openapi.json': 'open',
   'GET /api/files': {
-    params: ['path'],
+    params: ['include', 'path'],
     pairs: () =>
       [...SPELLINGS('経理/奥機密'), ...ODD_SPELLINGS('経理/奥機密'), '経理', '営業部', '経理/x.txt', '機密.txt', '営業/../営業部', '経理/無い'].map((target) => spelled(target, files(target), files('営業/無い'))),
     inside: () => files('営業'),
@@ -430,6 +430,7 @@ const ROUTES: Readonly<Record<string, Probe | 'open'>> = {
     },
     inside: (world) => get(`/api/versions/${encodeURIComponent(world.versionOf('営業/x.txt'))}?${query({ path: '営業/x.txt' })}`),
   },
+  'GET /api/readiness': { params: [], pairs: none, inside: () => get('/api/readiness') },
   'GET /api/search': { params: ['include', 'limit', 'q'], pairs: none, inside: () => search('insideword', 5) },
   'GET /api/documents/{id}/text': {
     params: ['id', 'length', 'revision', 'start'],

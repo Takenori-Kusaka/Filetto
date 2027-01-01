@@ -52,6 +52,8 @@ export interface paths {
                 query?: {
                     /** @description 原本ディレクトリからの相対パス。省略は原本ディレクトリ */
                     path?: string;
+                    /** @description 応答に足す項目。'readiness' で、ファイルごとの readiness を返す */
+                    include?: "readiness";
                 };
                 header?: never;
                 path?: never;
@@ -839,6 +841,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description 検索の準備の様子。検索をせずに、準備中と失敗の件数だけを知るためのもの */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 値の意味は、検索の応答の同じ名前の項目と同じ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Readiness"];
+                    };
+                };
+                /** @description 文書の取り込みと検索を使えない */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/documents/{id}/text": {
         parameters: {
             query?: never;
@@ -1389,6 +1436,13 @@ export interface components {
             kind: "file" | "directory";
             size: number;
             modifiedAt: string;
+            /**
+             * @description 検索できるか。include=readiness のときだけ、ファイルが持つ。pending は、処理待ちか、まだ走査していない
+             * @enum {string}
+             */
+            readiness?: "ready" | "pending" | "failed";
+            /** @description readiness が failed のときだけ。失敗の種別。'unsupported' は対象外の形式 */
+            readinessReason?: string;
         };
         Error: {
             error: {
@@ -1517,6 +1571,11 @@ export interface components {
             code: "unreadable" | "glyph-remaining";
             message: string;
             location: components["schemas"]["Location"];
+        };
+        Readiness: {
+            preparing: boolean;
+            pending: number;
+            failed: number;
         };
         DocumentText: {
             id: string;
