@@ -37,6 +37,8 @@ export interface DocumentSearchState {
   readonly mode: 'hybrid' | 'text-only' | null;
   /** サーバーが起動の直後で、文書を読み終えていないときだけ true。在る文書が、hits にも unprocessed にも出ないことが在る */
   readonly preparing?: boolean | undefined;
+  /** match を求めたときだけ在る。検索語の言葉をすべて含む箇所が無く、意味もあまり近くない結果だけを返した */
+  readonly weak?: boolean | undefined;
   /** まだ処理していないファイルの数 */
   readonly pending: number;
   /** 読み取りに失敗したファイルの数 */
@@ -98,11 +100,17 @@ const locationOf = (target: SearchTarget): SearchHit['location'] => (target.note
 
 const isSameTarget = (a: SearchTarget | null, b: SearchTarget): boolean => a !== null && a.hit === b.hit && a.note === b.note;
 
-export function createDocumentSearch(call: ApiCall, base: string): DocumentSearch {
+export interface DocumentSearchOptions {
+  /** true なら、結果ごとの一致の種類(hits[].match)と、全体の weak も取得する */
+  readonly match?: boolean;
+}
+
+export function createDocumentSearch(call: ApiCall, base: string, { match = false }: DocumentSearchOptions = {}): DocumentSearch {
   const store = createStore<DocumentSearchState>({
     query: '',
     searched: false,
     mode: null,
+    ...(match ? { weak: false } : {}),
     pending: 0,
     failed: 0,
     unprocessed: [],
@@ -124,7 +132,7 @@ export function createDocumentSearch(call: ApiCall, base: string): DocumentSearc
     lastSearch += 1;
     const current = lastSearch;
     store.update({ loading: true });
-    const result = await call('GET', `/api/search?q=${encodeURIComponent(trimmed)}`);
+    const result = await call('GET', `/api/search?q=${encodeURIComponent(trimmed)}${match ? '&include=match' : ''}`);
     if (current !== lastSearch) return;
     const body = result.ok ? searchBodyOf(result.body) : null;
     if (body === null) {
@@ -132,7 +140,7 @@ export function createDocumentSearch(call: ApiCall, base: string): DocumentSearc
       return;
     }
     lastSelection += 1;
-    store.update({ ...body, query: trimmed, searched: true, loading: false, error: null, selected: null, passage: null });
+    store.update({ ...body, ...(match ? { weak: (result as { body: { weak?: unknown } }).body.weak === true } : {}), query: trimmed, searched: true, loading: false, error: null, selected: null, passage: null });
   };
 
   /** 本文の範囲を読み、該当箇所とその前後に分ける */

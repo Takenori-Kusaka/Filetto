@@ -65,6 +65,11 @@ export interface FileOperations {
   remove(items: readonly RemoveItem[]): Promise<void>;
   /** 直前の 1 回の操作の、成功した項目を取り消す */
   undo(): Promise<void>;
+  /**
+   * work の中の操作を、undo の 1 回分にまとめる(例: 置き換える項目をゴミ箱へ移してから、コピーする)。
+   * work が投げたら、それまでの分をまとめて投げ直す。中で呼んだ undo は何もしない
+   */
+  group<T>(work: () => Promise<T>): Promise<T>;
 }
 
 /** 1 つの項目の仕事。send の応答から、取り消しの仕事を作る(応答が約束の形でなければ null) */
@@ -85,6 +90,8 @@ export function createFileOperations(call: ApiCall, upload: ApiUpload): FileOper
   const store = createStore<FileOperationsState>({ kind: null, running: false, items: [], undoable: null });
   /** 取り消しの仕事。行う順に並ぶ */
   let undoJobs: readonly Job[] = [];
+  /** まとめの中で、ここまでに成功した項目の取り消し。まとめの外では null */
+  let grouped: readonly Job[] | null = null;
 
   const removeJob = ({ path, kind }: RemoveItem): Job => ({
     path,
@@ -107,7 +114,7 @@ export function createFileOperations(call: ApiCall, upload: ApiUpload): FileOper
   const removeMade = (path: string | null, kind: string | null): Job | null => (path === null || (kind !== 'file' && kind !== 'directory') ? null : removeJob({ path, kind }));
 
   const run = async (kind: FileOperationKind, jobs: readonly Job[]): Promise<void> => {
-    if (store.getState().running || jobs.length === 0) return;
+    if (store.getState().running || jobs.length === 0 || (kind === 'undo' && grouped !== null)) return;
     const change = (index: number, patch: Partial<FileOperationItem>): void =>
       store.update({ items: store.getState().items.map((item, at) => (at === index ? { ...item, ...patch } : item)) });
     store.update({ kind, running: true, items: jobs.map((job) => ({ path: job.path, to: job.to ?? null, status: 'waiting', error: null, loaded: 0, size: job.size ?? 0 })) });
@@ -134,8 +141,9 @@ export function createFileOperations(call: ApiCall, upload: ApiUpload): FileOper
     } else if (inverses.length === 0) {
       store.update({ running: false });
     } else {
-      undoJobs = inverses;
-      store.update({ running: false, undoable: { kind, count: inverses.length } });
+      undoJobs = [...inverses, ...(grouped ?? [])];
+      if (grouped !== null) grouped = undoJobs;
+      store.update({ running: false, undoable: { kind, count: undoJobs.length } });
     }
   };
 
@@ -161,5 +169,14 @@ export function createFileOperations(call: ApiCall, upload: ApiUpload): FileOper
     move: (items) => run('move', items.map(moveJob)),
     remove: (items) => run('remove', items.map(removeJob)),
     undo: () => run('undo', undoJobs),
+    async group(work) {
+      if (grouped !== null) return work();
+      grouped = [];
+      try {
+        return await work();
+      } finally {
+        grouped = null;
+      }
+    },
   };
 }
