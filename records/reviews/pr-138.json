@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 138,
+  "title": "docs: 検索エンジンと ai-search の調査と、取り下げの決定を残す",
+  "body": "## 対応タスク\n\n検索エンジンと ai-search の調査の記録(文書だけ)\n\n## 変更の概要\n\n2027-01-01 の価値責任者の依頼(検索エンジンの候補の調査と、エージェント型の検索 API `ai-search`)について、調べた結果と決定を残す。製品のコードと企画書は変えない。\n\n- `docs/spikes/S0-028-search-engine-ai-search.md`: 要点と、価値責任者の回答。ai-search は「取り下げ、検索エンジンに徹する」\n- `docs/spikes/S0-028/`: 検索エンジンの比較と再ランク付けの実測、ai-search の作り方と規約の調査、新しく作った 40 問と正解の下書き\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - 調査・測定・正解の下書きは AI の担い手が行い、人は確かめていない\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR3\n\n確定した者: 区分は、文書だけの変更として AI の担い手が書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "docs/f008-ai-search",
+  "merge_commit_sha": "bda9f8d650c6fed4c0ce8ea07374ef4a6ad42708",
+  "head_sha": "fd441e17a0df795d0c73126f22c9ba57c15d53a3",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2027-01-01T10:24:42Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2027-01-01T10:24:54Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 164502420381,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2027-01-01T10:03:55Z",
+      "head_sha": "fd441e17a0df795d0c73126f22c9ba57c15d53a3",
+      "runs": [
+        {
+          "id": 53122971430,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
