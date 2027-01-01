@@ -144,10 +144,13 @@ export function Workspace({ active, start, shared, onTitle, onOpenTab }: { activ
   useEffect(() => {
     if (active && inFolder && isMarked) void browser.refresh();
   }, [active, inFolder, isMarked, browser, waiting.pending, waiting.failed]);
-  // サーバーの走査の前に一覧へ出たファイルは、準備中の件数に入らない。件数が変わらなくても取り直す
+  // サーバーの走査の前に一覧へ出たファイルは、準備中の件数に入らない。件数が変わらなくても取り直す。件数の取得に一度失敗していても、ここで追い付く
   useEffect(() => {
     if (!active || !inFolder || !isMarked) return;
-    const timer = setInterval(() => void browser.refresh(), 5000);
+    const timer = setInterval(() => {
+      void browser.refresh();
+      void readiness.refresh();
+    }, 5000);
     return () => clearInterval(timer);
   }, [active, inFolder, isMarked, browser]);
 
