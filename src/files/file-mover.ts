@@ -4,6 +4,7 @@ import type { History, OperationVia } from '../history/index.js';
 import { SourceNotFoundError, spelledOnDisk } from '../storage/index.js';
 import type { SourceRoot } from '../storage/index.js';
 import { hasInvalidName, isWithin, makeParents, realLocation } from '../support/paths.js';
+import { renameFolder } from '../support/rename-folder.js';
 import type { FileKeys } from './file-keys.js';
 
 /**
@@ -135,7 +136,7 @@ export function openFileMover(options: { source: SourceRoot; history: History; f
         // 作る前に確かめる。リンクを通って、原本ディレクトリの外にフォルダーを作らないため
         if (!isWithin(realLocation(path.dirname(toPath)), rootPath)) throw new Error('変更後のパスが原本ディレクトリの外を指しています');
         removeParents = makeParents(toPath);
-        fs.renameSync(fromPath, toPath);
+        await renameFolder(fromPath, toPath, () => respelled || !isPresent(toPath));
       } catch (error) {
         removeParents();
         throw new MoveError('failed', `動かせません: ${reasonOf(error)}`);

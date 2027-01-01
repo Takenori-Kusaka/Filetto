@@ -8,6 +8,7 @@ import type { Ledger } from '../ledger/index.js';
 import { SourceNotFoundError } from '../storage/index.js';
 import type { SourceRoot } from '../storage/index.js';
 import { isWithin, makeParents } from '../support/paths.js';
+import { renameFolder } from '../support/rename-folder.js';
 import type { VersionStore } from '../version/index.js';
 
 /**
@@ -218,7 +219,7 @@ export async function openTrash(options: {
       let item: TrashItem;
       try {
         item = { id, originalPath, deletedAt: clock().toISOString(), size: sizeUnder(from), kind: 'directory' };
-        fs.renameSync(from, to);
+        await renameFolder(from, to, () => !isPresent(to));
       } catch (error) {
         throw new TrashError('failed', `ゴミ箱へ移動できません(ゴミ箱は原本ディレクトリと同じボリュームに置く): ${reasonOf(error)}`);
       }
@@ -263,7 +264,7 @@ export async function openTrash(options: {
         removeParents = makeParents(to);
         // 親がリンクで原本ディレクトリの外へ出ていたら戻さない
         if (!isWithin(fs.realpathSync.native(path.dirname(to)), rootPath)) throw new Error('復元先が原本ディレクトリの外を指しています');
-        fs.renameSync(from, to);
+        await renameFolder(from, to, () => !isPresent(to));
       } catch (error) {
         removeParents();
         throw new TrashError('failed', `復元できません: ${reasonOf(error)}`);
