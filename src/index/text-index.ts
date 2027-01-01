@@ -38,6 +38,11 @@ export const chunkKey = (hit: { readonly contentHash: string; readonly ordinal: 
 export interface SharedTextIndex extends TextIndex {
   /** 検索語の言葉をすべて含むチャンク(chunkKey の値)。言葉の無い検索語では空 */
   withAllWords(query: string, only?: ReadonlySet<string>): ReadonlySet<string>;
+  /**
+   * 空白で区切った検索語の文字の並びを、そのままの形ですべて含むチャンク。withAllWords で見つかるものは除く。
+   * 「高知県知事」が「高知」と「県知事」に分かれて、「高知県」で見つからない、といった区切りの食い違いを補う
+   */
+  withSamePhrase(query: string, only?: ReadonlySet<string>): readonly { readonly contentHash: string; readonly ordinal: number }[];
   /** ほかのプロセスが保存した変更を、メモリの索引へ取り込む。変更が無ければ何もしない */
   sync(): void;
 }
@@ -45,6 +50,25 @@ export interface SharedTextIndex extends TextIndex {
 const K1 = 1.5;
 const B = 0.75;
 const DEFAULT_LIMIT = 20;
+
+/** 空白で単語を区切る文字と、数字 */
+const SPACED = '[\\p{Script=Latin}\\p{Script=Greek}\\p{Script=Cyrillic}\\p{N}]';
+const GAP = new RegExp(`(?<=${SPACED})\\s+(?=${SPACED})|(\\s+)`, 'gu');
+/** 比べるための形。PDF の改行などで離れた文字もつなげる。英字などの単語の間の空白は残す */
+const phraseOf = (text: string): string => text.normalize('NFKC').toLowerCase().replace(GAP, (_all, joined?: string) => (joined === undefined ? ' ' : ''));
+/** 英字や数字の途中からは当てない(photo で exifphoto を見つけない)。日本語は途中からでも当てる */
+const phrasePattern = (phrase: string): RegExp => {
+  const edge = new RegExp(`^${SPACED}`, 'u');
+  const start = edge.test(phrase) ? `(?<!${SPACED})` : '';
+  const end = edge.test([...phrase].at(-1) ?? '') ? `(?!${SPACED})` : '';
+  return new RegExp(`${start}${phrase.replace(/[\\^$.*+?()[\]{}|/]/gu, '\\$&')}${end}`, 'u');
+};
+/** word が phrase を含むか、phrase の始まりに重なるか。phrase の在る所には、こうなる単語が在る */
+const coversStart = (word: string, phrase: string): boolean => {
+  if (word.includes(phrase)) return true;
+  for (let length = Math.min(word.length, phrase.length); length > 0; length -= 1) if (word.endsWith(phrase.slice(0, length))) return true;
+  return false;
+};
 
 const SCHEMA: readonly string[] = [
   'CREATE TABLE indexed(content_hash TEXT PRIMARY KEY)',
@@ -150,10 +174,35 @@ export function openTextIndex(options: { readonly ledger: Ledger; readonly token
     return { text, positions };
   };
 
+  const withAllWords = (query: string, only?: ReadonlySet<string>): ReadonlySet<string> => {
+    const [first, ...others] = [...new Set(tokenizer.tokens(query))].map((token) => postings.get(token));
+    if (first === undefined) return new Set();
+    const matched = [...first.keys()].filter((entry) => (only === undefined || only.has(entry.contentHash)) && others.every((posting) => posting?.has(entry) === true));
+    return new Set(matched.map(chunkKey));
+  };
+
   return Object.freeze({
     has,
     chunk,
     sync,
+    withAllWords,
+    withSamePhrase(query: string, only?: ReadonlySet<string>): readonly { readonly contentHash: string; readonly ordinal: number }[] {
+      const phrases = query.split(/\s+/).map(phraseOf).filter((phrase) => phrase !== '');
+      const [start] = phrases;
+      if (start === undefined) return [];
+      const known = withAllWords(query, only);
+      const patterns = phrases.map(phrasePattern);
+      // 本文を読むのは重いので、先に単語の索引で絞る
+      const found = new Set<Entry>();
+      for (const [word, posting] of postings) {
+        if (!coversStart(word, start)) continue;
+        for (const entry of posting.keys()) if ((only === undefined || only.has(entry.contentHash)) && !known.has(chunkKey(entry))) found.add(entry);
+      }
+      return [...found].filter(({ contentHash, ordinal }) => {
+        const text = phraseOf(chunk(contentHash, ordinal)?.text ?? '');
+        return patterns.every((pattern) => pattern.test(text));
+      });
+    },
     add(contentHash: string, chunks: readonly Chunk[]): void {
       const analyzed = chunks.map((chunk) => ({ chunk, tokens: tokenizer.tokens(chunk.text) }));
       const generation = randomUUID();
@@ -176,12 +225,6 @@ export function openTextIndex(options: { readonly ledger: Ledger; readonly token
       unload(contentHash);
       generations.delete(contentHash);
       return true;
-    },
-    withAllWords(query: string, only?: ReadonlySet<string>): ReadonlySet<string> {
-      const [first, ...others] = [...new Set(tokenizer.tokens(query))].map((token) => postings.get(token));
-      if (first === undefined) return new Set();
-      const matched = [...first.keys()].filter((entry) => (only === undefined || only.has(entry.contentHash)) && others.every((posting) => posting?.has(entry) === true));
-      return new Set(matched.map(chunkKey));
     },
     search(query: string, searchOptions: { readonly limit?: number; readonly only?: ReadonlySet<string> } = {}): readonly TextHit[] {
       const { limit = DEFAULT_LIMIT, only } = searchOptions;
