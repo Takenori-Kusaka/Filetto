@@ -1,0 +1,72 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 134,
+  "title": "docs: F-007 検索の準備の知らせと、初見の評価の改善の仕様と計画を起案する",
+  "body": "## 対応タスク\n\nF-007(検索の準備の知らせと、初見の評価で見つかった点の改善)の機能仕様と実装計画。G-2 と G-4 の判定の対象。\n\n## 変更の概要\n\n- `specs/F-007/spec.md`: 受入基準 33 件\n- `specs/F-007/plan.md`: 5 タスク\n- `docs/defect-ledger.md`: 初見の評価で見つかった不具合 5 件を、DF-007〜DF-011 として足した\n- `docs/scope-adjustments.md`: F-007 を SC-P へ足す案\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - `spec-lint`: 検出 0 件\n> - 基準 11・12 の境は、見本の 46 件の索引に対し、質問 60 件(AI の担い手が作ったもの)で測った値から決めた。別の文書では確かめていない\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR3\n\n確定した者: 区分は、文書だけの変更として AI の担い手が書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: setup\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "docs/f007-spec",
+  "merge_commit_sha": "d836260ea55f2517fb252c669fee7504aacaa5b4",
+  "head_sha": "99ab17c4bdab7c10745128ff6d489823fe8a2819",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2027-01-01T07:37:04Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2027-01-01T07:37:15Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 164454860801,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2027-01-01T07:36:42Z",
+      "head_sha": "99ab17c4bdab7c10745128ff6d489823fe8a2819",
+      "runs": [
+        {
+          "id": 53107776343,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [
+    {
+      "author_association": "OWNER",
+      "body": "G-2: 通過\r\n確認した項目: 判定者が基準の項目ごとに書いた確認は無い(下の写しのとおり、質問への回答で判定した)\r\n引き受けた前提: F-007 前提1。仕様の「前提」の表のとおり\r\n\r\n---\r\n\r\n**この判定は、判定者(価値責任者の席の責任者 Takenori Kusaka)が質問のツール(AskUserQuestion)への回答で行ったものです。AI の担い手(Claude Code のセッション)が、質問の文と選ばれた回答を写しています。** AI の判断ではありません(構成の `guard.performerRecord: true`)。回答の日: 2027-01-01。選択肢に AI の担い手の推奨は付けていません。\r\n\r\n- 質問(要旨): 「【G-2 要件合意: F-007 の受入基準 33 件】…(1) アップロードの直後から「準備中」と数え、5 秒以内に読み取りを始める。…(2) 検索は「言葉が一致」と「近い内容」を分けて示す。文書に無い話題では「見つかりません」と出す。(3)「置き換える」の後の「元に戻す」で、元のファイルも戻す。(4) 評価の使い勝手の指摘 17 件は、すべて対象に入れた。…「見つかりません」の判定は完全ではありません。…答えの無い質問 28 件のうち 19 件で「見つかりません」になり、残り 9 件は…断って結果を出します。答えの在る質問 32 件のうち 1 件は、誤って「見つかりません」になります。入れないもの: 一部の PDF で括弧が「ï」になる文字化け、OS の通知やメール、AWS で動かす構成。この基準をすべて満たしても、作りたかったものにならない場合はありませんか。」 — 選択肢: G-2: 通過 / 差し戻し\r\n- 回答(原文): 「G-2: 通過」\r\n- **版について**: 回答の時点の版は、この PR の最初のコミットです。その後に AI の担い手が、同時に受けた方針の回答「求められたときだけ返す」を写すため、基準 3・10・12 に「指定の付いた」を書き足しました。ほかの基準は変えていません。\r\n",
+      "commit_id": "99ab17c4bdab7c10745128ff6d489823fe8a2819",
+      "id": 6581900384,
+      "state": "COMMENTED",
+      "submitted_at": "2027-01-01T07:36:02Z",
+      "user": {
+        "id": 22556919,
+        "login": "Takenori-Kusaka",
+        "type": "User"
+      },
+      "edited_by": null
+    },
+    {
+      "author_association": "OWNER",
+      "body": "G-4: 通過\r\n確認した項目: 判定者が基準の項目ごとに書いた確認は無い(下の写しのとおり、質問への回答で判定した)\r\n\r\n---\r\n\r\n**この判定は、判定者(価値責任者の席の責任者 Takenori Kusaka)が質問のツール(AskUserQuestion)への回答で行ったものです。AI の担い手(Claude Code のセッション)が、質問の文と選ばれた回答を写しています。** AI の判断ではありません(構成の `guard.performerRecord: true`)。回答の日: 2027-01-01。選択肢に AI の担い手の推奨は付けていません。\r\n\r\n- 質問(要旨): 「【G-4 機能仕様承認: F-007 の実装計画(5 タスク)】…Task-1 置いたファイルをすぐ準備中にし、状態を返す / Task-2 検索の「一致」と「近い内容」の区別 / Task-3 部品(コア)へ準備の状態と、置き換えをまとめた「元に戻す」を足す / Task-4 画面の知らせと検索結果の見せ方 / Task-5 操作の不具合と使い勝手の改善、3 つのブラウザの試験。33 件の基準は、どれか 1 つのタスクに対応します。終わったら、無知な別セッションの再評価と、crit での受入テストをしていただく計画です。」 — 選択肢: G-4: 通過 / 差し戻し\r\n- 回答(原文): 「G-4: 通過」\r\n- **版について**: 回答の時点の版は、この PR の最初のコミットです。その後に AI の担い手が、同時に受けた方針の回答「求められたときだけ返す」を写すため、基準 3・10・12 に「指定の付いた」を書き足しました。ほかの基準は変えていません。\r\n",
+      "commit_id": "99ab17c4bdab7c10745128ff6d489823fe8a2819",
+      "id": 6581900617,
+      "state": "COMMENTED",
+      "submitted_at": "2027-01-01T07:36:04Z",
+      "user": {
+        "id": 22556919,
+        "login": "Takenori-Kusaka",
+        "type": "User"
+      },
+      "edited_by": null
+    }
+  ],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
