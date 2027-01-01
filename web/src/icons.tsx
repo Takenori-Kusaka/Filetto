@@ -43,7 +43,13 @@ export const EntryIcon = ({ entry, size = 16 }: { entry: Pick<FileEntry, 'name' 
 
 /** 中身の縮小表示。作れないファイルは絵のアイコン */
 export function Thumbnail({ entry, size }: { entry: FileEntry; size: number }): ReactNode {
-  const [failed, setFailed] = useState(false);
-  if (failed || entry.id === undefined || entry.kind !== 'file' || pictureOf(entry.name) === null) return <EntryIcon entry={entry} size={size} />;
-  return <img className="thumbnail" src={thumbnailUrl(entry.id)} alt="" loading="lazy" draggable={false} onError={() => setFailed(true)} />;
+  const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  if (state === 'failed' || entry.id === undefined || entry.kind !== 'file' || pictureOf(entry.name) === null) return <EntryIcon entry={entry} size={size} />;
+  // 隠すと loading="lazy" が読み込みを始めないので、できるまでは透明にして重ねる
+  return (
+    <span className="thumbnail" data-state={state}>
+      {state === 'loading' && <EntryIcon entry={entry} size={size} />}
+      <img src={thumbnailUrl(entry.id)} alt="" loading="lazy" draggable={false} onLoad={() => setState('ready')} onError={() => setState('failed')} />
+    </span>
+  );
 }

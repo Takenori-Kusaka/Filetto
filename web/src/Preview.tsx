@@ -1,10 +1,11 @@
 // 右のウィンドウ。選んだファイルの中身(プレビュー)と、選んだ項目の情報(詳細)
-import { Button, Link } from '@fluentui/react-components';
+import { Button, Dialog, DialogSurface, DialogTitle, Link } from '@fluentui/react-components';
+import { DismissRegular, ZoomInRegular, ZoomOutRegular } from '@fluentui/react-icons';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { FileEntry } from '@filetto/core';
 import { useFilettoStore } from '@filetto/react';
-import { client, contentUrl, pdfUrl, readText } from './client';
+import { client, contentUrl, isCurrent, pdfUrl, readText, TEXT_LENGTH } from './client';
 import { EntryIcon } from './icons';
 import { errorText, MESSAGES, reasonText } from './messages';
 import { dateOf, parentOf, pictureOf, placeName, sizeOf, typeOf } from './names';
@@ -13,15 +14,18 @@ import type { DrawResult, KnownLocation } from './original';
 
 /** 文字を読める細かさで描くための、幅の下限 */
 const MINIMUM_WIDTH = 320;
+/** 窓の全体で見せるときに描く幅。400% に拡大しても字を読める */
+const LARGE_WIDTH = 1600;
+const ZOOMS = [50, 75, 100, 125, 150, 200, 300, 400] as const;
 
 /** 原本(PDF のページか画像)を描く。描いている間に対象が替わったら、結果を捨てる */
-export function Original({ url, location, label, onResult }: { url: string; location: KnownLocation; label: string; onResult: (result: DrawResult) => void }): ReactNode {
+export function Original({ url, location, label, width, onResult }: { url: string; location: KnownLocation; label: string; /** 省略は、置いた場所の幅 */ width?: number; onResult: (result: DrawResult) => void }): ReactNode {
   const holder = useRef<HTMLDivElement>(null);
   const latest = useRef(onResult);
   latest.current = onResult;
   useEffect(() => {
     let live = true;
-    void drawOriginal(url, location, { label, width: Math.max(MINIMUM_WIDTH, holder.current?.clientWidth ?? 0) }).then((result) => {
+    void drawOriginal(url, location, { label, width: width ?? Math.max(MINIMUM_WIDTH, holder.current?.clientWidth ?? 0) }).then((result) => {
       if (!live) return;
       if (result.status === 'drawn') {
         holder.current?.replaceChildren(result.figure);
@@ -32,7 +36,7 @@ export function Original({ url, location, label, onResult }: { url: string; loca
     return () => {
       live = false;
     };
-  }, [url, location, label]);
+  }, [url, location, label, width]);
   return <div ref={holder} />;
 }
 
@@ -55,14 +59,17 @@ function TextPreview({ id }: { id: string }): ReactNode {
   if (text === '') return <p className="quiet">まだ読み取っている途中か、文字の無いファイルです</p>;
   return (
     <>
-      <p className="quiet">文字だけを表示しています</p>
+      <p className="quiet">{[...text].length < TEXT_LENGTH ? '文字だけを表示しています' : `文字だけを、先頭の ${TEXT_LENGTH.toLocaleString('ja-JP')} 字まで表示しています`}</p>
       <div className="sheet text">{text}</div>
     </>
   );
 }
 
-/** 呼ぶ側は、ファイルごとに key を替える */
-export function FilePreview({ entry }: { entry: FileEntry & { readonly id: string } }): ReactNode {
+export type StoredFile = FileEntry & { readonly id: string };
+
+/** 呼ぶ側は、ファイルごとに key を替える。isLarge は、窓の全体で見せるとき */
+export function FilePreview({ entry, isLarge = false }: { entry: StoredFile; isLarge?: boolean }): ReactNode {
+  const [zoom, setZoom] = useState<(typeof ZOOMS)[number]>(100);
   const picture = pictureOf(entry.name);
   const [page, setPage] = useState(1);
   const [state, setState] = useState<{ readonly status: 'loading' | 'failed' } | { readonly status: 'drawn'; readonly pages: number }>({ status: 'loading' });
@@ -71,9 +78,17 @@ export function FilePreview({ entry }: { entry: FileEntry & { readonly id: strin
     setPage(to);
     setLocation(wholePage('page-box', to));
   };
+  const step = (by: number): void => setZoom(ZOOMS[ZOOMS.indexOf(zoom) + by] ?? zoom);
   if (picture === null || state.status === 'failed') return <TextPreview id={entry.id} />;
   return (
     <>
+      {isLarge && state.status === 'drawn' && (
+        <div className="zoom" role="group" aria-label="表示の倍率">
+          <Button icon={<ZoomOutRegular />} aria-label="縮小" title="縮小" disabledFocusable={zoom === ZOOMS[0]} onClick={() => step(-1)} />
+          <span>{zoom}%</span>
+          <Button icon={<ZoomInRegular />} aria-label="拡大" title="拡大" disabledFocusable={zoom === ZOOMS.at(-1)} onClick={() => step(1)} />
+        </div>
+      )}
       {picture !== 'image' && state.status === 'drawn' && (
         <div className="pager">
           <Button size="small" disabled={page === 1} onClick={() => turn(page - 1)}>前のページ</Button>
@@ -82,22 +97,56 @@ export function FilePreview({ entry }: { entry: FileEntry & { readonly id: strin
         </div>
       )}
       {state.status === 'loading' && <p className="quiet">{MESSAGES.passageLoading}</p>}
-      <div className="sheet">
-        <Original url={picture === 'office' ? pdfUrl(entry.id) : contentUrl(entry.id)} location={location} label={entry.name} onResult={(result) => setState(result.status === 'drawn' ? { status: 'drawn', pages: result.pages } : { status: 'failed' })} />
+      <div className={isLarge ? 'large' : 'sheet'} style={{ '--zoom': zoom / 100 } as object}>
+        <Original {...(isLarge ? { width: LARGE_WIDTH } : {})} url={picture === 'office' ? pdfUrl(entry.id) : contentUrl(entry.id)} location={location} label={entry.name} onResult={(result) => setState(result.status === 'drawn' ? { status: 'drawn', pages: result.pages } : { status: 'failed' })} />
       </div>
     </>
   );
 }
 
-function Versions({ path }: { path: string }): ReactNode {
+/** 窓の全体を使うプレビュー。Esc か「閉じる」で、元の一覧へ戻る */
+export function FullPreview({ entry, onClose }: { entry: StoredFile; onClose: () => void }): ReactNode {
+  return (
+    <Dialog open onOpenChange={(_event, { open }) => { if (!open) onClose(); }}>
+      <DialogSurface className="full-preview">
+        <div className="full-heads">
+          <DialogTitle action={null}>{entry.name}</DialogTitle>
+          <Button appearance="subtle" icon={<DismissRegular />} aria-label={MESSAGES.close} title={`${MESSAGES.close} (Esc)`} onClick={onClose} />
+        </div>
+        <FilePreview entry={entry} isLarge />
+      </DialogSurface>
+    </Dialog>
+  );
+}
+
+function Versions({ entry: { path, id, size } }: { entry: FileEntry }): ReactNode {
   const [list] = useState(() => client.createVersionList());
   const { versions, loading, error } = useFilettoStore(list);
-  useEffect(() => void list.load(path), [list, path]);
+  /** いまの内容と同じバージョン。null は、確かめている途中 */
+  const [current, setCurrent] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    void list.load(path).then(async () => {
+      let same = '';
+      // 同じ内容は 1 つのハッシュになるので、大きさの合うものだけを、ハッシュごとに 1 回確かめる
+      for (const hash of new Set(list.getState().versions.filter((version) => version.size === size).map((version) => version.contentHash).reverse())) {
+        if (id === undefined || !(await isCurrent(id, hash))) continue;
+        same = hash;
+        break;
+      }
+      if (live) setCurrent(same);
+    });
+    return () => {
+      live = false;
+    };
+  }, [list, path, id, size]);
+  const older = versions.filter((version) => version.contentHash !== current);
   if (error !== null) return <p className="quiet">{errorText(error.code)}</p>;
-  if (versions.length === 0) return <p className="quiet">{loading ? MESSAGES.passageLoading : '保管したバージョンはまだありません'}</p>;
+  if (loading || current === null) return <p className="quiet">{MESSAGES.passageLoading}</p>;
+  if (older.length === 0) return <p className="quiet">以前のバージョンはありません</p>;
   return (
     <ul className="versions" aria-label="以前のバージョン">
-      {[...versions].sort((a, b) => Date.parse(b.savedAt) - Date.parse(a.savedAt)).map((version) => (
+      {[...older].sort((a, b) => Date.parse(b.savedAt) - Date.parse(a.savedAt)).map((version) => (
         <li key={version.versionId}>
           <Link href={list.getContentUrl(version)} download>{dateOf(version.savedAt)}</Link>
           <span>{sizeOf(version.size)}</span>
@@ -130,7 +179,7 @@ export function Details({ entries, folder, count }: { entries: readonly FileEntr
         <dt>更新日時</dt><dd>{dateOf(entry.modifiedAt)}</dd>
         {(entry.readiness === 'pending' || entry.readiness === 'failed') && <><dt>検索</dt><dd>{entry.readiness === 'pending' ? MESSAGES.starting : MESSAGES.unreadable(reasonText(entry.readinessReason))}</dd></>}
       </dl>
-      {isFile && <><h3>以前のバージョン</h3><Versions path={entry.path} /></>}
+      {isFile && <><h3>以前のバージョン</h3><Versions key={`${entry.path} ${entry.modifiedAt}`} entry={entry} /></>}
     </div>
   );
 }

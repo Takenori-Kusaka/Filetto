@@ -39,6 +39,8 @@ export const MESSAGES = {
   remaining: (days: number): string => `残り ${days} 日`,
   restore: (path: string): string => `${path} を復元`,
   restored: (path: string): string => `${path} を復元しました`,
+  restoredMany: (count: number): string => `${count} 個の項目を復元しました`,
+  noPlace: (place: string): string => `「${place}」は見つかりません`,
   restoreConflict: (path: string): string => `同じ名前のファイルが在るため復元できません: ${path}`,
   /** 誤りのコード → 文言。表に無いコードは unknownError を出す */
   errors: {

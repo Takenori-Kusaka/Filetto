@@ -168,6 +168,7 @@ async function drawImage(data: ArrayBuffer, positions: readonly Position[]): Pro
 function figureOf({ canvas, areas }: Drawing, label: string): HTMLElement {
   const figure = document.createElement('div');
   figure.className = 'figure';
+  figure.style.setProperty('--natural', `${canvas.width}px`);
   canvas.setAttribute('role', 'img');
   canvas.setAttribute('aria-label', label);
   const marks = document.createElementNS(SVG, 'svg');

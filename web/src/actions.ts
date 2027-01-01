@@ -83,11 +83,14 @@ async function transferEach(how: Transfer, plans: readonly Plan[], ask: (names: 
   return { message: arrived.length === 0 ? '' : `${whatOf(arrived)} を${verb}`, problem: [problem, problemsOf(items)].filter((text) => text !== '').join('、'), arrived };
 }
 
-export function place(how: 'copy' | 'move', sources: readonly Source[], folder: string, ask: (names: readonly string[]) => Promise<Answer>): Promise<Outcome> {
+export async function place(how: 'copy' | 'move', sources: readonly Source[], folder: string, ask: (names: readonly string[]) => Promise<Answer>): Promise<Outcome> {
   const plans = sources.map(({ path, kind }) => ({ kind, from: path, to: join(folder, nameOf(path)) }));
-  const isInside = plans.some((plan) => plan.kind === 'directory' && (folder === plan.from || folder.startsWith(`${plan.from}/`)));
-  if (isInside) return Promise.resolve({ ...NOTHING, problem: errorText('into-itself') });
-  return transfer(how, how === 'move' ? plans.filter((plan) => plan.from !== plan.to) : plans, ask);
+  // 自分の中へ入るものだけを外し、残りは行う
+  const isInside = (plan: (typeof plans)[number]): boolean => plan.kind === 'directory' && (folder === plan.from || folder.startsWith(`${plan.from}/`));
+  const problem = plans.filter(isInside).map((plan) => `${nameOf(plan.from)}: ${errorText('into-itself')}`).join('、');
+  const ready = plans.filter((plan) => !isInside(plan) && (how === 'copy' || plan.from !== plan.to));
+  const outcome = ready.length === 0 ? NOTHING : await transfer(how, ready, ask);
+  return { ...outcome, problem: [problem, outcome.problem].filter((text) => text !== '').join('、') };
 }
 
 /** PC から選ばれたもの。path は、選んだフォルダーからの相対パス */
@@ -118,7 +121,11 @@ export async function createFolder(folder: string): Promise<Outcome> {
   return { message: arrivedOf(items).length === 0 ? '' : 'フォルダーを作成しました', problem: problemsOf(items), arrived: arrivedOf(items) };
 }
 
+/** 名前ではなく、場所の指定として読まれるもの。サーバーは別の誤り(範囲の外)を返すので、先に見分ける */
+const NOT_A_NAME = /^[A-Za-z]:|[\\/]/;
+
 export async function rename(entry: Source, name: string): Promise<Outcome> {
+  if (NOT_A_NAME.test(name)) return { ...NOTHING, problem: errorText('invalid-name') };
   await operations.move([{ from: entry.path, to: join(parentOf(entry.path), name), kind: entry.kind }]);
   const { items } = operations.getState();
   return { message: arrivedOf(items).length === 0 ? '' : '名前を変更しました', problem: problemsOf(items), arrived: arrivedOf(items) };

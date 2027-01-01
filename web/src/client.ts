@@ -35,10 +35,27 @@ export const contentUrl = (id: string): string => `${BASE}/api/documents/${encod
 export const pdfUrl = (id: string): string => `${BASE}/api/documents/${encodeURIComponent(id)}/pdf`;
 export const thumbnailUrl = (id: string): string => `${BASE}/api/documents/${encodeURIComponent(id)}/thumbnail`;
 
+/**
+ * その版が、いまの内容と同じか。分からなければ false。
+ * 内容や文字を読むと利用の記録に残るので、記録に残らない表示用の PDF で尋ねる。PDF を作れない形式でも、版の違いは先に判定される
+ */
+export async function isCurrent(id: string, revision: string): Promise<boolean> {
+  try {
+    const response = await fetch(`${pdfUrl(id)}?revision=${encodeURIComponent(revision)}`);
+    if (response.ok) void response.body?.cancel();
+    return response.ok || ((await response.json()) as { error: { code: string } }).error.code === 'no-preview';
+  } catch {
+    return false;
+  }
+}
+
+/** 1 回に読む字数。サーバーの上限の既定より少なくする */
+export const TEXT_LENGTH = 4000;
+
 /** 読み取った文字の先頭。まだ無ければ空文字 */
 export async function readText(id: string): Promise<string> {
   try {
-    const response = await fetch(`${BASE}/api/documents/${encodeURIComponent(id)}/text?start=0&length=4000`);
+    const response = await fetch(`${BASE}/api/documents/${encodeURIComponent(id)}/text?start=0&length=${TEXT_LENGTH}`);
     return response.ok ? ((await response.json()) as { text: string }).text : '';
   } catch {
     return '';

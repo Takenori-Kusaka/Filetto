@@ -35,11 +35,11 @@ function Items({ commands }: { commands: Commands }): ReactNode {
 const checkedOf = (commands: Commands): Record<string, string[]> => ({ checked: commands.flatMap((command) => (command !== '-' && command.checked === true ? [command.label] : [])) });
 
 /** 押すとメニューの開くボタン */
-export function MenuButton({ label, icon, commands, disabled = false, compact = false }: { label: string; icon: ReactElement; commands: Commands; disabled?: boolean; compact?: boolean }): ReactNode {
+export function MenuButton({ label, icon, commands, disabled = false, compact = false, isOn = false }: { label: string; icon: ReactElement; commands: Commands; disabled?: boolean; compact?: boolean; isOn?: boolean }): ReactNode {
   return (
     <Menu checkedValues={checkedOf(commands)}>
       <MenuTrigger disableButtonEnhancement>
-        <ToolbarButton icon={icon} disabled={disabled} aria-label={label} title={label}>
+        <ToolbarButton appearance={isOn ? 'primary' : 'subtle'} icon={icon} disabled={disabled} aria-label={label} title={label}>
           {!compact && (
             <span className="with-chevron">
               {label}

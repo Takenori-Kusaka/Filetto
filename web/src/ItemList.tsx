@@ -1,9 +1,9 @@
 // 項目の一覧。詳細は Fluent UI の DataGrid、一覧と大アイコンは List で描く。
 // 選択の決まり(Ctrl・Shift・矢印)はエクスプローラーに合わせて、ここで持つ
-import { createTableColumn, DataGrid, DataGridBody, DataGridCell, DataGridHeader, DataGridHeaderCell, DataGridRow, Input, List, ListItem } from '@fluentui/react-components';
+import { createTableColumn, DataGrid, DataGridBody, DataGridCell, DataGridHeader, DataGridHeaderCell, DataGridRow, Field, Input, List, ListItem } from '@fluentui/react-components';
 import type { TableColumnSizingOptions } from '@fluentui/react-components';
 import { ClockRegular, WarningRegular } from '@fluentui/react-icons';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import type { DragEvent, KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import type { FileEntry } from '@filetto/core';
 import { startDrag } from './dragging';
@@ -26,12 +26,12 @@ export const selectOnly = (...paths: readonly string[]): Selection => ({ paths: 
 const COLUMNS: readonly (readonly [SortKey, string])[] = [['name', '名前'], ['date', '更新日時'], ['type', '種類'], ['size', 'サイズ']];
 // 並べ替えは sortEntries が済ませる。比べる関数は、見出しを押せる列だと Fluent UI へ伝えるためだけに渡す(引数の数を見ている)
 const TABLE_COLUMNS = COLUMNS.map(([columnId, label]) => createTableColumn<FileEntry>({ columnId, compare: (_a, _b) => 0, renderHeaderCell: () => label }));
-const SIZES: TableColumnSizingOptions = {
-  name: { idealWidth: 280, defaultWidth: 280, minWidth: 80 },
-  date: { idealWidth: 140, defaultWidth: 140, minWidth: 60 },
-  type: { idealWidth: 160, defaultWidth: 160, minWidth: 60 },
-  size: { idealWidth: 80, defaultWidth: 80, minWidth: 50 },
-};
+/** 列の幅(画素)と、窓が狭いときに縮めてよい下限。日時とサイズの下限は、字の幅の広い書体(Segoe UI の無い OS)でも切れない幅 */
+const WIDTHS: Readonly<Record<SortKey, readonly [number, number]>> = { name: [264, 80], date: [140, 138], type: [160, 90], size: [80, 80] };
+/** 利用者が変えた列の幅 */
+export type Widths = Map<SortKey, number>;
+const sizesOf = (widths: Widths): TableColumnSizingOptions =>
+  Object.fromEntries(COLUMNS.map(([key]) => [key, { idealWidth: widths.get(key) ?? WIDTHS[key][0], defaultWidth: widths.get(key) ?? WIDTHS[key][0], minWidth: WIDTHS[key][1] }]));
 
 /** 矢印は onKeyDown が選択と一緒に動かすので、List に付く矢印の移動を外す */
 const OWN_KEYS = { 'data-tabster': undefined };
@@ -47,13 +47,16 @@ export interface ItemListProps {
   readonly onOpen: (entry: FileEntry) => void;
   readonly onContextMenu: (event: MouseEvent, entry: FileEntry) => void;
   readonly renaming: string | null;
-  /** 名前の編集の終わり。取り消しは null */
-  readonly onRename: (entry: FileEntry, name: string | null) => void;
+  /** 名前の編集の終わり。取り消しは null。変えられなければ、その理由を返す(編集を続ける) */
+  readonly onRename: (entry: FileEntry, name: string | null) => Promise<string>;
+  /** 列の幅の覚え書き。ほかの場所へ移っても同じものを渡す */
+  readonly widths: Widths;
   readonly cut: ReadonlySet<string>;
   readonly dropOn: (folder: string) => object;
 }
 
-export function ItemList({ entries, layout, sort, onSort, selection, onSelect, onOpen, onContextMenu, renaming, onRename, cut, dropOn }: ItemListProps): ReactNode {
+export function ItemList({ entries, layout, sort, onSort, selection, onSelect, onOpen, onContextMenu, renaming, onRename, widths, cut, dropOn }: ItemListProps): ReactNode {
+  const [sizes] = useState(() => sizesOf(widths));
   const holder = useRef<HTMLDivElement>(null);
   /** Tab で入る行 */
   const entrance = entries.some((entry) => entry.path === selection.focus) ? selection.focus : (entries[0]?.path ?? null);
@@ -162,8 +165,9 @@ export function ItemList({ entries, layout, sort, onSort, selection, onSelect, o
         sortState={{ sortColumn: sort.by, sortDirection: sort.down ? 'descending' : 'ascending' }}
         onSortChange={(_event, { sortColumn, sortDirection }) => onSort({ by: sortColumn as SortKey, down: sortDirection === 'descending' })}
         resizableColumns
-        resizableColumnsOptions={{ autoFitColumns: false }}
-        columnSizingOptions={SIZES}
+        resizableColumnsOptions={{ autoFitColumns: true }}
+        columnSizingOptions={sizes}
+        onColumnResize={(_event, { columnId, width }) => widths.set(columnId as SortKey, width)}
       >
         <DataGridHeader>
           <DataGridRow>{({ renderHeaderCell }) => <DataGridHeaderCell>{renderHeaderCell()}</DataGridHeaderCell>}</DataGridRow>
@@ -187,16 +191,22 @@ function ReadinessMark({ entry: { readiness, readinessReason } }: { entry: FileE
   return <span className="mark" role="img" aria-label={text} title={text}>{readiness === 'pending' ? <ClockRegular /> : <WarningRegular />}</span>;
 }
 
-function NameEditor({ entry, onDone }: { entry: FileEntry; onDone: (name: string | null) => void }): ReactNode {
+function NameEditor({ entry, onDone }: { entry: FileEntry; onDone: (name: string | null) => Promise<string> }): ReactNode {
+  const [problem, setProblem] = useState('');
   /** Enter か Esc で終えた後の、フォーカスが外れた出来事を数えない */
   const isDone = useRef(false);
   const finish = (name: string | null): void => {
     if (isDone.current) return;
     isDone.current = true;
-    onDone(name);
+    void onDone(name).then((reason) => {
+      if (reason === '') return;
+      isDone.current = false;
+      setProblem(reason);
+    });
   };
   const stop = (event: MouseEvent): void => event.stopPropagation();
   return (
+    <Field className="name-field" validationState={problem === '' ? 'none' : 'error'} validationMessage={problem === '' ? null : problem}>
     <Input
       className="name-editor"
       size="small"
@@ -215,5 +225,6 @@ function NameEditor({ entry, onDone }: { entry: FileEntry; onDone: (name: string
         if (event.key === 'Escape') finish(null);
       }}
     />
+    </Field>
   );
 }

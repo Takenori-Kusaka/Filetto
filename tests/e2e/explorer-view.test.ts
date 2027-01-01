@@ -37,6 +37,7 @@ import {
   pathsOf,
   pdf,
   place,
+  placeTabsOf,
   png,
   previewOf,
   searchFieldOf,
@@ -128,7 +129,7 @@ describe.each(BROWSERS)('エクスプローラーの領域と表示 × $engine',
       expect((await pathsOf(page)).at(-1)).toBe('readme.txt');
       await expectPlace(page, '');
       for (const folder of ['', 'docs', 'empty', 'list', 'pictures']) await expect.poll(() => folderNameOf(page, folder).isVisible(), { ...WAIT, message: `木の「${folder}」` }).toBe(true);
-      expect(await page.getByRole('tab').allInnerTexts().then((names) => names.map(squeeze))).toEqual(['書類']);
+      expect(await placeTabsOf(page).allInnerTexts().then((names) => names.map(squeeze))).toEqual(['書類']);
       expect(squeeze(await footerOf(page).innerText())).toContain('5 個の項目');
       expect(squeeze(await footerOf(page).innerText())).not.toContain('選択');
       expect(await alertText(page)).toBe('');
