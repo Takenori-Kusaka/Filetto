@@ -7,4 +7,4 @@ export type { Tokenizer } from './tokenizer.js';
 export { openVectorIndex } from './vector-index.js';
 export type { SharedVectorIndex, VectorHit, VectorIndex } from './vector-index.js';
 export { openHybridSearch } from './hybrid-search.js';
-export type { HybridSearch, SearchHit } from './hybrid-search.js';
+export type { HybridSearch, HybridSearchOptions, Judgement, Match, SearchHit } from './hybrid-search.js';

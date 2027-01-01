@@ -1,19 +1,40 @@
 /** 全文検索と埋め込みの点を統合した検索(F-002 基準20・37) */
 import type { Embedder } from '../embed/index.js';
-import type { TextHit, TextIndex } from './text-index.js';
+import { chunkKey } from './text-index.js';
+import type { SharedTextIndex, TextHit, TextIndex } from './text-index.js';
 import type { VectorHit, VectorIndex } from './vector-index.js';
 
 /** score は統合した点(0〜1) */
 export type SearchHit = TextHit;
 
+/** words: 検索語の言葉をすべて含む / meaning: 意味が近いか、言葉の一部だけを含む */
+export type Match = 'words' | 'meaning';
+
+export interface Judgement {
+  /** すべての言葉を含む箇所が無く、意味もあまり近くない結果だけを返した */
+  readonly weak: boolean;
+  readonly match: (hit: { readonly contentHash: string; readonly ordinal: number }) => Match;
+}
+
+export interface HybridSearchOptions {
+  readonly limit?: number;
+  readonly only?: ReadonlySet<string>;
+  /** その回の結果に、埋め込みを使えなかったときに呼ぶ */
+  readonly onTextOnly?: () => void;
+  /** 結果を返す前に 1 回呼ぶ */
+  readonly onJudged?: (judgement: Judgement) => void;
+}
+
 export interface HybridSearch {
-  /** onTextOnly は、その回の結果に埋め込みを使えなかったときに呼ぶ */
-  search(query: string, options?: { readonly limit?: number; readonly only?: ReadonlySet<string>; readonly onTextOnly?: () => void }): Promise<readonly SearchHit[]>;
+  search(query: string, options?: HybridSearchOptions): Promise<readonly SearchHit[]>;
 }
 
 const DEFAULT_LIMIT = 20;
 /** 全文検索から受け取る候補の数。多くの文書に出る語でも、点の低いチャンクの本文まで読まないようにする */
 const TEXT_CANDIDATES = 200;
+/** 類似度の最高値がこれに満たなければ、文書に無い話題とみなす。2 つの境は見本の 46 件で測った(specs/F-007/spec.md の背景) */
+const UNRELATED_BELOW = 0.3;
+const WEAK_BELOW = 0.4;
 
 interface Candidate {
   readonly contentHash: string;
@@ -23,7 +44,8 @@ interface Candidate {
 }
 
 export function openHybridSearch(options: {
-  readonly text: TextIndex;
+  /** withAllWords の無い索引では、一致の判定をしない */
+  readonly text: TextIndex & Partial<Pick<SharedTextIndex, 'withAllWords'>>;
   /** 使えないとき(モデルを取得できなかったなど)は渡さない。全文検索だけで返す */
   readonly vectors?: { readonly index: VectorIndex; readonly embedder: Pick<Embedder, 'embedQuery'> };
   readonly weights: { readonly text: number; readonly vector: number };
@@ -43,21 +65,31 @@ export function openHybridSearch(options: {
   };
 
   return Object.freeze({
-    async search(query: string, searchOptions: { readonly limit?: number; readonly only?: ReadonlySet<string>; readonly onTextOnly?: () => void } = {}): Promise<readonly SearchHit[]> {
+    async search(query: string, searchOptions: HybridSearchOptions = {}): Promise<readonly SearchHit[]> {
       if (query.trim() === '') return [];
       const { limit = DEFAULT_LIMIT, only } = searchOptions;
       const byVector = await vectorHits(query, only);
       if (byVector === undefined) searchOptions.onTextOnly?.();
+
+      const matched = text.withAllWords?.(query, only);
+      // どちらも点の高い順に並んでいる
+      const nearest = matched === undefined || matched.size > 0 ? undefined : byVector?.[0]?.score;
+      const unrelated = nearest !== undefined && nearest < UNRELATED_BELOW;
+      searchOptions.onJudged?.({
+        weak: nearest !== undefined && !unrelated && nearest < WEAK_BELOW,
+        match: (hit) => (matched?.has(chunkKey(hit)) === true ? 'words' : 'meaning'),
+      });
+      if (unrelated) return [];
+
       const byText = text.search(query, { limit: Math.max(limit, TEXT_CANDIDATES), ...(only === undefined ? {} : { only }) });
 
       const candidates = new Map<string, Candidate>();
       const candidate = (hit: { readonly contentHash: string; readonly ordinal: number }): Candidate => {
-        const key = `${hit.contentHash}:${hit.ordinal}`;
+        const key = chunkKey(hit);
         let found = candidates.get(key);
         if (found === undefined) candidates.set(key, (found = { contentHash: hit.contentHash, ordinal: hit.ordinal, text: 0, vector: 0 }));
         return found;
       };
-      // どちらも点の高い順に並んでいる
       const highestText = byText[0]?.score ?? 0;
       for (const hit of byText) candidate(hit).text = hit.score / highestText;
       if (byVector !== undefined && byVector.length > 0) {

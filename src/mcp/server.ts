@@ -2,7 +2,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import { z } from 'zod';
 import type { Retention } from '../config/retention.js';
-import { DocumentError, isSearchable, MAXIMUM_QUERY_LENGTH, MAXIMUM_SEARCH_LIMIT } from '../documents/index.js';
+import { DocumentError, isSearchable, MAXIMUM_QUERY_LENGTH, MAXIMUM_SEARCH_LIMIT, SEARCH_INCLUDES } from '../documents/index.js';
 import type { DocumentErrorCode, Documents } from '../documents/index.js';
 import { MoveError } from '../files/index.js';
 import type { FileMover } from '../files/index.js';
@@ -147,14 +147,18 @@ export function createMcpServer(deps: McpDeps): McpServer {
       inputSchema: {
         query: z.string().describe(`検索語。${MAXIMUM_QUERY_LENGTH} 字まで`),
         limit: z.number().int().min(1).max(MAXIMUM_SEARCH_LIMIT).optional().describe('候補の件数。省略は 10'),
+        include: z
+          .array(z.enum(SEARCH_INCLUDES))
+          .optional()
+          .describe("足す項目。'match' で、候補ごとの match(words は検索語の言葉をすべて含む、meaning は近い内容)と、ぴったりの文書が無いことを示す weak を返す"),
       },
       annotations: { readOnlyHint: true },
     },
-    async ({ query, limit }): Promise<ToolResult> => {
+    async ({ query, limit, include }): Promise<ToolResult> => {
       if (deps.documents === undefined) return unavailable();
       if (!isSearchable(query)) return fail('invalid-request', `検索語は、空白だけではない ${MAXIMUM_QUERY_LENGTH} 字までの文字列にしてください`);
       try {
-        return succeed(await deps.documents.search(query, limit === undefined ? {} : { limit }));
+        return succeed(await deps.documents.search(query, { limit, include }));
       } catch (error) {
         return failureOf(error);
       }

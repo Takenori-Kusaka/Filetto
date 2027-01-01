@@ -5,6 +5,7 @@ import { SourceNotFoundError } from '../storage/index.js';
 import type { SourceEntry, SourceRoot } from '../storage/index.js';
 import type { FileKeys } from '../files/index.js';
 import type { Ingestion, UnprocessedFile } from '../ingest/index.js';
+import type { Judgement, Match } from '../index/index.js';
 import type { NoteMessages } from '../config/note-messages.js';
 import type { DocumentHit } from '../ingest/index.js';
 import type { Body } from './body.js';
@@ -30,6 +31,8 @@ export interface DocumentCandidate {
   /** 一致した部分の、原本内の場所 */
   readonly location: Location;
   readonly notes: readonly Note[];
+  /** include に 'match' が在るときだけ */
+  readonly match?: Match;
 }
 
 export interface SearchResult {
@@ -41,6 +44,8 @@ export interface SearchResult {
   readonly failed: number;
   /** 未処理と失敗のファイル(path の昇順)。設定した件数まで */
   readonly unprocessed: readonly UnprocessedFile[];
+  /** include に 'match' が在るときだけ。検索語の言葉をすべて含む箇所が無く、意味もあまり近くない */
+  readonly weak?: boolean;
   readonly hits: readonly DocumentCandidate[];
 }
 
@@ -77,9 +82,17 @@ export class DocumentError extends Error {
   }
 }
 
+/** 求められたときだけ応答に足す項目の組 */
+export const SEARCH_INCLUDES = ['match'] as const;
+
+export interface SearchOptions {
+  readonly limit?: number | undefined;
+  readonly include?: readonly (typeof SEARCH_INCLUDES)[number][] | undefined;
+}
+
 export interface Documents {
   /** 点の高い順。limit の省略は 10 */
-  search(query: string, options?: { readonly limit?: number }): Promise<SearchResult>;
+  search(query: string, options?: SearchOptions): Promise<SearchResult>;
   /** 抽出テキスト。start(0 始まり)から length 字。revision を渡すと、いまの内容の版と違うときに 'changed' */
   readText(id: string, options?: { readonly start?: number; readonly length?: number; readonly revision?: string }): Promise<DocumentText>;
   /** 原本。抽出の状態に依らず返す。purpose が 'preview' なら、表示用の内容を作るための読み出しで、取得の記録に数えない */
@@ -181,9 +194,11 @@ export function openDocuments(options: {
     async view(id: string): Promise<void> {
       await locate(id);
     },
-    async search(query: string, { limit = DEFAULT_LIMIT }: { readonly limit?: number } = {}): Promise<SearchResult> {
+    async search(query: string, { limit = DEFAULT_LIMIT, include = [] }: SearchOptions = {}): Promise<SearchResult> {
       let mode: SearchResult['mode'] = 'hybrid';
-      const { hits } = await ingestion.search.search(query, { limit, onTextOnly: () => (mode = 'text-only') });
+      const judged: Judgement[] = [];
+      const { hits } = await ingestion.search.search(query, { limit, onTextOnly: () => (mode = 'text-only'), onJudged: (judgement) => judged.push(judgement) });
+      const judgement = include.includes('match') ? judged[0] : undefined;
       const unprocessed = ingestion.unprocessed();
       const describe = describer();
       const pending = unprocessed.filter((file) => file.reason === 'pending').length;
@@ -193,7 +208,15 @@ export function openDocuments(options: {
         pending,
         failed: unprocessed.length - pending,
         unprocessed: unprocessed.slice(0, options.unprocessedLimit),
-        hits: hits.map((hit) => ({ text: hit.text, score: hit.score, revision: hit.contentHash, files: hit.paths.map(fileOf), ...describe(hit) })),
+        ...(judgement === undefined ? {} : { weak: judgement.weak }),
+        hits: hits.map((hit) => ({
+          text: hit.text,
+          score: hit.score,
+          revision: hit.contentHash,
+          files: hit.paths.map(fileOf),
+          ...describe(hit),
+          ...(judgement === undefined ? {} : { match: judgement.match(hit) }),
+        })),
       };
     },
   });

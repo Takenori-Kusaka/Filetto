@@ -793,6 +793,8 @@ export interface paths {
                     q: string;
                     /** @description 候補の件数(1〜100)。省略は 10 */
                     limit?: string;
+                    /** @description 応答に足す項目。'match' で、候補ごとの match と、全体の weak を返す */
+                    include?: "match";
                 };
                 header?: never;
                 path?: never;
@@ -1467,6 +1469,8 @@ export interface components {
                 /** @description 'pending' は処理待ち。ほかは失敗の種別 */
                 reason: string;
             }[];
+            /** @description include=match のときだけ。検索語の言葉をすべて含む箇所が無く、意味もあまり近くない */
+            weak?: boolean;
             hits: components["schemas"]["SearchHit"][];
         };
         SearchHit: {
@@ -1476,6 +1480,11 @@ export interface components {
             revision: string;
             files: components["schemas"]["DocumentFile"][];
             location: components["schemas"]["Location"];
+            /**
+             * @description include=match のときだけ。words は検索語の言葉をすべて含む。meaning は意味が近いか、言葉の一部だけを含む
+             * @enum {string}
+             */
+            match?: "words" | "meaning";
             notes: components["schemas"]["Note"][];
         };
         DocumentFile: {

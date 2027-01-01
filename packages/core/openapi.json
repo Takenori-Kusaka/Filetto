@@ -338,6 +338,10 @@
               ]
             }
           },
+          "weak": {
+            "type": "boolean",
+            "description": "include=match のときだけ。検索語の言葉をすべて含む箇所が無く、意味もあまり近くない"
+          },
           "hits": {
             "type": "array",
             "items": {
@@ -375,6 +379,14 @@
           },
           "location": {
             "$ref": "#/components/schemas/Location"
+          },
+          "match": {
+            "type": "string",
+            "enum": [
+              "words",
+              "meaning"
+            ],
+            "description": "include=match のときだけ。words は検索語の言葉をすべて含む。meaning は意味が近いか、言葉の一部だけを含む"
           },
           "notes": {
             "type": "array",
@@ -1373,6 +1385,19 @@
             "required": false,
             "description": "候補の件数(1〜100)。省略は 10",
             "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "match"
+              ],
+              "description": "応答に足す項目。'match' で、候補ごとの match と、全体の weak を返す"
+            },
+            "required": false,
+            "description": "応答に足す項目。'match' で、候補ごとの match と、全体の weak を返す",
+            "name": "include",
             "in": "query"
           }
         ],

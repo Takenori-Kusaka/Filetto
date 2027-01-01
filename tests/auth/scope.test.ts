@@ -430,7 +430,7 @@ const ROUTES: Readonly<Record<string, Probe | 'open'>> = {
     },
     inside: (world) => get(`/api/versions/${encodeURIComponent(world.versionOf('営業/x.txt'))}?${query({ path: '営業/x.txt' })}`),
   },
-  'GET /api/search': { params: ['limit', 'q'], pairs: none, inside: () => search('insideword', 5) },
+  'GET /api/search': { params: ['include', 'limit', 'q'], pairs: none, inside: () => search('insideword', 5) },
   'GET /api/documents/{id}/text': {
     params: ['id', 'length', 'revision', 'start'],
     pairs: (world) => reads(world, ranged('text'), [{}, { start: 0, length: 1 }, { start: 100_000 }, { revision: 'another' }]),
@@ -472,7 +472,7 @@ const TOOLS: Readonly<Record<string, Probe>> = {
     inside: (world) => tool('restore_file', { id: world.trashed.get('営業/戻す2.txt') }),
   },
   list_trash: { params: [], pairs: none, inside: () => tool('list_trash', {}) },
-  search_documents: { params: ['limit', 'query'], pairs: none, inside: () => tool('search_documents', { query: 'insideword' }) },
+  search_documents: { params: ['include', 'limit', 'query'], pairs: none, inside: () => tool('search_documents', { query: 'insideword' }) },
   read_document: {
     params: ['id', 'length', 'revision', 'start'],
     pairs: (world) => reads(world, (id, range = {}) => tool('read_document', { id, ...range }), [{}, { start: 0, length: 1 }, { start: 100_000 }, { revision: 'another' }]),

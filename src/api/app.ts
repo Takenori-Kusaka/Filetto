@@ -26,7 +26,7 @@ import { OutsideRootError, SourceNotFoundError } from '../storage/index.js';
 import type { SourceRoot } from '../storage/index.js';
 import { isWithin } from '../support/paths.js';
 import { describeTrash, TrashError } from '../trash/index.js';
-import { DocumentError, isSearchable, MAXIMUM_QUERY_LENGTH } from '../documents/index.js';
+import { DocumentError, isSearchable, MAXIMUM_QUERY_LENGTH, SEARCH_INCLUDES } from '../documents/index.js';
 import type { DocumentErrorCode, Documents } from '../documents/index.js';
 import { PreviewError } from '../preview/index.js';
 import type { Previews } from '../preview/index.js';
@@ -477,6 +477,10 @@ const searchRoute = createRoute({
         .regex(/^([1-9][0-9]?|100)$/)
         .optional()
         .openapi({ param: { name: 'limit', in: 'query' }, description: '候補の件数(1〜100)。省略は 10' }),
+      include: z
+        .enum(SEARCH_INCLUDES)
+        .optional()
+        .openapi({ param: { name: 'include', in: 'query' }, description: "応答に足す項目。'match' で、候補ごとの match と、全体の weak を返す" }),
     }),
   },
   responses: {
@@ -491,6 +495,7 @@ const searchRoute = createRoute({
               pending: z.number().openapi({ description: '未処理のファイルの数' }),
               failed: z.number().openapi({ description: '抽出に失敗したファイルの数' }),
               unprocessed: z.array(z.object({ path: z.string(), reason: z.string().openapi({ description: "'pending' は処理待ち。ほかは失敗の種別" }) })),
+              weak: z.boolean().optional().openapi({ description: 'include=match のときだけ。検索語の言葉をすべて含む箇所が無く、意味もあまり近くない' }),
               hits: z.array(
                 z
                   .object({
@@ -499,6 +504,10 @@ const searchRoute = createRoute({
                     revision: z.string().openapi({ description: '内容の版。内容が変わると変わる。ファイルの識別子ではない' }),
                     files: z.array(z.object({ id: z.string(), name: z.string(), path: z.string() }).openapi('DocumentFile')),
                     location: LocationSchema,
+                    match: z
+                      .enum(['words', 'meaning'])
+                      .optional()
+                      .openapi({ description: 'include=match のときだけ。words は検索語の言葉をすべて含む。meaning は意味が近いか、言葉の一部だけを含む' }),
                     notes: z.array(z.object({ code: z.enum(['unreadable', 'glyph-remaining']), message: z.string(), location: LocationSchema }).openapi('Note')),
                   })
                   .openapi('SearchHit'),
@@ -884,8 +893,8 @@ export function createApp(deps: AppDeps): Hono {
   api.openapi(searchRoute, async (c) => {
     const { documents } = partsOf(c);
     if (documents === undefined) return documentsUnavailable(c) as never;
-    const { q, limit } = c.req.valid('query');
-    const result = await documents.search(q, limit === undefined ? {} : { limit: Number(limit) });
+    const { q, limit, include } = c.req.valid('query');
+    const result = await documents.search(q, { ...optional('limit', limit === undefined ? undefined : Number(limit)), ...optional('include', include === undefined ? undefined : [include]) });
     return c.json(result as never, 200) as never;
   });
 
