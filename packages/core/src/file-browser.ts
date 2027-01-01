@@ -107,7 +107,12 @@ function listingOf(body: unknown): { path: string; entries: readonly FileEntry[]
   return { path: candidate.path, entries: candidate.entries as FileEntry[] };
 }
 
-export function createFileBrowser(call: ApiCall): FileBrowser {
+export interface FileBrowserOptions {
+  /** true なら、ファイルごとに検索できるか(entries[].readiness)も取得する */
+  readonly readiness?: boolean;
+}
+
+export function createFileBrowser(call: ApiCall, { readiness = false }: FileBrowserOptions = {}): FileBrowser {
   const store = createStore<FileBrowserState>({ path: '', entries: [], loading: false, error: null, selectedPath: null });
   const update = store.update;
   /** 最後に始めた取得の番号。遅れて届いた古い応答で上書きしないために使う */
@@ -120,7 +125,7 @@ export function createFileBrowser(call: ApiCall): FileBrowser {
     latest += 1;
     const ticket = latest;
     update({ loading: true });
-    const result = await call('GET', `/api/files?path=${encodeURIComponent(path)}`);
+    const result = await call('GET', `/api/files?path=${encodeURIComponent(path)}${readiness ? '&include=readiness' : ''}`);
     if (ticket !== latest) return;
     if (!result.ok) {
       update({ loading: false, error: { code: result.code } });

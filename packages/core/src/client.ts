@@ -1,10 +1,12 @@
 import type { components } from './api-types.js';
 import { createDocumentSearch } from './search.js';
-import type { DocumentSearch } from './search.js';
+import type { DocumentSearch, DocumentSearchOptions } from './search.js';
 import { createFileBrowser } from './file-browser.js';
-import type { FileBrowser } from './file-browser.js';
+import type { FileBrowser, FileBrowserOptions } from './file-browser.js';
 import { createFileOperations } from './file-operations.js';
 import type { FileOperations } from './file-operations.js';
+import { createReadiness } from './readiness.js';
+import type { Readiness, ReadinessOptions } from './readiness.js';
 import { createTrash } from './trash.js';
 import type { Trash } from './trash.js';
 import { createVersionList } from './version-list.js';
@@ -33,9 +35,10 @@ export interface FilettoError {
 export type FileEntry = Readonly<components['schemas']['Entry']>;
 
 export interface FilettoClient {
-  createFileBrowser(): FileBrowser;
+  createFileBrowser(options?: FileBrowserOptions): FileBrowser;
   createTrash(): Trash;
-  createDocumentSearch(): DocumentSearch;
+  createDocumentSearch(options?: DocumentSearchOptions): DocumentSearch;
+  createReadiness(options?: ReadinessOptions): Readiness;
   createFileOperations(): FileOperations;
   createVersionList(): VersionList;
   /**
@@ -145,9 +148,10 @@ export function createFilettoClient(options: FilettoClientOptions): FilettoClien
 
   return {
     fetchContent,
-    createFileBrowser: () => createFileBrowser(call),
+    createFileBrowser: (browserOptions) => createFileBrowser(call, browserOptions),
     createTrash: () => createTrash(call),
-    createDocumentSearch: () => createDocumentSearch(call, base),
+    createDocumentSearch: (searchOptions) => createDocumentSearch(call, base, searchOptions),
+    createReadiness: (readinessOptions) => createReadiness(call, readinessOptions),
     createFileOperations: () => createFileOperations(call, upload),
     createVersionList: () => createVersionList(call, base),
   };

@@ -30,7 +30,10 @@ const problemsOf = (items: readonly FileOperationItem[]): string =>
   items.filter((item) => item.status === 'failed').map((item) => `${nameOf(item.path)}: ${errorText(item.error?.code)}`).join('、');
 const arrivedOf = (items: readonly FileOperationItem[]): string[] => items.filter((item) => item.status === 'done').map((item) => item.to ?? item.path);
 
-async function transfer(how: Transfer, plans: readonly Plan[], ask: (names: readonly string[]) => Promise<Answer>): Promise<Outcome> {
+/** 置き換えるときの、ごみ箱へ入れる操作と置く操作を、「元に戻す」の 1 回分にする */
+const transfer = (...input: Parameters<typeof transferEach>): Promise<Outcome> => operations.group(() => transferEach(...input));
+
+async function transferEach(how: Transfer, plans: readonly Plan[], ask: (names: readonly string[]) => Promise<Answer>): Promise<Outcome> {
   const taken = new Map<string, Map<string, FileEntry['kind']>>();
   for (const folder of new Set(plans.map((plan) => parentOf(plan.to)))) taken.set(folder, new Map((await listFolder(folder)).map((entry) => [entry.name, entry.kind])));
   const namesAt = (path: string): Map<string, FileEntry['kind']> => taken.get(parentOf(path)) ?? new Map();
