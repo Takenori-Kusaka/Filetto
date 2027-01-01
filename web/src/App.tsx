@@ -1,10 +1,11 @@
 // 同梱の画面の全体。タブと、タブが分け合うもの(操作・切り取った項目・フォルダーの木・知らせ)を持つ
 import { Button, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle, FluentProvider, Tab, TabList, webDarkTheme, webLightTheme } from '@fluentui/react-components';
 import { AddRegular, DismissRegular } from '@fluentui/react-icons';
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
+import type { FileEntry } from '@filetto/core';
 import type { Answer, Outcome } from './actions';
-import { loadFolders, operations, trash } from './client';
+import { loadFolders, operations, readiness, trash } from './client';
 import type { Folder } from './client';
 import { FolderIcon } from './icons';
 import { ROOT_NAME } from './names';
@@ -34,11 +35,30 @@ export function App(): ReactNode {
   const [question, setQuestion] = useState<{ readonly names: readonly string[]; readonly answer: (answer: Answer) => void } | null>(null);
 
   const say = useCallback((text: string, trouble = ''): void => setNews({ notice: text, problem: trouble }), []);
+  const canPrepare = useRef(false);
+  const askReadiness = useCallback((): void => {
+    if (canPrepare.current) void readiness.refresh();
+  }, []);
+  // 文書を読み取らない構成のサーバーは、ファイルに readiness を付けない。そのときは準備の状態を聞かない
+  const onListed = useCallback((entries: readonly FileEntry[]): void => {
+    const files = entries.filter((entry) => entry.kind === 'file');
+    canPrepare.current ||= files.length === 0 || files.some((entry) => entry.readiness !== undefined);
+    askReadiness();
+  }, [askReadiness]);
   const readAround = useCallback((): void => {
     void loadFolders().then(setFolders);
     void trash.load();
-  }, []);
-  useEffect(readAround, [readAround]);
+    askReadiness();
+  }, [askReadiness]);
+  useEffect(() => {
+    readAround();
+    // ほかのアプリが置いたファイルには、この画面へ戻ったときに気付く
+    window.addEventListener('focus', askReadiness);
+    return () => {
+      window.removeEventListener('focus', askReadiness);
+      readiness.stop();
+    };
+  }, [readAround, askReadiness]);
   const reload = useCallback((): void => {
     readAround();
     setVersion((now) => now + 1);
@@ -52,7 +72,7 @@ export function App(): ReactNode {
     return outcome;
   }, [say, reload]);
   const ask = useCallback((names: readonly string[]): Promise<Answer> => new Promise((resolve) => setQuestion({ names, answer: (answer) => { setQuestion(null); resolve(answer); } })), []);
-  const shared: Shared = { folders, clip, setClip, notice, problem, say, perform, ask, version, reload };
+  const shared: Shared = { folders, clip, setClip, notice, problem, say, perform, ask, version, reload, onListed };
 
   const openTab = (start: string): void => {
     const id = Math.max(...tabs.map((tab) => tab.id)) + 1;

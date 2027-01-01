@@ -34,7 +34,7 @@ export type Files = Readonly<Record<string, string | Uint8Array>>;
 // --- The server
 
 /** The text of a file is its content; a PDF and an image have a place on them, and a `.bin` has no text */
-function extractionOf(name: string, content: Uint8Array): ExtractionResult {
+export function extractionOf(name: string, content: Uint8Array): ExtractionResult {
   if (name.endsWith('.bin')) return { status: 'failed', reason: 'error', message: 'no text on purpose', durationMs: 1 };
   if (name.endsWith('.pdf')) return { status: 'ok', segments: [{ text: 'pdfword', position: { kind: 'page-box', page: 1, box: [10, 10, 50, 50] } }], usedOcr: false, durationMs: 1 };
   if (name.endsWith('.png')) return { status: 'ok', segments: [{ text: 'pngword', position: { kind: 'image-quad', points: [0, 0, 10, 0, 10, 10, 0, 10] } }], usedOcr: true, durationMs: 1 };
@@ -62,8 +62,8 @@ function fakeParts(): IngestionParts {
 }
 
 export interface Site {
-  /** Starts a server that hands out the built screen */
-  start(files: Files, env?: Readonly<Record<string, string>>): Promise<Stack>;
+  /** Starts a server that hands out the built screen. `parts` take the place of the fakes of the same name */
+  start(files: Files, env?: Readonly<Record<string, string>>, parts?: IngestionParts): Promise<Stack>;
   /** Closes every server that was started, and removes the built screen */
   close(): Promise<void>;
 }
@@ -75,8 +75,8 @@ export async function openSite(): Promise<Site> {
   fs.writeFileSync(path.join(siteDir, 'index.html'), '');
   const stacks: Stack[] = [];
   return {
-    async start(files, env = {}) {
-      const stack = await startStack({ siteDir, files, env: { FILETTO_UI_PATH: uiDir, ...env }, ingestion: { parts: fakeParts(), scanIntervalMs: 100 } });
+    async start(files, env = {}, parts = {}) {
+      const stack = await startStack({ siteDir, files, env: { FILETTO_UI_PATH: uiDir, ...env }, ingestion: { parts: { ...fakeParts(), ...parts }, scanIntervalMs: 100 } });
       stacks.push(stack);
       return stack;
     },

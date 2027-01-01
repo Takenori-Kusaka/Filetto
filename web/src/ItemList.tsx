@@ -2,11 +2,13 @@
 // 選択の決まり(Ctrl・Shift・矢印)はエクスプローラーに合わせて、ここで持つ
 import { createTableColumn, DataGrid, DataGridBody, DataGridCell, DataGridHeader, DataGridHeaderCell, DataGridRow, Input, List, ListItem } from '@fluentui/react-components';
 import type { TableColumnSizingOptions } from '@fluentui/react-components';
+import { ClockRegular, WarningRegular } from '@fluentui/react-icons';
 import { useRef } from 'react';
 import type { DragEvent, KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import type { FileEntry } from '@filetto/core';
 import { startDrag } from './dragging';
 import { EntryIcon, Thumbnail } from './icons';
+import { MESSAGES, reasonText } from './messages';
 import { dateOf, kilobytes, stemLength, typeOf } from './names';
 import type { Sort, SortKey } from './names';
 
@@ -123,7 +125,7 @@ export function ItemList({ entries, layout, sort, onSort, selection, onSelect, o
     },
     ...(entry.kind === 'directory' ? dropOn(entry.path) : {}),
   });
-  const nameOf = (entry: FileEntry): ReactNode => (renaming === entry.path ? <NameEditor entry={entry} onDone={(name) => onRename(entry, name)} /> : <span className="label" title={entry.name}>{entry.name}</span>);
+  const nameOf = (entry: FileEntry): ReactNode => (renaming === entry.path ? <NameEditor entry={entry} onDone={(name) => onRename(entry, name)} /> : <><span className="label" title={entry.name}>{entry.name}</span><ReadinessMark entry={entry} /></>);
 
   if (layout !== 'details') {
     const isIcons = layout === 'icons';
@@ -176,6 +178,13 @@ export function ItemList({ entries, layout, sort, onSort, selection, onSelect, o
       </DataGrid>
     </div>
   );
+}
+
+/** まだ検索できないファイルにだけ付ける印 */
+function ReadinessMark({ entry: { readiness, readinessReason } }: { entry: FileEntry }): ReactNode {
+  if (readiness !== 'pending' && readiness !== 'failed') return null;
+  const text = readiness === 'pending' ? MESSAGES.starting : MESSAGES.unreadable(reasonText(readinessReason));
+  return <span className="mark" role="img" aria-label={text} title={text}>{readiness === 'pending' ? <ClockRegular /> : <WarningRegular />}</span>;
 }
 
 function NameEditor({ entry, onDone }: { entry: FileEntry; onDone: (name: string | null) => void }): ReactNode {

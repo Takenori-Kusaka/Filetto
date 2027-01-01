@@ -355,7 +355,7 @@ describe.each(BROWSERS)('エクスプローラーのタブ・メニュー・右�
       await page.getByRole('search').getByRole('button', { name: '検索', exact: true }).click();
 
       const results = page.getByRole('list', { name: '見つかった箇所', exact: true });
-      await expect.poll(async () => squeeze((await page.getByRole('status').allInnerTexts()).join(' ')), WAIT).toContain('2 件見つかりました');
+      await expect.poll(async () => squeeze((await page.getByRole('status').allInnerTexts()).join(' ')), WAIT).toContain('2 つの文書、2 か所');
       const itemFor = (relative: string): Locator => results.getByRole('listitem').filter({ hasText: relative });
       expect([await itemFor('docs/a.txt').count(), await itemFor('docs/b.txt').count()]).toEqual([1, 1]);
       expect(await itemsOf(page).isVisible()).toBe(false);

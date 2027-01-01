@@ -439,10 +439,11 @@ async function openSession(browser: Browser, stack: Stack): Promise<Session> {
   return { stack, context, page, consoleErrors, calls };
 }
 
+/** In these files, every document is found in one place */
 async function search(page: Page, query: string, count: number): Promise<void> {
   await searchboxOf(page).fill(query);
   await searchButtonOf(page).click();
-  await expect.poll(() => visibleTexts(page, 'status'), WAIT).toEqual([`${count} 件見つかりました`]);
+  await expect.poll(() => visibleTexts(page, 'status'), WAIT).toEqual([`${count} つの文書、${count} か所`]);
   await expect.poll(() => hitsOf(page).count(), WAIT).toBe(count);
 }
 
@@ -666,11 +667,11 @@ describe.each(BROWSERS)('参照実装の検索と該当箇所 × $engine', ({ en
       expect(callsTo(session, SEARCHES)).toEqual([]);
 
       await page.keyboard.press('Enter');
-      await expect.poll(() => visibleTexts(page, 'status'), WAIT).toEqual(['5 件見つかりました']);
+      await expect.poll(() => visibleTexts(page, 'status'), WAIT).toEqual(['5 つの文書、5 か所']);
       expect(await hitsOf(page).count()).toBe(5);
       // The hits stand in the place of the items
       expect(await itemsOf(page).isVisible()).toBe(false);
-      expect(callsTo(session, SEARCHES)).toEqual(['GET /api/search?q=common']);
+      expect(callsTo(session, SEARCHES)).toEqual(['GET /api/search?q=common&include=match']);
 
       await searchboxOf(page).fill('nosuchword');
       await searchButtonOf(page).click();
@@ -981,7 +982,7 @@ describe.each(BROWSERS)('参照実装の検索と該当箇所 × $engine', ({ en
       await tabTo(page, searchboxOf(page));
       await page.keyboard.type('orderword');
       await page.keyboard.press('Enter');
-      await expect.poll(() => visibleTexts(page, 'status'), WAIT).toEqual(['1 件見つかりました']);
+      await expect.poll(() => visibleTexts(page, 'status'), WAIT).toEqual(['1 つの文書、1 か所']);
 
       const excerpt = excerptOf(page, 'orderword');
       const heading = 'letter.docx の2番目の段落';
