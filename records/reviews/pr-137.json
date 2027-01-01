@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 137,
+  "title": "fix: 読み取り待ちのファイルを消すとサーバーが応答しなくなるのを直す(F-007)",
+  "body": "## 対応タスク\n\nF-007 Task-1 の不具合の修正。受入基準 2\n\n## 変更の概要\n\n読み取り待ちの先頭のファイルを削除・移動すると、サーバーが応答しなくなる不具合を直す。F-007 Task-1(#136)で入った。出荷した版には入っていない。\n\n- 一覧(catalog)の `next()` は、ファイルの無くなった内容が列の先頭に在ると `undefined` を返していた。いっぽう `pendingCount()` は後ろのファイルを数えるので、取り込みの繰り返しが待ち時間なしで回り続けた\n- `next()` が、ファイルの在る処理待ちの先頭を返すようにした。数える条件と同じになる\n\n**見つけ方**: F-007 Task-5 の画面の試験を書いた別のエージェントが、「置き換える」と削除の試験で見つけた。AI による検出で、独立レビュー(G-6)ではない。\n\n**テスト**: 一覧の単体 2 件と、別のプロセスのサーバーを使う 2 件を足した。サーバーが固まっても 20 秒で打ち切る。直しを外すと 3 件が落ちる(移動の 1 件は、直しが無くても通る)。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - 全体のテストが通過(自己修正のループの終了時と、push の前の検査で実行)\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR1\n\n確定した者: 区分は、公開のインタフェースの動きに関わる変更としてとして AI の担い手が書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-007 / Task-1\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "fix/f007-pending-loop",
+  "merge_commit_sha": "0a1f9e15a3814ef17e53460738a62a5a7977982f",
+  "head_sha": "2fc012e130cb37dc90972c30b09fd713d71b5c9a",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2027-01-01T10:15:41Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2027-01-01T10:15:51Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 164506372557,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2027-01-01T10:15:23Z",
+      "head_sha": "2fc012e130cb37dc90972c30b09fd713d71b5c9a",
+      "runs": [
+        {
+          "id": 53122952756,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
