@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 143,
+  "title": "test: 列の幅の試験を、幅が落ち着くまで測り直すようにする(F-006)",
+  "body": "## 対応タスク\n\nF-006 Task-5 の試験の測り方の修正。受入基準 25\n\n## 変更の概要\n\nときどき落ちる既存の試験 1 件の、測り方を直す。製品のコードは変えない。\n\n- `tests/e2e/explorer-view.test.ts`「列の境を動かすと、見出しと中身の幅が変わり、並びは変わらない」(F-006 基準 25): 中身と見出しの幅の差を、1 回だけでなく、ほかの確認と同じ待ち時間の中で測り直す。「4 画素より小さい」という基準と、確かめる内容は変えない\n\n**理由**: 幅がまだ変わっている途中に、2 つの幅を別々の時点で測っていた。全体の試験で 1 回、3 つのブラウザで 12 回ずつ流したときに 1 回落ちた(差は 10 画素と 30 画素で、毎回違った)。幅がそろわない不具合が在れば、直した後も落ちる。\n\n**価値責任者の回答**(2027-01-01、Takenori Kusaka): 「同じ原因の試験も直す」。選択肢の説明は「動いている途中に 1 回だけ測っている試験がほかに見つかったら、基準と確かめる内容を変えずに、同じ方法で直す。直した試験の一覧を PR に載せる」。\n\n**ほかの試験**: `tests/e2e/` の、位置と大きさを測っている所を調べた。main の試験で同じ原因のものは、上の 1 件だけだった。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - 直した後、3 つのブラウザで 6 回ずつ流し、すべて通過\n> - 全体のテストが、push の前の検査で通過\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR1\n\n確定した者: 区分は、既存の試験の変更として AI の担い手が書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-006 / Task-5\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "chore/e2e-settled-measures",
+  "merge_commit_sha": "3b745822812e7715793e3cc21f3228d9ab0130a0",
+  "head_sha": "307d1402b48d91e080d3c246c73bd4e7b9191e63",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2027-01-01T11:53:54Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2027-01-01T11:54:05Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 164538865772,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2027-01-01T11:53:41Z",
+      "head_sha": "307d1402b48d91e080d3c246c73bd4e7b9191e63",
+      "runs": [
+        {
+          "id": 53133376005,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
