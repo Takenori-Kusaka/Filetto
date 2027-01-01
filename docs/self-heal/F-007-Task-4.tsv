@@ -1,0 +1,5 @@
+日時	操作	機能	タスク	反復	内容
+2027-01-01T10:46:00.206Z	start	F-007	Task-4	0	
+2027-01-01T10:52:53.963Z	stop-refused	F-007	Task-4	0	test failed
+2027-01-01T11:03:50.646Z	stop-refused	F-007	Task-4	0	test failed
+2027-01-01T11:32:00.069Z	stop	F-007	Task-4	0	pass

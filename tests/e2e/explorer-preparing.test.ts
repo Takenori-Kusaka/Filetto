@@ -72,7 +72,7 @@ describe.each(BROWSERS)('準備の間の検索の知らせ × $engine', ({ engin
 
       await answerSearches(page, true, [HIT]);
       await searchFor(page, 'second');
-      await expectNotice(page, '1 件見つかりました');
+      await expectNotice(page, '1 つの文書、1 か所');
 
       await answerSearches(page, false, []);
       await searchFor(page, 'third');

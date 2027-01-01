@@ -6,7 +6,7 @@ import type { FileEntry } from '@filetto/core';
 import { useFilettoStore } from '@filetto/react';
 import { client, contentUrl, pdfUrl, readText } from './client';
 import { EntryIcon } from './icons';
-import { errorText, MESSAGES } from './messages';
+import { errorText, MESSAGES, reasonText } from './messages';
 import { dateOf, parentOf, pictureOf, placeName, sizeOf, typeOf } from './names';
 import { drawOriginal } from './original';
 import type { DrawResult, KnownLocation } from './original';
@@ -128,6 +128,7 @@ export function Details({ entries, folder, count }: { entries: readonly FileEntr
         {isFile && <><dt>サイズ</dt><dd>{sizeOf(entry.size)}</dd></>}
         <dt>ファイルの場所</dt><dd>{parentOf(entry.path) === '' ? placeName('') : parentOf(entry.path)}</dd>
         <dt>更新日時</dt><dd>{dateOf(entry.modifiedAt)}</dd>
+        {(entry.readiness === 'pending' || entry.readiness === 'failed') && <><dt>検索</dt><dd>{entry.readiness === 'pending' ? MESSAGES.starting : MESSAGES.unreadable(reasonText(entry.readinessReason))}</dd></>}
       </dl>
       {isFile && <><h3>以前のバージョン</h3><Versions path={entry.path} /></>}
     </div>

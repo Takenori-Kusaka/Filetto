@@ -9,6 +9,8 @@ export const client = createFilettoClient({ baseUrl: BASE });
 /** ゴミ箱と操作は、どのタブからも同じものを見る */
 export const trash = client.createTrash();
 export const operations = client.createFileOperations();
+/** 検索できるようになるのを待っているファイルの数。これも 1 つを分け合う */
+export const readiness = client.createReadiness();
 
 /** フォルダーの中の一覧を 1 回だけ取得する。取得できなければ空 */
 export async function listFolder(path: string): Promise<readonly FileEntry[]> {

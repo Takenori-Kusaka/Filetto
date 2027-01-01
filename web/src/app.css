@@ -44,6 +44,9 @@ body { margin: 0; overflow: hidden; }
 .file-icon[data-mark]::after { content: attr(data-mark); position: absolute; left: 4%; top: 44%; width: 73%; height: 37%; display: grid; place-items: center; font-size: .27em; font-weight: 700; color: #fff; }
 .file-icon[data-mark='W']::after, .file-icon[data-mark='X']::after, .file-icon[data-mark='P']::after { width: 52%; font-size: .31em; }
 .name-cell svg { flex: none; }
+.mark { flex: none; display: inline-flex; color: var(--colorNeutralForeground3); }
+.search-view .content { padding-top: 8px; }
+.search-view p { margin: 4px 8px; }
 .name-cell span, .content [role='gridcell'] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .content .number { width: 100%; text-align: right; }
 .columns { display: flex; flex-flow: column wrap; align-content: flex-start; height: calc(100vh - 190px); padding-top: 8px !important; }
@@ -65,6 +68,9 @@ li.trash-row:hover { background: var(--colorNeutralBackground1Hover); }
 .hits > li > svg { flex: none; }
 .hits > li > div { min-width: 0; flex: 1; }
 .hits strong { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.hits > li { cursor: pointer; }
+.place { padding: 6px 0; }
+.place + .place { border-top: 1px dashed var(--colorNeutralStroke2); }
 .hits button { display: block; width: 100%; margin: 4px 0; padding: 6px 8px; font: inherit; color: inherit; text-align: left; cursor: pointer; background: none; border: 1px solid transparent; border-radius: 4px; }
 .hits .excerpt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; padding-block: 0; }
 .hits .hit-note { color: var(--colorNeutralForeground2); }
@@ -77,6 +83,7 @@ li.trash-row:hover { background: var(--colorNeutralBackground1Hover); }
 .pane-actions, .pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
 .sheet { background: #fff; color: #1b1b1b; box-shadow: var(--shadow4); user-select: text; }
 .sheet.text { padding: 20px 24px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.8; }
+.excerpt mark { background: #ffe48a; color: #1b1b1b; }
 .sheet mark { background: #ffe48a; color: inherit; }
 .figure { position: relative; }
 .figure canvas { display: block; width: 100%; height: auto; }

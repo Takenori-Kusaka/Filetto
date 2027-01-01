@@ -10,7 +10,7 @@ import type { FileEntry, TrashItem } from '@filetto/core';
 import { useFilettoStore } from '@filetto/react';
 import * as actions from './actions';
 import type { Answer, Outcome, Picked, Source } from './actions';
-import { client, contentUrl, operations, trash } from './client';
+import { client, contentUrl, operations, readiness, trash } from './client';
 import type { Folder } from './client';
 import { ContextMenu, MenuButton } from './commands';
 import type { Command, Commands } from './commands';
@@ -23,7 +23,7 @@ import { errorText, MESSAGES, searchErrorText } from './messages';
 import { extensionOf, nameOf, parentOf, placeName, ROOT_NAME, sizeOf, sortEntries, typeOf } from './names';
 import type { Sort, SortKey } from './names';
 import { Details, FilePreview } from './Preview';
-import { SearchView } from './SearchView';
+import { documentsOf, SearchView } from './SearchView';
 import { TrashView } from './TrashView';
 
 type Place = { readonly at: 'folder'; readonly path: string } | { readonly at: 'search'; readonly words: string } | { readonly at: 'trash' };
@@ -49,6 +49,8 @@ export interface Shared {
   /** 変わるたびに読み直す */
   readonly version: number;
   readonly reload: () => void;
+  /** タブが最初の一覧を読み終えた */
+  readonly onListed: (entries: readonly FileEntry[]) => void;
 }
 
 const SORT_NAMES: readonly (readonly [SortKey, string])[] = [['name', '名前'], ['date', '更新日時'], ['type', '種類'], ['size', 'サイズ']];
@@ -60,12 +62,13 @@ const mimeOf = (name: string): string => ({ pdf: 'application/pdf', png: 'image/
 
 export function Workspace({ active, start, shared, onTitle, onOpenTab }: { active: boolean; start: string; shared: Shared; onTitle: (title: string) => void; onOpenTab: (path: string) => void }): ReactNode {
   const { clip, setClip, perform, ask, say, version } = shared;
-  const [browser] = useState(() => client.createFileBrowser());
-  const [search] = useState(() => client.createDocumentSearch());
+  const [browser] = useState(() => client.createFileBrowser({ readiness: true }));
+  const [search] = useState(() => client.createDocumentSearch({ match: true }));
   const files = useFilettoStore(browser);
   const found = useFilettoStore(search);
   const bin = useFilettoStore(trash);
   const work = useFilettoStore(operations);
+  const waiting = useFilettoStore(readiness);
   const [trail, setTrail] = useState<{ readonly places: readonly Place[]; readonly at: number }>({ places: [{ at: 'folder', path: start }], at: 0 });
   const [selection, setSelection] = useState<Selection>(NO_SELECTION);
   const [sort, setSort] = useState<Sort>({ by: 'name', down: false });
@@ -106,7 +109,7 @@ export function Workspace({ active, start, shared, onTitle, onOpenTab }: { activ
         // 続けて検索したときは、最後の検索が終わってから知らせる
         if (state.loading) return;
         if (state.error !== null) say('');
-        else if (state.hits.length > 0) say(MESSAGES.found(state.hits.length));
+        else if (state.hits.length > 0) say(MESSAGES.found(documentsOf(state.hits).length, state.hits.length));
         else say(state.preparing ? MESSAGES.preparing : MESSAGES.notFound(state.query));
       });
     }
@@ -126,7 +129,8 @@ export function Workspace({ active, start, shared, onTitle, onOpenTab }: { activ
   };
   const openFolder = (path: string): void => go({ at: 'folder', path });
   const goUp = inFolder && files.path !== '' ? () => openFolder(parentOf(files.path)) : undefined;
-  useEffect(() => void browser.navigate(start), [browser, start]);
+  const { onListed } = shared;
+  useEffect(() => void browser.navigate(start).then(() => onListed(browser.getState().entries)), [browser, start, onListed]);
   // ほかのタブの操作も含め、変わったら読み直す
   const shownVersion = useRef(version);
   useEffect(() => {
@@ -134,6 +138,21 @@ export function Workspace({ active, start, shared, onTitle, onOpenTab }: { activ
     shownVersion.current = version;
     void browser.refresh();
   }, [browser, version]);
+
+  // 読み終えたものから、一覧の印を外す
+  const isMarked = files.entries.some((entry) => entry.readiness === 'pending');
+  useEffect(() => {
+    if (active && inFolder && isMarked) void browser.refresh();
+  }, [active, inFolder, isMarked, browser, waiting.pending, waiting.failed]);
+  // サーバーの走査の前に一覧へ出たファイルは、準備中の件数に入らない。件数が変わらなくても取り直す。件数の取得に一度失敗していても、ここで追い付く
+  useEffect(() => {
+    if (!active || !inFolder || !isMarked) return;
+    const timer = setInterval(() => {
+      void browser.refresh();
+      void readiness.refresh();
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [active, inFolder, isMarked, browser]);
 
   const title = place.at === 'trash' ? 'ごみ箱' : place.at === 'search' ? `「${place.words}」の検索結果` : placeName(files.path);
   const latestTitle = useRef(onTitle);
@@ -318,7 +337,7 @@ export function Workspace({ active, start, shared, onTitle, onOpenTab }: { activ
   const step = (label: string, keys: string, icon: ReactElement, run: (() => void) | undefined): ReactNode => <Button appearance="subtle" aria-label={label} title={`${label} (${keys})`} icon={icon} disabled={run === undefined} onClick={run} />;
   const crumbs = inFolder ? browser.getBreadcrumbs() : [];
   const problem = shared.problem || (place.at === 'search' ? searchErrorText(found.error?.code) : errorText(place.at === 'folder' ? files.error?.code : bin.errorItemId === null ? bin.error?.code : undefined));
-  const count = inFolder ? entries.length : place.at === 'trash' ? bin.items.length : found.hits.length;
+  const count = inFolder ? entries.length : bin.items.length;
   const sent = work.items.reduce((sum, item) => sum + item.loaded, 0);
   const total = work.items.reduce((sum, item) => sum + item.size, 0);
   const input = (ref: typeof fileInput, label: string, extra: object): ReactNode => (
@@ -383,7 +402,7 @@ export function Workspace({ active, start, shared, onTitle, onOpenTab }: { activ
           <Button className="bin" appearance={place.at === 'trash' ? 'secondary' : 'subtle'} icon={<DeleteRegular />} onClick={() => go({ at: 'trash' })}>ごみ箱</Button>
         </div>
 
-        {place.at === 'search' && <SearchView search={search} />}
+        {place.at === 'search' && <SearchView search={search} onAgain={() => show(place)} />}
         {place.at === 'trash' && <div ref={content} tabIndex={-1} className="content"><TrashView onRestore={(item) => void restore(item)} /></div>}
         {inFolder && (
           <div ref={content} tabIndex={-1} className="content" onContextMenu={(event) => onContextMenu(event)} onClick={(event) => { if ((event.target as Element).closest('[data-path], [role="columnheader"]') === null) setSelection(NO_SELECTION); }} {...dropOn(files.path)}>
@@ -399,11 +418,12 @@ export function Workspace({ active, start, shared, onTitle, onOpenTab }: { activ
       </div>
 
       <footer className="status" role="contentinfo">
-        <span>{count} 個の項目</span>
+        {place.at !== 'search' && <span>{count} 個の項目</span>}
         {some && <span>{chosen.length} 個の項目を選択</span>}
         {chosen.some((entry) => entry.kind === 'file') && <span>{sizeOf(chosen.reduce((sum, entry) => sum + (entry.kind === 'file' ? entry.size : 0), 0))}</span>}
         <span role="status">{active && shared.notice}</span>
         {shared.notice !== '' && inFolder && commands.undo.run !== undefined && <Button size="small" appearance="transparent" onClick={commands.undo.run}>元に戻す</Button>}
+        {(waiting.pending > 0 || waiting.preparing) && <span className="quiet">{waiting.pending > 0 ? MESSAGES.waiting(waiting.pending) : MESSAGES.starting}</span>}
         {work.running && work.kind === 'upload' && <ProgressBar className="progress" aria-label="アップロードの進み具合" value={total === 0 ? 0 : sent / total} />}
         <span role="alert" className="problem">{problem}</span>
       </footer>
