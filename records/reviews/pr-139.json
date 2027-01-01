@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 139,
+  "title": "feat: 検索語の言葉がどの文書にも無いときは 0 件にする(F-007)",
+  "body": "## 対応タスク\n\nF-007 Task-6: 検索語の言葉がどの文書にも無いときは 0 件にする。受入基準 12\n\n## 変更の概要\n\n**受入基準の変更**: 基準 12 へ「検索語を分けた言葉のどれも、見せてよい文書に無いときは 0 件を返す」を足した。2027-01-01 の質問への価値責任者 Takenori Kusaka の回答「規則を足す」による。計画へ Task-6 を足した。\n\n- 類似度の最高値が 0.30 以上 0.40 未満で、検索語の言葉がどの文書にも無ければ 0 件にする。0.30 未満と 0.40 以上の扱いは変わらない\n- 認可の適用中は、範囲の外の文書にだけ在る言葉を「在る」と数えない\n\n**既存のテストの変更**: F-007 Task-2 で足したテストのうち 3 件を、変わった基準 12 に合わせた(2 件は検索語に範囲の中の言葉を足し、1 件は期待値を 0 件に変えた)。別のエージェントが行った。\n\n**残っている弱点**: 言い換えだけの質問で、言葉が 1 つも一致しないときは、正しい結果を消すことがありうる。測定に使った質問は AI の担い手が作った。質問の回答を受けるときに伝えている。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - 全体のテストが通過(自己修正のループの終了時と、push の前の検査で実行)。規則を外すと、関係するテスト 9 件が落ちることを確かめた\n> - 事前の測定(見本の 46 件): 答えの無い質問 28 件のうち 0 件を返すものが 20 件から 24 件に増え、答えの在る 32 件の結果は変わらなかった\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR1\n\n確定した者: 区分は、公開のインタフェースの変更としてとして AI の担い手が書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-007 / Task-6\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "feature/F-007-task-6",
+  "merge_commit_sha": "ed21fee4a3b1dbea48caccf778898a4096718340",
+  "head_sha": "d1c162d0e37e3c24736caba8864818bf982c50aa",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2027-01-01T10:35:22Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2027-01-01T10:36:01Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 164512723088,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2027-01-01T10:35:08Z",
+      "head_sha": "d1c162d0e37e3c24736caba8864818bf982c50aa",
+      "runs": [
+        {
+          "id": 53125218368,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
