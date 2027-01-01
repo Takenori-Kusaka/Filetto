@@ -1,0 +1,49 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 144,
+  "title": "feat: 画面の操作の不具合を直し、使い勝手を改める(F-007)",
+  "body": "## 対応タスク\n\nF-007 Task-5: 画面の、操作の不具合と使い勝手の改善。受入基準 17〜33\n\n## 変更の概要\n\n初見の評価で見つかった、操作の不具合と使い勝手の点を直す(基準 17〜32)。\n\n- 貼り付け: 先が自分自身の中の項目だけを失敗とし、残りを続けて、失敗した項目の名前と理由を出す(DF-008)\n- 名前: `A:?` のような名前に「この名前は使えません」と出す。失敗したら入力を残し、入力欄の下に理由を出す(DF-011)\n- プレビュー: ダブルクリックか Enter で窓の全体に開き、50〜400% に拡大・縮小する。Esc で元の一覧と選択へ戻る\n- 一覧: 絞り込みの件数、幅 1,144 画素で収まる列、列の幅の保持、アドレスバーの「書類」からの場所\n- タブ: 再読み込みで復元する。名前は 1 行で、収まらない分を「…」にする\n- ごみ箱: 新しく削除した順、複数の選択と復元、右クリック\n- 右の領域: 切り替えのタブ、複数選択の数と大きさの合計、「以前のバージョン」からいまの内容と同じ版を除く\n- 部品(コア): `createFileBrowser` の `refresh()` が、先に始めた場所の移動を取り消さないようにした\n\n**既存の試験の変更**: 価値責任者の回答「確かめる基準を保って書き換える」(2027-01-01)による。\n\n| ファイル | 前 → 後 | 根拠の基準 |\n| --- | --- | --- |\n| `explorer-keys` | Enter・ダブルクリックで右のプレビュー → 窓の全体のプレビュー。Esc で戻る | 20 |\n| `explorer-panes`・`explorer-view`(各 2 件) | 画面の全部のタブを数える → 上の「タブ」の中だけを数える | 25 |\n| `explorer-panes`(以前のバージョン) | 内容 2 つで版が 2 つ → 内容 3 つで、いま以外の 2 つ | 29 |\n| `explorer-panes`(変換できない Office) | 空でないことの確かめから「詳細」の文字も除く | 25 |\n| `reference-ui-trash`(残り 1 日) | 再読み込みの後は最上位の一覧 → 元の `docs` の一覧 | 26 |\n\n**試験の分離**: 新しい試験 120 件は、別のエージェントが基準の文から書いた。サーバーが応答しなくなる不具合(#137 で修正済み)と、画面の不具合 3 件を見つけ、製品のコードの側で直した。AI による検出で、独立レビュー(G-6)ではない。\n\n**GitHub の検査で見つけて直した点**: Linux の webkit で、幅 1,144 画素のときに「更新日時」が切れた(基準 24)。Segoe UI の無い OS では字の幅が広いため。試験は変えず、日時の列の下限を 122 → 138 画素、サイズの列の下限を 64 → 80 画素に広げ、名前の列の初めの幅を 280 → 264 画素にした。\n\n**測り方を直した新しい試験**: プレビューの拡大・縮小(`explorer-full-preview`)で、倍率と幅を別々の時点で測っていた所を、そろうまで測り直すようにした。基準(差 3% 未満)は変えていない。\n\n**確かめていない点**: Office の文書の拡大・縮小は、変換済みの PDF を置いて確かめ、LibreOffice での変換は通していない。スクロールバーの色は、計算後の `color-scheme` で確かめた。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - 全体のテストと、chromium・firefox・webkit の試験が通過(自己修正のループの終了時に実行)\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR1\n\n確定した者: 区分は、公開のインタフェースと部品の変更として AI の担い手が書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-007 / Task-5\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "feature/F-007-task-5",
+  "merge_commit_sha": "2aa98cb9d6484535731796c96ed7c2abc28911f4",
+  "head_sha": "f49238e3dbc0056f5b9a834f876f8e1910c115fb",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2027-01-01T12:55:02Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2027-01-01T12:55:39Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 164559637410,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2027-01-01T12:54:51Z",
+      "head_sha": "f49238e3dbc0056f5b9a834f876f8e1910c115fb",
+      "runs": [
+        {
+          "id": 53140089313,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 53140088203,
+          "event": "pull_request",
+          "status": "in_progress",
+          "conclusion": null
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
