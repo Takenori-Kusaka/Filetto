@@ -236,9 +236,11 @@ describe.each(BROWSERS)('検索の準備の知らせ × $engine', ({ engine, typ
       place(stack, folder, { 'sub/': '' });
       const page = await open();
       await openFolder(page, folder);
-      place(stack, folder, { 'fresh.txt': `fresh ${engine}` });
+      // Held, because a slow machine may read the file before the screen shows its mark
+      place(stack, folder, { 'fresh.txt': `hold:${key('fresh')} fresh ${engine}` });
       await buttonOf(page, '最新の情報に更新').click();
       await expect.poll(() => marksOf(page, `${folder}/fresh.txt`), WAIT).toEqual([PENDING]);
+      release(key('fresh'));
 
       const state = async (): Promise<unknown> =>
         ((await (await fetch(`${stack.apiOrigin}/api/files?path=${folder}&include=readiness`)).json()) as { entries: { name: string; readiness?: string }[] }).entries.find(({ name }) => name === 'fresh.txt')?.readiness;
