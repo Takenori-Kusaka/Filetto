@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 136,
+  "title": "feat: 置いたファイルをすぐ準備中にし、準備の状態を返す(F-007)",
+  "body": "## 対応タスク\n\nF-007 Task-1: 置いたファイルをすぐ準備中にし、状態を返す。受入基準 1〜4\n\n## 変更の概要\n\n**実装の方針(段階1)**: 2027-01-01 に Takenori Kusaka が、質問への回答「求められたときだけ返す」で選んだ。\n\n- アップロード・コピー・移動・復元が成功したら、その応答の前に、置いたファイルを一覧へ入れて準備中にする。60 秒ごとの走査を待たない。同じ内容を既に読んでいれば、待たずに検索できる\n- 一覧へ入れられなかったときも、ファイルの操作は成功のまま返し、次の走査が拾う\n- `GET /api/readiness`(新規)は、準備中と読み取れなかったファイルの数を返す。認可の適用中は、見せてよい範囲の数だけを数える\n- `GET /api/files?include=readiness` で、ファイルごとの `readiness` と、読み取れなかった理由を返す。指定が無ければ、応答の項目は変わらない\n\n**既存のテストの変更**: `tests/auth/scope.test.ts` の表へ、`GET /api/readiness` の行と、一覧の引数名 `include` を足した。価値責任者の回答「F-007 の全タスクで、一覧への追加を認める」(2027-01-01)による。\n\n**テストの分離**: 新しいテスト 42 件は、約束だけを渡した別のエージェントが、実装と並行して書いた。走査の前のファイルの移動が準備中にならない不具合など 5 件を見つけ、製品のコードの側で直した。AI による検出で、独立レビュー(G-6)ではない。自己修正のロックは、実装と上の表の追加が済んでから始めた。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - 新しいテスト 42 件と、全体のテストが通過(自己修正のループの終了時と、push の前の検査で実行)\n> - 配布のコンテナの実行環境でアップロードし、落ち着いた状態では約 1 秒、再起動の直後でも起動から約 4 秒で、準備中が 0 件に戻った\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR1\n\n確定した者: 区分は、公開のインタフェースの変更としてとして AI の担い手が書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-007 / Task-1\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "feature/F-007-task-1",
+  "merge_commit_sha": "9b7de1f84541181ebb5eebb4cac99ada90f2fc96",
+  "head_sha": "5b2ea2c00e3545a312fa16bf25e42d0da516ea98",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2027-01-01T08:48:52Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2027-01-01T08:49:03Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 164477883160,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2027-01-01T08:48:35Z",
+      "head_sha": "5b2ea2c00e3545a312fa16bf25e42d0da516ea98",
+      "runs": [
+        {
+          "id": 53112314132,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
