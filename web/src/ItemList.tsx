@@ -26,8 +26,8 @@ export const selectOnly = (...paths: readonly string[]): Selection => ({ paths: 
 const COLUMNS: readonly (readonly [SortKey, string])[] = [['name', '名前'], ['date', '更新日時'], ['type', '種類'], ['size', 'サイズ']];
 // 並べ替えは sortEntries が済ませる。比べる関数は、見出しを押せる列だと Fluent UI へ伝えるためだけに渡す(引数の数を見ている)
 const TABLE_COLUMNS = COLUMNS.map(([columnId, label]) => createTableColumn<FileEntry>({ columnId, compare: (_a, _b) => 0, renderHeaderCell: () => label }));
-/** 列の幅(画素)と、窓が狭いときに縮めてよい下限 */
-const WIDTHS: Readonly<Record<SortKey, readonly [number, number]>> = { name: [280, 80], date: [140, 122], type: [160, 90], size: [80, 64] };
+/** 列の幅(画素)と、窓が狭いときに縮めてよい下限。日時とサイズの下限は、字の幅の広い書体(Segoe UI の無い OS)でも切れない幅 */
+const WIDTHS: Readonly<Record<SortKey, readonly [number, number]>> = { name: [264, 80], date: [140, 138], type: [160, 90], size: [80, 80] };
 /** 利用者が変えた列の幅 */
 export type Widths = Map<SortKey, number>;
 const sizesOf = (widths: Widths): TableColumnSizingOptions =>
