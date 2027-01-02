@@ -51,24 +51,13 @@ const K1 = 1.5;
 const B = 0.75;
 const DEFAULT_LIMIT = 20;
 
-/** 空白で単語を区切る文字と、数字 */
-const SPACED = '[\\p{Script=Latin}\\p{Script=Greek}\\p{Script=Cyrillic}\\p{N}]';
-const GAP = new RegExp(`(?<=${SPACED})\\s+(?=${SPACED})|(\\s+)`, 'gu');
-/** 比べるための形。PDF の改行などで離れた文字もつなげる。英字などの単語の間の空白は残す */
-const phraseOf = (text: string): string => text.normalize('NFKC').toLowerCase().replace(GAP, (_all, joined?: string) => (joined === undefined ? ' ' : ''));
-/** 英字や数字の途中からは当てない(photo で exifphoto を見つけない)。日本語は途中からでも当てる */
-const phrasePattern = (phrase: string): RegExp => {
-  const edge = new RegExp(`^${SPACED}`, 'u');
-  const start = edge.test(phrase) ? `(?<!${SPACED})` : '';
-  const end = edge.test([...phrase].at(-1) ?? '') ? `(?!${SPACED})` : '';
-  return new RegExp(`${start}${phrase.replace(/[\\^$.*+?()[\]{}|/]/gu, '\\$&')}${end}`, 'u');
-};
-/** word が phrase を含むか、phrase の始まりに重なるか。phrase の在る所には、こうなる単語が在る */
-const coversStart = (word: string, phrase: string): boolean => {
-  if (word.includes(phrase)) return true;
-  for (let length = Math.min(word.length, phrase.length); length > 0; length -= 1) if (word.endsWith(phrase.slice(0, length))) return true;
-  return false;
-};
+/** 文字の並びで探すときの単位。英字と数字は続いたものを 1 つに、ほかは 1 文字ずつにする(photo で exifphoto を見つけず、京都で東京都を見つける) */
+const UNITS = /[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{N}]+|\S/gu;
+/** 単位を FTS5 の語にしたもの。記号や新しい漢字も落とされないように、英数字だけで表す */
+const unitsOf = (text: string): string =>
+  (text.normalize('NFKC').toLowerCase().match(UNITS) ?? [])
+    .map((unit) => (/^[a-z0-9]+$/.test(unit) ? `w${unit}` : `u${Array.from(unit, (char) => char.codePointAt(0)?.toString(16)).join('z')}`))
+    .join(' ');
 
 const SCHEMA: readonly string[] = [
   'CREATE TABLE indexed(content_hash TEXT PRIMARY KEY)',
@@ -80,6 +69,9 @@ const SCHEMA: readonly string[] = [
   )`,
   // 保存し直すたびに変わる値。ほかのプロセスが、読み直すものを見分ける
   "ALTER TABLE indexed ADD COLUMN generation TEXT NOT NULL DEFAULT ''",
+  // 文字の並びで探す索引。本文は chunks に在るので持たない
+  'CREATE TABLE phrase_chunks(id INTEGER PRIMARY KEY, content_hash TEXT NOT NULL, ordinal INTEGER NOT NULL, UNIQUE(content_hash, ordinal))',
+  "CREATE VIRTUAL TABLE phrases USING fts5(units, content='', contentless_delete=1, tokenize='ascii')",
 ];
 
 interface Row {
@@ -106,6 +98,21 @@ interface Entry {
 export function openTextIndex(options: { readonly ledger: Ledger; readonly tokenizer: Tokenizer }): SharedTextIndex {
   const { ledger, tokenizer } = options;
   ledger.migrate('text-index', SCHEMA);
+
+  const addPhrases = (contentHash: string, ordinal: number, text: string): void => {
+    ledger.run('INSERT INTO phrase_chunks(content_hash, ordinal) VALUES(?, ?)', contentHash, ordinal);
+    ledger.run('INSERT INTO phrases(rowid, units) SELECT id, ? FROM phrase_chunks WHERE content_hash = ? AND ordinal = ?', unitsOf(text), contentHash, ordinal);
+  };
+  // この索引の無い版で入れたチャンクの分を作る
+  ledger.transaction(() => {
+    const missing = ledger.all<{ content_hash: string; ordinal: number }>(
+      'SELECT content_hash, ordinal FROM chunks EXCEPT SELECT content_hash, ordinal FROM phrase_chunks',
+    );
+    for (const { content_hash: contentHash, ordinal } of missing) {
+      const row = ledger.get<Row>('SELECT content FROM chunks WHERE content_hash = ? AND ordinal = ?', contentHash, ordinal);
+      if (row !== undefined) addPhrases(contentHash, ordinal, (unpack(row.content) as StoredChunk).text);
+    }
+  });
 
   /** 単語 → それを含むチャンクと、出る回数 */
   const postings = new Map<string, Map<Entry, number>>();
@@ -163,6 +170,8 @@ export function openTextIndex(options: { readonly ledger: Ledger; readonly token
 
   const has = (contentHash: string): boolean => ledger.get('SELECT 1 FROM indexed WHERE content_hash = ?', contentHash) !== undefined;
   const erase = (contentHash: string): void => {
+    ledger.run('DELETE FROM phrases WHERE rowid IN (SELECT id FROM phrase_chunks WHERE content_hash = ?)', contentHash);
+    ledger.run('DELETE FROM phrase_chunks WHERE content_hash = ?', contentHash);
     ledger.run('DELETE FROM chunks WHERE content_hash = ?', contentHash);
     ledger.run('DELETE FROM indexed WHERE content_hash = ?', contentHash);
   };
@@ -187,21 +196,16 @@ export function openTextIndex(options: { readonly ledger: Ledger; readonly token
     sync,
     withAllWords,
     withSamePhrase(query: string, only?: ReadonlySet<string>): readonly { readonly contentHash: string; readonly ordinal: number }[] {
-      const phrases = query.split(/\s+/).map(phraseOf).filter((phrase) => phrase !== '');
-      const [start] = phrases;
-      if (start === undefined) return [];
+      const phrases = query.split(/\s+/).map(unitsOf).filter((phrase) => phrase !== '');
+      if (phrases.length === 0) return [];
       const known = withAllWords(query, only);
-      const patterns = phrases.map(phrasePattern);
-      // 本文を読むのは重いので、先に単語の索引で絞る
-      const found = new Set<Entry>();
-      for (const [word, posting] of postings) {
-        if (!coversStart(word, start)) continue;
-        for (const entry of posting.keys()) if ((only === undefined || only.has(entry.contentHash)) && !known.has(chunkKey(entry))) found.add(entry);
-      }
-      return [...found].filter(({ contentHash, ordinal }) => {
-        const text = phraseOf(chunk(contentHash, ordinal)?.text ?? '');
-        return patterns.every((pattern) => pattern.test(text));
-      });
+      return ledger
+        .all<{ content_hash: string; ordinal: number }>(
+          'SELECT content_hash, ordinal FROM phrases JOIN phrase_chunks ON phrase_chunks.id = phrases.rowid WHERE phrases MATCH ?',
+          phrases.map((phrase) => `"${phrase}"`).join(' AND '),
+        )
+        .map((row) => ({ contentHash: row.content_hash, ordinal: row.ordinal }))
+        .filter((hit) => (only === undefined || only.has(hit.contentHash)) && !known.has(chunkKey(hit)));
     },
     add(contentHash: string, chunks: readonly Chunk[]): void {
       const analyzed = chunks.map((chunk) => ({ chunk, tokens: tokenizer.tokens(chunk.text) }));
@@ -212,6 +216,7 @@ export function openTextIndex(options: { readonly ledger: Ledger; readonly token
         for (const { chunk, tokens } of analyzed) {
           const stored: StoredChunk = { text: chunk.text, positions: chunk.positions, tokens };
           ledger.run('INSERT INTO chunks(content_hash, ordinal, content) VALUES(?, ?, ?)', contentHash, chunk.ordinal, pack(stored));
+          addPhrases(contentHash, chunk.ordinal, chunk.text);
         }
       });
       // 保存できてから、メモリの側を替える
