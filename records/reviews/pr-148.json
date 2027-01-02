@@ -1,0 +1,49 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 148,
+  "title": "feat: 検索結果を大きく開けるようにし、失敗を帯で知らせ、使えない名前を断る(F-007)",
+  "body": "## 対応タスク\n\nF-007 Task-5 の続き。受入基準 31・34・35・36\n\n## 変更の概要\n\n2 回目の初見の評価(2027-01-02)と、1 回目の指摘の再確認で見つかった残りの 4 件を直す。受入基準 31 を改め、34〜36 を足した(`specs/F-007/spec.md` の追記(5))。\n\n- 基準 34(DF-019): ファイルの名前の変更と移動で、Windows で使えない名前を新しく付ける要求を、REST(400)と MCP で `invalid-name` として断る。フォルダー・アップロード・コピーと同じ決まり(`hasInvalidName`)を使う。**いままで成功していた要求が誤りになる、公開の API の動きの変更**。既にその名前のファイルは、そのままの名前で動かせて、使える名前へも変えられる。画面の文に、使えない文字を足した\n- 基準 35: 検索の結果と右の該当箇所を、ダブルクリックか「大きく表示」で、窓の全体のプレビューに開く。PDF と画像は、該当箇所のページを枠つきで開く。既に在るプレビュー(50%〜400%)に、最初に見せる箇所を渡せるようにした\n- 基準 36: 失敗の理由を、一覧の上に Fluent UI の `MessageBar` で出す。画面の下の赤い文字はやめた\n- 基準 31: フォルダーだけを選んだときは、大きさを出さない\n\n**価値責任者の回答**(2027-01-02、Takenori Kusaka。質問は要旨):\n\n| 質問 | 選択肢 | 回答 |\n| --- | --- | --- |\n| ファイルに、Windows で使えない名前が付く(R1。推奨は示していない) | API と画面の両方で断る / 画面だけで断る / いまのままにする | API と画面の両方で断る |\n| 検索で見つけたページを、読める大きさで見る方法 | 窓の全体で開けるようにする(推奨) / 右の欄の中で拡大する / いまのままにする | 窓の全体で開けるようにする |\n| フォルダーだけを選んだときの「0 バイト」 | フォルダーだけなら大きさを出さない(推奨) / フォルダーの中身も合計する / いまのままにする | フォルダーだけなら大きさを出さない |\n| 貼り付けなどの失敗の知らせを出す場所 | 一覧の上に帯で出す(推奨) / 窓(ダイアログ)で出す / いまのままにする | 一覧の上に帯で出す |\n\n**テスト**: 別のエージェントが、仕様の文だけから `tests/files/move-invalid-name.test.ts`・`tests/api/move-invalid-name.test.ts`・`tests/e2e/explorer-read-results.test.ts`・`tests/e2e/explorer-problem-bar.test.ts` を書いた。直す前の版で落ちることを確かめた(画面は chromium だけ)。#147 で足した「2 回続けて素早く」の試験は、ダブルクリックでプレビューが開くようになったので、Esc で閉じてから同じことを確かめる形に改めた。AI による検出で、独立レビュー(G-6)ではない。\n\n**直した試験**: `tests/files/move-invalid-name.test.ts` の 2 件は、GitHub の検査(Linux)で初めて流れて落ちた。例のフォルダー名 `x:y` が、ドライブの指定として `outside-root` で断られるため(前からの決まり)。`x?y` に改めた。確かめる内容は変えていない。価値責任者の回答(2027-01-02)「まだ取り込んでいない試験は任せる」(選択肢: この 2 件の名前を直す / まだ取り込んでいない試験は任せる / 直さない)による。この回答は、main に入る前の新しい試験で、例や書き方の誤りだけを、確かめる内容と基準を変えずに直し、PR に載せることを認めるもの。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - 全体のテストが通過(push の前の検査で実行)\n> - 配布のイメージと見本の文書で動かし、幅 1,144 画素の画面を見て、失敗の帯・「大きく表示」・枠の付いた全体の表示を確かめた\n> - 使えない名前が既に在る場合の 5 件は、Windows では作れない名前なので手元では飛ばした。GitHub の検査(Linux)で流れる\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR1\n\n確定した者: 区分は、公開の API(ファイルの移動)の動きと、画面の動きの変更として AI の担い手が書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-007 / Task-5\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "feature/F-007-read-results",
+  "merge_commit_sha": "3168dc459c82bbb37f356f7688167b7ecba52e28",
+  "head_sha": "5e3874b58b4f34b3b968ac6c601fb5bcf39894e2",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2027-01-02T11:05:50Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2027-01-02T11:06:14Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 165027414067,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2027-01-02T11:05:33Z",
+      "head_sha": "5e3874b58b4f34b3b968ac6c601fb5bcf39894e2",
+      "runs": [
+        {
+          "id": 53286727095,
+          "event": "pull_request",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 53286726835,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
