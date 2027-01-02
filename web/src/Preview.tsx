@@ -66,17 +66,24 @@ function TextPreview({ id }: { id: string }): ReactNode {
 }
 
 export type StoredFile = FileEntry & { readonly id: string };
+/** 窓の全体で見せるもの。place は、枠を付けて最初に見せる箇所と、検索したときの内容の URL */
+export interface FullFile extends Pick<StoredFile, 'id' | 'name'> {
+  readonly place?: { readonly url: string; readonly location: KnownLocation };
+}
 
 /** 呼ぶ側は、ファイルごとに key を替える。isLarge は、窓の全体で見せるとき */
-export function FilePreview({ entry, isLarge = false }: { entry: StoredFile; isLarge?: boolean }): ReactNode {
+export function FilePreview({ entry, isLarge = false }: { entry: FullFile; isLarge?: boolean }): ReactNode {
   const [zoom, setZoom] = useState<(typeof ZOOMS)[number]>(100);
   const picture = pictureOf(entry.name);
-  const [page, setPage] = useState(1);
+  const { place } = entry;
+  const [first] = place?.location.positions ?? [];
+  const start = typeof first?.page === 'number' ? first.page : 1;
+  const [page, setPage] = useState(start);
   const [state, setState] = useState<{ readonly status: 'loading' | 'failed' } | { readonly status: 'drawn'; readonly pages: number }>({ status: 'loading' });
-  const [location, setLocation] = useState(() => wholePage(picture === 'image' ? 'image-quad' : 'page-box', 1));
+  const [location, setLocation] = useState(() => place?.location ?? wholePage(picture === 'image' ? 'image-quad' : 'page-box', 1));
   const turn = (to: number): void => {
     setPage(to);
-    setLocation(wholePage('page-box', to));
+    setLocation(place !== undefined && to === start ? place.location : wholePage('page-box', to));
   };
   const step = (by: number): void => setZoom(ZOOMS[ZOOMS.indexOf(zoom) + by] ?? zoom);
   if (picture === null || state.status === 'failed') return <TextPreview id={entry.id} />;
@@ -98,14 +105,14 @@ export function FilePreview({ entry, isLarge = false }: { entry: StoredFile; isL
       )}
       {state.status === 'loading' && <p className="quiet">{MESSAGES.passageLoading}</p>}
       <div className={isLarge ? 'large' : 'sheet'} style={{ '--zoom': zoom / 100 } as object}>
-        <Original {...(isLarge ? { width: LARGE_WIDTH } : {})} url={picture === 'office' ? pdfUrl(entry.id) : contentUrl(entry.id)} location={location} label={entry.name} onResult={(result) => setState(result.status === 'drawn' ? { status: 'drawn', pages: result.pages } : { status: 'failed' })} />
+        <Original {...(isLarge ? { width: LARGE_WIDTH } : {})} url={place?.url ?? (picture === 'office' ? pdfUrl(entry.id) : contentUrl(entry.id))} location={location} label={entry.name} onResult={(result) => setState(result.status === 'drawn' ? { status: 'drawn', pages: result.pages } : { status: 'failed' })} />
       </div>
     </>
   );
 }
 
 /** 窓の全体を使うプレビュー。Esc か「閉じる」で、元の一覧へ戻る */
-export function FullPreview({ entry, onClose }: { entry: StoredFile; onClose: () => void }): ReactNode {
+export function FullPreview({ entry, onClose }: { entry: FullFile; onClose: () => void }): ReactNode {
   return (
     <Dialog open onOpenChange={(_event, { open }) => { if (!open) onClose(); }}>
       <DialogSurface className="full-preview">
@@ -163,7 +170,7 @@ export function Details({ entries, folder, count }: { entries: readonly FileEntr
       <div className="facts">
         <EntryIcon entry={{ name: '', kind: 'directory' }} size={96} />
         <h2>{entry === undefined ? placeName(folder) : `${entries.length} 個の項目を選択`}</h2>
-        <p className="quiet">{entry === undefined ? `${count} 個の項目` : sizeOf(entries.reduce((sum, { size }) => sum + size, 0))}</p>
+        <p className="quiet">{entry === undefined ? `${count} 個の項目` : entries.some(({ kind }) => kind === 'file') && sizeOf(entries.reduce((sum, { size }) => sum + size, 0))}</p>
       </div>
     );
   }

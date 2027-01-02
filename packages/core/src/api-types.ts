@@ -299,7 +299,7 @@ export interface paths {
                         "application/json": components["schemas"]["MoveResult"];
                     };
                 };
-                /** @description 入力が定義に合わない(invalid-request)、ファイルでない(not-a-file)、または原本ディレクトリの外を指すパス(outside-root) */
+                /** @description 入力が定義に合わない(invalid-request)、ファイルでない(not-a-file)、使えない名前(invalid-name)、または原本ディレクトリの外を指すパス(outside-root) */
                 400: {
                     headers: {
                         [name: string]: unknown;

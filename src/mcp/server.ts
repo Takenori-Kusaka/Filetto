@@ -30,7 +30,7 @@ export interface McpDeps {
 /** 公開しているツールの名前(この順) */
 export const MCP_TOOL_NAMES = ['delete_file', 'move_file', 'restore_file', 'list_trash', 'search_documents', 'read_document'] as const;
 
-type ErrorCode = 'not-found' | 'not-a-file' | 'conflict' | 'outside-root' | 'unavailable' | 'failed' | 'invalid-request' | DocumentErrorCode;
+type ErrorCode = 'not-found' | 'not-a-file' | 'invalid-name' | 'conflict' | 'outside-root' | 'unavailable' | 'failed' | 'invalid-request' | DocumentErrorCode;
 
 interface ToolResult {
   [key: string]: unknown;
@@ -55,6 +55,7 @@ function failureOf(error: unknown): ToolResult {
   if (error instanceof TrashError || error instanceof MoveError) {
     if (error.code === 'not-found') return fail('not-found', '指されたファイルまたは項目がありません');
     if (error.code === 'not-a-file') return fail('not-a-file', 'ファイルだけを操作できます');
+    if (error.code === 'invalid-name') return fail('invalid-name', '使えない文字か名前が含まれています');
     if (error.code === 'conflict') return fail('conflict', '同じ名前のファイルまたはディレクトリが在るため、実行していません', error.path === undefined ? {} : { path: error.path });
   }
   if (error instanceof DocumentError) return fail(error.code, error.message, error.details);

@@ -79,6 +79,13 @@ export function openFileMover(options: { source: SourceRoot; history: History; f
       if (to === '' || isPresent(toPath)) {
         throw new MoveError('conflict', '変更後のパスに同じ名前のファイルまたはディレクトリがあります', to);
       }
+      // 新しく付ける名前だけを見る。Filetto の外で付いた使えない名前のファイルも、そのままの名前で動かせるようにする
+      const isNew = (folder: string): boolean => folder !== '.' && !isPresent(absolute(folder));
+      const folder = path.posix.dirname(to);
+      const keepsName = path.posix.basename(to) === path.posix.basename(from);
+      if ((!keepsName && hasInvalidName(path.posix.basename(to))) || (isNew(folder) && hasInvalidName(folder))) {
+        throw new MoveError('invalid-name', '使えない文字か名前が含まれています');
+      }
       try {
         const parent = path.dirname(toPath);
         fs.mkdirSync(parent, { recursive: true });

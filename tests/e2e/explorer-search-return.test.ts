@@ -210,7 +210,17 @@ describe.each(BROWSERS)('検索し直し・戻る・同じ箇所の押し直し 
 
   it.each([
     ['ページが出た後にもう一度', async (place: Locator) => await place.click()],
-    ['2 回続けて素早く', async (place: Locator) => await place.dblclick()],
+    [
+      '2 回続けて素早く',
+      // Two quick presses open the preview of the whole window (F-007 AC-35), which covers the page on the right
+      async (place: Locator) => {
+        const full = page.getByRole('dialog');
+        await place.dblclick();
+        await full.waitFor();
+        await page.keyboard.press('Escape');
+        await expect.poll(() => full.count(), WAIT).toBe(0);
+      },
+    ],
   ] as const)(
     `F-007/AC-15 ${engine}: PDF の同じ箇所を「%s」押しても、ページは出たままで、「読み込んでいます」が残らない`,
     async (_how, press) => {

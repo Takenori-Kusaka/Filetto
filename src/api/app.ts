@@ -257,7 +257,7 @@ const moveRoute = createRoute({
       description: '動かした結果',
       content: { 'application/json': { schema: MoveResultSchema } },
     },
-    400: errorResponse('入力が定義に合わない(invalid-request)、ファイルでない(not-a-file)、または原本ディレクトリの外を指すパス(outside-root)'),
+    400: errorResponse('入力が定義に合わない(invalid-request)、ファイルでない(not-a-file)、使えない名前(invalid-name)、または原本ディレクトリの外を指すパス(outside-root)'),
     404: errorResponse('指されたファイルが無い'),
     409: { description: '変更後のパスに同じ名前のファイルまたはディレクトリが在る。error.path は変更後のパス', content: { 'application/json': { schema: ConflictSchema } } },
     503: errorResponse('リネームと移動が設定されていない'),

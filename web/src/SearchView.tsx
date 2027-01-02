@@ -8,8 +8,9 @@ import { readiness } from './client';
 import { cutAtWords, excerptOf } from './highlight';
 import { FileIcon } from './icons';
 import { MESSAGES, reasonText } from './messages';
-import { nameOf } from './names';
+import { nameOf, pictureOf } from './names';
 import { Original } from './Preview';
+import type { FullFile } from './Preview';
 import type { DrawResult } from './original';
 
 const locationOf = (target: SearchTarget): SearchHit['location'] => (target.note ?? target.hit).location;
@@ -30,7 +31,7 @@ const openPlace = (event: MouseEvent<HTMLElement>): void => {
   if (target.closest('button') === null) (target.closest('.place') ?? event.currentTarget).querySelector<HTMLButtonElement>('button:enabled')?.click();
 };
 
-export function SearchView({ search, onAgain }: { search: DocumentSearch; onAgain: () => void }): ReactNode {
+export function SearchView({ search, onAgain, onEnlarge }: { search: DocumentSearch; onAgain: () => void; onEnlarge: (file: FullFile) => void }): ReactNode {
   const state = useFilettoStore(search);
   const { hits, selected } = state;
   const documents = useMemo(() => documentsOf(hits), [hits]);
@@ -55,6 +56,15 @@ export function SearchView({ search, onAgain }: { search: DocumentSearch; onAgai
     if (selected === null) return;
     search.clearSelection();
     origin.current?.focus();
+  };
+  /** 選んでいる箇所の文書を、窓の全体で開く。場所の枠は、原本を描く形式にだけ付く */
+  const enlarge = (): void => {
+    const file = selected?.hit.files[0];
+    if (selected === null || file === undefined) return;
+    const location = locationOf(selected);
+    const name = nameOf(file.path);
+    const isDrawn = state.passage?.status === 'original' && location.status === 'known' && pictureOf(name) !== 'office';
+    onEnlarge({ id: file.id, name, ...(isDrawn ? { place: { url: search.contentUrl(selected), location } } : {}) });
   };
   const onKeyDown = (event: KeyboardEvent): void => {
     if (event.key !== 'Escape' || selected === null) return;
@@ -95,7 +105,7 @@ export function SearchView({ search, onAgain }: { search: DocumentSearch; onAgai
           </details>
         )}
         {hits.length > 0 && (
-          <ul className="hits" role="list" aria-label={MESSAGES.hitsLabel}>
+          <ul className="hits" role="list" aria-label={MESSAGES.hitsLabel} onDoubleClick={enlarge}>
             {documents.map((places, order) => (
               <li key={order} onClick={openPlace}>
                 <FileIcon name={nameOf(places[0]?.files[0]?.path ?? '')} size={32} />
@@ -116,14 +126,14 @@ export function SearchView({ search, onAgain }: { search: DocumentSearch; onAgai
       </div>
       {selected !== null && (
         <section className="pane" aria-label={MESSAGES.passageLabel}>
-          <PassageView search={search} target={selected} title={title} onClose={leave} />
+          <PassageView search={search} target={selected} title={title} onEnlarge={enlarge} onClose={leave} />
         </section>
       )}
     </div>
   );
 }
 
-function PassageView({ search, target, title, onClose }: { search: DocumentSearch; target: SearchTarget; title: RefObject<HTMLHeadingElement | null>; onClose: () => void }): ReactNode {
+function PassageView({ search, target, title, onEnlarge, onClose }: { search: DocumentSearch; target: SearchTarget; title: RefObject<HTMLHeadingElement | null>; onEnlarge: () => void; onClose: () => void }): ReactNode {
   const { passage } = useFilettoStore(search);
   const location = locationOf(target);
   const heading = MESSAGES.passageTitle(nameOf(target.hit.files[0]?.path ?? ''), location.status === 'known' ? location.label : '');
@@ -145,12 +155,13 @@ function PassageView({ search, target, title, onClose }: { search: DocumentSearc
       <h2 ref={title} tabIndex={-1}>{heading}</h2>
       <div className="pane-actions">
         {status !== 'missing' && status !== 'changed' && <Link href={search.contentUrl(target)} download>{MESSAGES.saveOriginal}</Link>}
+        {status !== 'missing' && status !== 'changed' && <Button size="small" onClick={onEnlarge}>{MESSAGES.enlarge}</Button>}
         <Button size="small" onClick={onClose}>{MESSAGES.close}</Button>
       </div>
       {text !== '' && <p>{text}</p>}
-      {passage.status === 'text' && <p className="sheet text">{passage.before}<mark ref={mark}>{passage.text}</mark>{passage.after}</p>}
+      {passage.status === 'text' && <p className="sheet text" onDoubleClick={onEnlarge}>{passage.before}<mark ref={mark}>{passage.text}</mark>{passage.after}</p>}
       {passage.status === 'original' && location.status === 'known' && (status === 'loading' || status === 'drawn') && (
-        <div className="sheet">
+        <div className="sheet" onDoubleClick={onEnlarge}>
           <Original
             url={search.contentUrl(target)}
             location={location}
