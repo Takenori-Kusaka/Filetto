@@ -14,12 +14,38 @@ export interface Part {
 /** 全角と半角、大文字と小文字の違いを無くす */
 const plain = (text: string): string => text.normalize('NFKC').toLowerCase();
 
-export function cutAtWords(text: string, query: string): readonly Part[] {
-  const words = [...WORDS.segment(plain(query))].filter(({ isWordLike, segment }) => isWordLike === true && !PARTICLE.test(segment)).map(({ segment }) => segment);
+const wordsOf = (query: string): readonly string[] =>
+  [...WORDS.segment(plain(query))].filter(({ isWordLike, segment }) => isWordLike === true && !PARTICLE.test(segment)).map(({ segment }) => segment);
+
+/** 揃えると字数が変わることがあるので、揃えた後の位置から、元の字を引けるようにする */
+function layOut(text: string): { readonly characters: readonly string[]; readonly origins: readonly number[]; readonly whole: string } {
   const characters = [...CHARACTERS.segment(text)].map(({ segment }) => segment);
-  // 揃えると字数が変わることがあるので、揃えた後の位置から、元の字を引けるようにする
   const origins = characters.flatMap((character, index) => Array.from({ length: plain(character).length }, () => index));
-  const whole = characters.map(plain).join('');
+  return { characters, origins, whole: characters.map(plain).join('') };
+}
+
+/** 一覧の文章は 4 行で切れるので、検索語が先頭からこの字数より後ろに在れば、手前を省く */
+const HEAD = 60;
+/** 省くときに、検索語の手前に残す字数 */
+const LEAD = 20;
+
+/** 検索語の見える所から始まる文章。そのまま在る箇所を、分けた言葉より優先する */
+export function excerptOf(text: string, query: string): string {
+  const { characters, origins, whole } = layOut(text);
+  const phrase = plain(query).trim();
+  for (const terms of [[phrase], phrase.split(/\s+/), wordsOf(query)]) {
+    const [first] = terms.filter((term) => term !== '' && whole.includes(term)).map((term) => ({ at: whole.indexOf(term), term })).sort((a, b) => a.at - b.at);
+    if (first === undefined) continue;
+    const from = origins[first.at] ?? 0;
+    const length = (origins[first.at + first.term.length - 1] ?? from) - from + 1;
+    return from < HEAD ? text : `…${characters.slice(from - Math.max(0, Math.min(LEAD, HEAD - 1 - length))).join('')}`;
+  }
+  return text;
+}
+
+export function cutAtWords(text: string, query: string): readonly Part[] {
+  const words = wordsOf(query);
+  const { characters, origins, whole } = layOut(text);
   const marked = new Set<number>();
   for (const word of words) {
     for (let at = whole.indexOf(word); at >= 0; at = whole.indexOf(word, at + word.length)) for (let next = at; next < at + word.length; next += 1) marked.add(origins[next] ?? -1);

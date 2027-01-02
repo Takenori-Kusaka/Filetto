@@ -5,7 +5,7 @@ import type { KeyboardEvent, MouseEvent, ReactNode, RefObject } from 'react';
 import type { DocumentSearch, SearchHit, SearchTarget } from '@filetto/core';
 import { useFilettoStore } from '@filetto/react';
 import { readiness } from './client';
-import { cutAtWords } from './highlight';
+import { cutAtWords, excerptOf } from './highlight';
 import { FileIcon } from './icons';
 import { MESSAGES, reasonText } from './messages';
 import { nameOf } from './names';
@@ -101,7 +101,7 @@ export function SearchView({ search, onAgain }: { search: DocumentSearch; onAgai
                   {places.map((hit, index) => (
                     <div key={index} className="place">
                       {hit.match !== undefined && <Badge appearance="tint" color={hit.match === 'words' ? 'brand' : 'informative'}>{MESSAGES[hit.match]}</Badge>}
-                      {choice({ hit }, cutAtWords(hit.text, state.query).map((part, at) => (part.isWord ? <mark key={at}>{part.text}</mark> : part.text)), 'excerpt')}
+                      {choice({ hit }, cutAtWords(excerptOf(hit.text, state.query), state.query).map((part, at) => (part.isWord ? <mark key={at}>{part.text}</mark> : part.text)), 'excerpt')}
                       {hit.notes.map((note, at) => <Fragment key={at}>{choice({ hit, note }, note.message, 'hit-note')}</Fragment>)}
                     </div>
                   ))}
