@@ -1,5 +1,5 @@
 // タブ 1 つ分の画面。場所・履歴・選択・表示の仕方は、タブごとに独立して持つ
-import { Breadcrumb, BreadcrumbButton, BreadcrumbDivider, BreadcrumbItem, Button, Input, ProgressBar, Tab, TabList, Toolbar, ToolbarButton, ToolbarDivider } from '@fluentui/react-components';
+import { Breadcrumb, BreadcrumbButton, BreadcrumbDivider, BreadcrumbItem, Button, Input, MessageBar, MessageBarActions, MessageBarBody, ProgressBar, Tab, TabList, Toolbar, ToolbarButton, ToolbarDivider } from '@fluentui/react-components';
 import {
   AddCircleRegular, AppsListRegular, ArrowClockwiseRegular, ArrowDownloadRegular, ArrowLeftRegular, ArrowRightRegular, ArrowSortRegular, ArrowUndoRegular, ArrowUploadRegular, ArrowUpRegular, ClipboardPasteRegular, CopyRegular, CutRegular,
   DeleteRegular, DismissRegular, DocumentTextRegular, FilterRegular, FolderAddRegular, FolderArrowUpRegular, GridRegular, InfoRegular, LinkRegular, MoreHorizontalRegular, PanelRightRegular, RenameRegular, SearchRegular, ShareRegular, TabAddRegular, TextBulletListRegular,
@@ -23,7 +23,7 @@ import { errorText, MESSAGES, searchErrorText } from './messages';
 import { extensionOf, join, nameOf, parentOf, placeName, ROOT_NAME, sizeOf, sortEntries, typeOf } from './names';
 import type { Sort, SortKey } from './names';
 import { Details, FilePreview, FullPreview } from './Preview';
-import type { StoredFile } from './Preview';
+import type { FullFile } from './Preview';
 import { documentsOf, SearchView } from './SearchView';
 import { TrashView } from './TrashView';
 
@@ -79,7 +79,9 @@ export function Workspace({ active, start, shared, onPlace, onOpenTab }: { activ
   const [renaming, setRenaming] = useState<string | null>(null);
   const [address, setAddress] = useState<string | null>(null);
   const [words, setWords] = useState('');
-  const [full, setFull] = useState<StoredFile | null>(null);
+  const [full, setFull] = useState<FullFile | null>(null);
+  /** 失敗の知らせを閉じた場所 */
+  const [quiet, setQuiet] = useState<Place | null>(null);
   const widths = useRef<Widths>(new Map());
   const [menu, setMenu] = useState<{ readonly x: number; readonly y: number } | null>(null);
   const searchBox = useRef<HTMLInputElement>(null);
@@ -119,6 +121,7 @@ export function Workspace({ active, start, shared, onPlace, onOpenTab }: { activ
   }, [browser, search, say]);
   const go = (target: Place): void => {
     say('');
+    setQuiet(null);
     keepFocus.current = content.current?.contains(document.activeElement) ?? false;
     // 開けなかった場所は、履歴に残さない
     const isMissing = inFolder && !files.loading && files.error?.code === 'not-found' && trail.at > 0;
@@ -431,13 +434,22 @@ export function Workspace({ active, start, shared, onPlace, onOpenTab }: { activ
         <MenuButton compact label="もっと見る" icon={<MoreHorizontalRegular />} commands={[commands.undo, '-', commands.selectAll, { label: '選択解除', run: some ? () => setSelection(NO_SELECTION) : undefined }, { label: '選択の切り替え', run: inFolder ? () => setSelection(selectOnly(...entries.filter((entry) => !selection.paths.has(entry.path)).map((entry) => entry.path))) : undefined }]} />
       </Toolbar>
 
+      <div role="alert" className="problem">
+        {problem !== '' && quiet !== place && (
+          <MessageBar intent="error">
+            <MessageBarBody>{problem}</MessageBarBody>
+            <MessageBarActions containerAction={<Button appearance="transparent" size="small" icon={<DismissRegular />} aria-label={MESSAGES.close} title={MESSAGES.close} onClick={() => (shared.problem === '' ? setQuiet(place) : say(shared.notice))} />} />
+          </MessageBar>
+        )}
+      </div>
+
       <div className="body">
         <div className="tree">
           <FolderTree root={shared.folders} current={inFolder ? files.path : null} onOpen={openFolder} dropOn={dropOn} />
           <Button className="bin" appearance={place.at === 'trash' ? 'secondary' : 'subtle'} icon={<DeleteRegular />} onClick={() => go({ at: 'trash' })}>ごみ箱</Button>
         </div>
 
-        {place.at === 'search' && <SearchView search={search} onAgain={() => void show(place)} />}
+        {place.at === 'search' && <SearchView search={search} onAgain={() => void show(place)} onEnlarge={setFull} />}
         {place.at === 'trash' && <div ref={content} tabIndex={-1} className="content"><TrashView onRestore={(items) => void restore(items)} /></div>}
         {inFolder && (
           <div ref={content} tabIndex={-1} className="content" onContextMenu={(event) => onContextMenu(event)} onClick={(event) => { if ((event.target as Element).closest('[data-path], [role="columnheader"]') === null) setSelection(NO_SELECTION); }} {...dropOn(files.path)}>
@@ -464,7 +476,6 @@ export function Workspace({ active, start, shared, onPlace, onOpenTab }: { activ
         {shared.notice !== '' && inFolder && commands.undo.run !== undefined && <Button size="small" appearance="transparent" onClick={commands.undo.run}>元に戻す</Button>}
         {(waiting.pending > 0 || waiting.preparing) && <span className="quiet">{waiting.pending > 0 ? MESSAGES.waiting(waiting.pending) : MESSAGES.starting}</span>}
         {work.running && work.kind === 'upload' && <ProgressBar className="progress" aria-label="アップロードの進み具合" value={total === 0 ? 0 : sent / total} />}
-        <span role="alert" className="problem">{problem}</span>
       </footer>
 
       {input(fileInput, 'アップロードするファイル', {})}

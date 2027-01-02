@@ -117,7 +117,7 @@ li.trash-row:not([data-picked]):hover { background: var(--colorNeutralBackground
 
 .status { display: flex; align-items: center; gap: 16px; min-height: 28px; padding: 0 12px; font-size: 12px; border-top: 1px solid var(--colorNeutralStroke2); }
 .status .progress { width: 180px; }
-.status .problem { color: var(--colorPaletteRedForeground1); overflow-wrap: anywhere; }
+.problem { flex: none; overflow-wrap: anywhere; }
 .same-names { max-height: 160px; overflow: auto; }
 
 @media (max-width: 900px) {

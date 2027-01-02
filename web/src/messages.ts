@@ -27,6 +27,7 @@ export const MESSAGES = {
   passageFailed: 'この箇所を表示できませんでした。原本を保存して確かめられます',
   saveOriginal: '原本を保存',
   close: '閉じる',
+  enlarge: '大きく表示',
   /** まだ検索できない理由のコード → 文言 */
   reasons: {
     pending: 'これから読み取ります',
@@ -48,7 +49,7 @@ export const MESSAGES = {
     'outside-root': 'この場所は開けません',
     'search-unavailable': 'いまは検索できません',
     conflict: '同じ名前の項目が在ります',
-    'invalid-name': 'この名前は使えません',
+    'invalid-name': 'この名前は使えません(使えない文字: \\ / : * ? " < > |)',
     'into-itself': '自分の中へは入れられません',
     'too-large': 'ファイルが大きすぎます',
     'not-a-file': 'ファイルではありません',
