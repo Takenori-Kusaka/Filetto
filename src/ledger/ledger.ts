@@ -79,7 +79,10 @@ class SqliteLedger implements Ledger {
   run(sql: string, ...params: LedgerValue[]): { changes: number } {
     const db = this.open();
     try {
-      const result = db.prepare(sql).run(...bind(params));
+      const statement = db.prepare(sql);
+      // 全文検索(FTS5)の表を書くと、最後の rowid が number に収まらず、node:sqlite が書いた後で例外を投げる
+      statement.setReadBigInts(true);
+      const result = statement.run(...bind(params));
       return { changes: Number(result.changes) };
     } catch (error) {
       throw new LedgerError('failed', `台帳を更新できません: ${reasonOf(error)}`);

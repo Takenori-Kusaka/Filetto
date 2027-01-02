@@ -196,6 +196,46 @@ describe('文字の並びの索引(withSamePhrase)', () => {
     expect(phrase(one, '京都')).toEqual(['a0']);
   });
 
+  // The writes of FTS5 may leave a last rowid that does not fit in a number
+  it('F-007/AC-10 2 つの索引から add と remove を 1,000 回繰り返しても、例外が出ず、入っている内容と一致する', () => {
+    const indexes = [openIndex(NO_WORDS), openIndex(NO_WORDS)] as const;
+    const letters = [...'0123456789ab'];
+    const bodies = [PERMIT, '東京都の統計', '達成率50%', '直ちに再度の入札を行う', '𠮷野家の請求', '高知、県知事'];
+    const expected = new Map<string, readonly string[]>();
+    // mulberry32 with a fixed seed: the same steps every time
+    let state = 20270102;
+    const below = (limit: number): number => {
+      state = (state + 0x6d2b79f5) | 0;
+      let mixed = Math.imul(state ^ (state >>> 15), state | 1);
+      mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), mixed | 61);
+      return ((mixed ^ (mixed >>> 14)) >>> 0) % limit;
+    };
+
+    for (let step = 0; step < 1000; step += 1) {
+      const index = indexes[step % 2 === 0 ? 0 : 1];
+      const letter = letters[below(letters.length)] as string;
+      index.sync();
+      if (below(2) === 0) {
+        expect(index.remove(hashOf(letter)), `step ${step}`).toBe(expected.delete(letter));
+      } else {
+        const chunks = Array.from({ length: 1 + below(3) }, () => bodies[below(bodies.length)] as string);
+        put(index, letter, ...chunks);
+        expected.set(letter, chunks);
+      }
+    }
+
+    expect(expected.size).toBeGreaterThan(0);
+    expect(expected.size).toBeLessThan(letters.length);
+    for (const index of indexes) {
+      index.sync();
+      expect(letters.filter((letter) => index.has(hashOf(letter)))).toEqual(letters.filter((letter) => expected.has(letter)));
+      for (const query of ['高知県', '京都', '50%', '再度', '𠮷野家', '知、県', '大阪府']) {
+        const found = [...expected].flatMap(([letter, chunks]) => chunks.flatMap((text, ordinal) => (text.includes(query) ? [`${letter}${ordinal}`] : [])));
+        expect(phrase(index, query), query).toEqual(found.sort());
+      }
+    }
+  }, 30_000);
+
   it.each([
     ['再度', '直ちに再度の入札を行う'],
     ['直ちに', '直ちに再度の入札を行う'],
