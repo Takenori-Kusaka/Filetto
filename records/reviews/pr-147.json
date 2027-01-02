@@ -1,0 +1,43 @@
+{
+  "repository": "Takenori-Kusaka/Filetto",
+  "pr": 147,
+  "title": "fix: 2 回目の評価で見つかった、検索結果と一覧の不具合 5 件を直す(F-007)",
+  "body": "## 対応タスク\n\nF-007 Task-5 の不具合の修正。受入基準 15・23・24、F-006 の基準 25\n\n## 変更の概要\n\n2 回目の初見の評価(2027-01-02)と、1 回目の指摘の再確認で見つかった、画面の不具合 5 件を直す。製品の変更は同梱の画面(`web/src`)だけで、API とコアは変えない。\n\n- DF-014: 「言葉が一致」と出ているのに、一致した言葉が 4 行の先に切れて見えない。検索語が 60 字より後ろに在るときは、手前を「…」で省いて見せる\n- DF-015: 幅 1,144 画素で名前の列を広げられない。Fluent UI の `autoFitColumns` が、広げた分をすぐ縮めていた。利用者が幅を変えた後は切り、入りきらない分を横に動かして見せる\n- DF-016: 検索し直しても、結果が前のスクロール位置のまま出る。いちばん上から見せる\n- DF-017: アドレスに無い場所を入れると履歴に残り、「戻る」が空振りする。開けなかった場所を履歴に残さない\n- DF-018: 検索結果の同じ箇所をもう一度押すと「読み込んでいます」が消えない。選び直しても、描けた結果を引き継ぐ\n\n受入基準は変えていない。評価で見つかった残り(ファイルの使えない名前、検索結果の拡大、フォルダーだけの「0 バイト」、失敗の知らせの場所)は、価値責任者の回答を得たので、別の PR で直す。\n\n**テスト**: `tests/web/excerpt.test.ts`(33 件)・`tests/e2e/explorer-narrow.test.ts`(4 件 × 3 ブラウザ)・`tests/e2e/explorer-search-return.test.ts`(5 件 × 3 ブラウザ)は、別のエージェントが約束の文だけから書いた。画面の試験は、直す前に落ちることを確かめた(列の幅の初めの状態と、webkit の DF-014 を除く)。AI による検出で、独立レビュー(G-6)ではない。\n\n## 検証方法と結果\n\n<!-- 人が書く欄です -->\n\n> **参考(AI の担い手が観測した事実。検証の結果としては数えません)**\n> - 全体のテストが通過(push の前の検査で実行)\n> - 手元の画面の試験で、1 回だけ既存の 1 件が落ちた(`reference-ui-search.test.ts`。検索の件数が 10 秒以内に出なかった)。関係する試験を 5 回流し直しても再現しない。#146 に書いた失敗と似ている。原因は特定できていない\n> - G-6(独立した人の確認)は未達で、行われていない\n\n## 作成を指示した者\n\nTakenori Kusaka\n\n## リスク区分\n\nR1\n\n確定した者: 区分は、画面の利用者に見える動きの変更として AI の担い手が書いた。名簿に、作成を指示した者以外の人はいない\n\n---\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n## トレーラ(スカッシュのメッセージの末尾になる。この節を末尾に保つ)\n\nSpec: F-007 / Task-5\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n",
+  "head_ref": "fix/F-007-excerpt-and-column-width",
+  "merge_commit_sha": "1ed9a8ebede418abafab9cdd360263560e663f96",
+  "head_sha": "c6e2e9ccbe20e013bdf44b95fc614e5424f25274",
+  "author": {
+    "id": 22556919,
+    "login": "Takenori-Kusaka"
+  },
+  "merged_at": "2027-01-02T09:54:40Z",
+  "merged_by": {
+    "login": "Takenori-Kusaka"
+  },
+  "base": {
+    "ref": "main"
+  },
+  "default_branch": "main",
+  "copied_at": "2027-01-02T09:54:52Z",
+  "copied_by": "record-copy workflow (GITHUB_TOKEN)",
+  "checks": {
+    "gate_g5": {
+      "found": true,
+      "id": 165003892494,
+      "status": "completed",
+      "conclusion": "success",
+      "completed_at": "2027-01-02T09:54:28Z",
+      "head_sha": "c6e2e9ccbe20e013bdf44b95fc614e5424f25274",
+      "runs": [
+        {
+          "id": 53277722068,
+          "event": "pull_request",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "reviews": [],
+  "audit_log": "取れない(組織の監査ログ API は Enterprise Cloud に限る。bypass・保護の変更の記録は、この写しに含まれない)"
+}
