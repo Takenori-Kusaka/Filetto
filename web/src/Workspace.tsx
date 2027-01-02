@@ -120,7 +120,11 @@ export function Workspace({ active, start, shared, onPlace, onOpenTab }: { activ
   const go = (target: Place): void => {
     say('');
     keepFocus.current = content.current?.contains(document.activeElement) ?? false;
-    if (JSON.stringify(target) !== JSON.stringify(place)) setTrail({ places: [...trail.places.slice(0, trail.at + 1), target], at: trail.at + 1 });
+    // 開けなかった場所は、履歴に残さない
+    const isMissing = inFolder && !files.loading && files.error?.code === 'not-found' && trail.at > 0;
+    const before = trail.places.slice(0, isMissing ? trail.at : trail.at + 1);
+    const places = JSON.stringify(target) === JSON.stringify(before.at(-1)) ? before : [...before, target];
+    if (isMissing || places !== before) setTrail({ places, at: places.length - 1 });
     void show(target);
   };
   const travel = (step: number): void => {

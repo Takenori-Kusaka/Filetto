@@ -1,11 +1,11 @@
 // 検索の結果と該当箇所。抜粋か付記を選ぶと、結果を残したまま、右に該当箇所を出す(F-003 基準 39・49〜51)
 import { Badge, Button, Link } from '@fluentui/react-components';
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent, MouseEvent, ReactNode, RefObject } from 'react';
 import type { DocumentSearch, SearchHit, SearchTarget } from '@filetto/core';
 import { useFilettoStore } from '@filetto/react';
 import { readiness } from './client';
-import { cutAtWords } from './highlight';
+import { cutAtWords, excerptOf } from './highlight';
 import { FileIcon } from './icons';
 import { MESSAGES, reasonText } from './messages';
 import { nameOf } from './names';
@@ -45,6 +45,9 @@ export function SearchView({ search, onAgain }: { search: DocumentSearch; onAgai
   useEffect(() => {
     if (wasShort) void readiness.refresh().then(() => setEarly(hits));
   }, [wasShort, hits]);
+  // 新しい結果は、いちばん上から見せる
+  const content = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => void content.current?.scrollTo(0, 0), [hits]);
   const title = useRef<HTMLHeadingElement>(null);
   const origin = useRef<HTMLElement | null>(null);
 
@@ -78,7 +81,7 @@ export function SearchView({ search, onAgain }: { search: DocumentSearch; onAgai
   const rest = waiting - state.unprocessed.length;
   return (
     <div className="search-view" onKeyDown={onKeyDown}>
-      <div className="content">
+      <div ref={content} className="content">
         {state.mode === 'text-only' && <p className="quiet">{MESSAGES.textOnly}</p>}
         {early === hits && !isWaiting && state.searched && <p className="again">{MESSAGES.caughtUp} <Button size="small" onClick={onAgain}>{MESSAGES.searchAgain}</Button></p>}
         {state.searched && state.error === null && <p className="quiet">{hits.length === 0 ? (state.preparing === true ? MESSAGES.preparing : MESSAGES.notFound(state.query)) : state.weak === true ? MESSAGES.weak : MESSAGES.found(documents.length, hits.length)}</p>}
@@ -101,7 +104,7 @@ export function SearchView({ search, onAgain }: { search: DocumentSearch; onAgai
                   {places.map((hit, index) => (
                     <div key={index} className="place">
                       {hit.match !== undefined && <Badge appearance="tint" color={hit.match === 'words' ? 'brand' : 'informative'}>{MESSAGES[hit.match]}</Badge>}
-                      {choice({ hit }, cutAtWords(hit.text, state.query).map((part, at) => (part.isWord ? <mark key={at}>{part.text}</mark> : part.text)), 'excerpt')}
+                      {choice({ hit }, cutAtWords(excerptOf(hit.text, state.query), state.query).map((part, at) => (part.isWord ? <mark key={at}>{part.text}</mark> : part.text)), 'excerpt')}
                       {hit.notes.map((note, at) => <Fragment key={at}>{choice({ hit, note }, note.message, 'hit-note')}</Fragment>)}
                     </div>
                   ))}
@@ -134,8 +137,8 @@ function PassageView({ search, target, title, onClose }: { search: DocumentSearc
   }, [search, target, isText]);
   if (passage === null) return null;
 
-  // 原本を描く形式では、描けたかどうかが結果になる
-  const status = passage.status !== 'original' ? passage.status : drawn?.target === target ? drawn.status : 'loading';
+  // 原本を描く形式では、描けたかどうかが結果になる。同じ箇所を選び直しても描き直さないので、中身で比べる
+  const status = passage.status !== 'original' ? passage.status : drawn?.target.hit === target.hit && drawn.target.note === target.note ? drawn.status : 'loading';
   const text = { loading: MESSAGES.passageLoading, changed: MESSAGES.passageChanged, missing: MESSAGES.passageMissing, error: MESSAGES.passageFailed, failed: MESSAGES.passageFailed, text: '', drawn: '' }[status];
   return (
     <>

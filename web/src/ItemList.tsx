@@ -57,6 +57,8 @@ export interface ItemListProps {
 
 export function ItemList({ entries, layout, sort, onSort, selection, onSelect, onOpen, onContextMenu, renaming, onRename, widths, cut, dropOn }: ItemListProps): ReactNode {
   const [sizes] = useState(() => sizesOf(widths));
+  // 列の幅を変えるまでは枠に収める。変えた後は、ほかの列を縮めずに、入りきらない分を横に動かして見せる
+  const [isFitted, setFitted] = useState(widths.size === 0);
   const holder = useRef<HTMLDivElement>(null);
   /** Tab で入る行 */
   const entrance = entries.some((entry) => entry.path === selection.focus) ? selection.focus : (entries[0]?.path ?? null);
@@ -165,9 +167,17 @@ export function ItemList({ entries, layout, sort, onSort, selection, onSelect, o
         sortState={{ sortColumn: sort.by, sortDirection: sort.down ? 'descending' : 'ascending' }}
         onSortChange={(_event, { sortColumn, sortDirection }) => onSort({ by: sortColumn as SortKey, down: sortDirection === 'descending' })}
         resizableColumns
-        resizableColumnsOptions={{ autoFitColumns: true }}
+        resizableColumnsOptions={{ autoFitColumns: isFitted }}
         columnSizingOptions={sizes}
-        onColumnResize={(_event, { columnId, width }) => widths.set(columnId as SortKey, width)}
+        onColumnResize={(_event, { columnId, width }) => {
+          // 最初に変えたときは、ほかの列も、いま見えている幅のまま覚える
+          if (widths.size === 0) holder.current?.querySelectorAll<HTMLElement>('[role="columnheader"]').forEach((head, at) => {
+            const key = COLUMNS[at]?.[0];
+            if (key !== undefined) widths.set(key, Number.parseFloat(head.style.width));
+          });
+          widths.set(columnId as SortKey, width);
+          setFitted(false);
+        }}
       >
         <DataGridHeader>
           <DataGridRow>{({ renderHeaderCell }) => <DataGridHeaderCell>{renderHeaderCell()}</DataGridHeaderCell>}</DataGridRow>
