@@ -118,13 +118,13 @@ describe('使えない名前への、ファイルの名前の変更と移動(ope
 
     it('F-007/AC-34 別の使えない名前へ変えることと、使えない名前の新しいフォルダーへ移すことは断る', async () => {
       fs.writeFileSync(sourceFile('docs/a?b.txt'), 'odd');
-      for (const to of ['docs/a*b.txt', 'docs/NUL', 'x:y/a?b.txt']) await expectRefused('docs/a?b.txt', to);
+      for (const to of ['docs/a*b.txt', 'docs/NUL', 'x?y/a?b.txt']) await expectRefused('docs/a?b.txt', to);
     });
 
     it('F-007/AC-34 既に在る使えない名前のフォルダーへは移せる(新しく付ける名前ではない)', async () => {
-      fs.mkdirSync(sourceFile('x:y'));
-      await mover.move('docs/a.txt', 'x:y/a.txt', REST);
-      expect(fs.readFileSync(sourceFile('x:y/a.txt'), 'utf8')).toBe(CONTENT);
+      fs.mkdirSync(sourceFile('x?y'));
+      await mover.move('docs/a.txt', 'x?y/a.txt', REST);
+      expect(fs.readFileSync(sourceFile('x?y/a.txt'), 'utf8')).toBe(CONTENT);
     });
   });
 });
